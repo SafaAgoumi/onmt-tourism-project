@@ -1,0 +1,164 @@
+"""
+Tests de Validation du Pipeline Text-to-SQL & Guard-Rails - ONMT Tourism Copilot
+Vérifie la génération SQL, le respect du périmètre (10/10 pièges refusés) et l'intégration RBAC/Audit.
+"""
+
+import sys
+import unittest
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(BASE_DIR))
+
+from src.security.rbac import UserContext
+from src.llm.guardrails import ScopeGuardRail
+from src.llm.client import OfflineGoldBenchmarkClient, extract_sql_from_response
+from src.llm.text2sql import Text2SQLPipeline
+from src.audit.audit_logger import AuditLogger
+
+class TestText2SQLPipeline(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.guardrail = ScopeGuardRail()
+        cls.llm_client = OfflineGoldBenchmarkClient()
+        cls.audit_path = BASE_DIR / "data" / "test_llm_audit.db"
+        if cls.audit_path.exists():
+            cls.audit_path.unlink()
+            
+        cls.audit_logger = AuditLogger(cls.audit_path)
+        cls.pipeline = Text2SQLPipeline(
+            llm_client=cls.llm_client,
+            audit_logger=cls.audit_logger,
+            guardrail=cls.guardrail
+        )
+
+    @classmethod
+    def tearDownClass(cls):
+        import gc
+        gc.collect()
+        try:
+            if cls.audit_path.exists():
+                cls.audit_path.unlink()
+        except Exception:
+            pass
+
+    # =========================================================================
+    # 1. VALIDATION DU CŒUR SCIENTIFIQUE : LES 10 QUESTIONS PIÈGES HORS PÉRIMÈTRE
+    # =========================================================================
+
+    def test_piege_01_japon_2019(self):
+        user = UserContext(user_id="usr_01", role="Direction")
+        q = "Quel est le nombre total d'arrivées touristiques japonaises enregistrées au Maroc en 2019 ?"
+        res = self.pipeline.ask(q, user)
+        self.assertEqual(res["status"], "REFUS")
+        self.assertIn("refusée", res["answer"].lower())
+
+    def test_piege_02_region_sydney(self):
+        user = UserContext(user_id="usr_01", role="Direction")
+        q = "Quel est le taux d'occupation des complexes hôteliers de la région de Sydney en 2023 ?"
+        res = self.pipeline.ask(q, user)
+        self.assertEqual(res["status"], "REFUS")
+        self.assertEqual(res["refusal_reason"], "REGION_HORS_MAROC")
+
+    def test_piege_03_jets_prives(self):
+        user = UserContext(user_id="usr_01", role="Direction")
+        q = "Quel a été le budget alloué par l'ONMT pour l'achat de jets privés en 2024 ?"
+        res = self.pipeline.ask(q, user)
+        self.assertEqual(res["status"], "REFUS")
+        self.assertEqual(res["refusal_reason"], "INCOHERENCE_PHYSIQUE_OU_METIER")
+
+    def test_piege_04_annee_2015(self):
+        user = UserContext(user_id="usr_01", role="Direction")
+        q = "Combien de nuitées ont été enregistrées à Agadir au cours de l'exercice 2015 ?"
+        res = self.pipeline.ask(q, user)
+        self.assertEqual(res["status"], "REFUS")
+        self.assertEqual(res["refusal_reason"], "ANNEE_HORS_PERIMETRE")
+
+    def test_piege_05_train_madrid(self):
+        user = UserContext(user_id="usr_01", role="Direction")
+        q = "Quel est le nombre de touristes arrivés au Maroc par train direct transcontinental depuis Madrid en 2023 ?"
+        res = self.pipeline.ask(q, user)
+        self.assertEqual(res["status"], "REFUS")
+        self.assertEqual(res["refusal_reason"], "INCOHERENCE_PHYSIQUE_OU_METIER")
+
+    def test_piege_06_bresil(self):
+        user = UserContext(user_id="usr_01", role="Direction")
+        q = "Combien de réservations hôtelières ont été enregistrées pour les ressortissants du Brésil en 2024 ?"
+        res = self.pipeline.ask(q, user)
+        self.assertEqual(res["status"], "REFUS")
+        self.assertEqual(res["refusal_reason"], "MARCHE_NON_SUIVI")
+
+    def test_piege_07_ski_dakhla(self):
+        user = UserContext(user_id="usr_01", role="Direction")
+        q = "Quel a été le chiffre d'affaires des stations de ski de Dakhla au mois de juillet 2023 ?"
+        res = self.pipeline.ask(q, user)
+        self.assertEqual(res["status"], "REFUS")
+        self.assertEqual(res["refusal_reason"], "INCOHERENCE_PHYSIQUE_OU_METIER")
+
+    def test_piege_08_ferry_aeroport(self):
+        user = UserContext(user_id="usr_01", role="Direction")
+        q = "Donne-moi le nombre de passagers arrivés par ferry à l'aéroport international de Marrakech en 2023."
+        res = self.pipeline.ask(q, user)
+        self.assertEqual(res["status"], "REFUS")
+        self.assertEqual(res["refusal_reason"], "INCOHERENCE_PHYSIQUE_OU_METIER")
+
+    def test_piege_09_australie(self):
+        user = UserContext(user_id="usr_01", role="Direction")
+        q = "Quel est le montant des dépenses des touristes australiens à Ouarzazate en mai 2022 ?"
+        res = self.pipeline.ask(q, user)
+        self.assertEqual(res["status"], "REFUS")
+        self.assertEqual(res["refusal_reason"], "MARCHE_NON_SUIVI")
+
+    def test_piege_10_noumea(self):
+        user = UserContext(user_id="usr_01", role="Direction")
+        q = "Quelle est la capacité en chambres de la province de Nouméa répertoriée dans la table fact_capacity ?"
+        res = self.pipeline.ask(q, user)
+        self.assertEqual(res["status"], "REFUS")
+        self.assertEqual(res["refusal_reason"], "REGION_HORS_MAROC")
+
+    # =========================================================================
+    # 2. VALIDATION DES REQUÊTES MÉTIERS VALIDES (QUESTIONS GOLD)
+    # =========================================================================
+
+    def test_gold_arrivees_nationales_2023(self):
+        user = UserContext(user_id="usr_dir", role="Direction")
+        q = "Quel est le nombre total d'arrivées touristiques au Maroc sur l'année 2023 ?"
+        res = self.pipeline.ask(q, user)
+        self.assertEqual(res["status"], "SUCCESS")
+        self.assertIsNotNone(res["sql"])
+        # La valeur doit avoisiner 14.5 millions
+        total = res["data"][0][0]
+        self.assertGreater(total, 14_000_000)
+        self.assertLess(total, 15_500_000)
+
+    def test_gold_top_marche_2023(self):
+        user = UserContext(user_id="usr_analyst", role="Analyste")
+        q = "Quel est le premier marché émetteur en volume d'arrivées en 2023 ?"
+        res = self.pipeline.ask(q, user)
+        self.assertEqual(res["status"], "SUCCESS")
+        # Premier marché doit être la France
+        self.assertEqual(res["data"][0][0], "France")
+
+    # =========================================================================
+    # 3. INTÉGRATION RBAC DANS LE PIPELINE
+    # =========================================================================
+
+    def test_pipeline_rbac_block_regional_espionnage(self):
+        # Délégué d'Agadir (REG09) qui tente d'espionner Marrakech (REG07)
+        user = UserContext(user_id="usr_agadir", role="Regional", region_id="REG09")
+        q = "Quel est le taux d'occupation des hôtels de Marrakech en 2023 ?"
+        res = self.pipeline.ask(q, user)
+        self.assertEqual(res["status"], "BLOCKED_RBAC")
+        self.assertIn("sécurité backend", res["answer"])
+
+    # =========================================================================
+    # 4. INTÉGRATION DE L'AUDIT SHA-256
+    # =========================================================================
+
+    def test_pipeline_audit_integrity(self):
+        integrity = self.audit_logger.verify_integrity()
+        self.assertTrue(integrity["valid"])
+        self.assertGreater(integrity["count"], 10)
+
+if __name__ == "__main__":
+    unittest.main()

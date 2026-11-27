@@ -1,0 +1,9 @@
+source_file,flight_number,airline,origin,destination,arrival_date,passengers_count,charter_operator
+charter_arrivals_dec2024.csv,AT9820,Royal Air Maroc,LYS,AGA,2024-12-22,182,Fram / Karavel
+charter_arrivals_dec2024.csv,AT9822,Royal Air Maroc,NTE,AGA,2024-12-23,178,Fram / Karavel
+charter_arrivals_dec2024.csv,X32145,TUIfly,DUS,AGA,2024-12-24,189,TUI Deutschland
+charter_arrivals_dec2024.csv,X32147,TUIfly,FRA,AGA,2024-12-24,185,TUI Deutschland
+charter_arrivals_dec2024.csv,TO4502,Transavia,ORY,RAK,2024-12-26,186,Voyageurs du Monde
+charter_arrivals_dec2024.csv,TO4504,Transavia,ORY,DOD,2024-12-27,175,Dakhla Attitude Tour
+charter_arrivals_dec2024.csv,ENT551,Enter Air,WAW,AGA,2024-12-28,189,Itaka Poland
+charter_arrivals_dec2024.csv,QS1204,Smartwings,PRG,RAK,2024-12-29,180,Exim Tours

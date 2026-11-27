@@ -1,0 +1,62 @@
+# Matrice de contrôle d'accès basée sur les rôles (RBAC) - ONMT Tourism Copilot
+
+roles:
+  Direction:
+    description: "Accès total exécutif (COMEX, Direction Générale) : Finance consolidée, Performance, Commercial, Audit"
+    tables:
+      allowed:
+        - dim_region
+        - dim_market
+        - dim_date
+        - fact_arrivals
+        - fact_air_connectivity
+        - fact_partnerships
+        - fact_hotel_perf
+        - fact_capacity
+        - fact_domestic_vs_intl
+        - fact_budget
+        - fact_campaigns
+        - fact_events
+    row_filtering:
+      enabled: false # Accès à toutes les régions et postes
+
+  Analyste:
+    description: "Analyste central : Accès macro Commercial et Performance, vue macro Finance (sans détails salariaux/bancaires)"
+    tables:
+      allowed:
+        - dim_region
+        - dim_market
+        - dim_date
+        - fact_arrivals
+        - fact_air_connectivity
+        - fact_partnerships
+        - fact_hotel_perf
+        - fact_capacity
+        - fact_domestic_vs_intl
+        - fact_campaigns
+        - fact_events
+      forbidden:
+        - fact_budget # L'accès brut détaillé au budget nécessite élévation de privilège
+    row_filtering:
+      enabled: false
+
+  Regional:
+    description: "Délégué Régional du Tourisme : Accès strictement filtré sur sa région assignée"
+    tables:
+      allowed:
+        - dim_region
+        - dim_market
+        - dim_date
+        - fact_arrivals
+        - fact_air_connectivity
+        - fact_hotel_perf
+        - fact_capacity
+        - fact_domestic_vs_intl
+      forbidden:
+        - fact_budget # Pas d'accès au budget consolidé
+        - fact_campaigns # Pas d'accès aux contrats globaux
+        - fact_partnerships
+    row_filtering:
+      enabled: true
+      column: "region_id"
+      rule: "region_id == USER_REGION_ID"

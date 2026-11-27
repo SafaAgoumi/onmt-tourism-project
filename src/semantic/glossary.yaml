@@ -1,0 +1,157 @@
+# Glossaire Métier et Mapping Sémantique - ONMT Tourism Copilot
+# Sert de dictionnaire d'alignement pour les prompts Text-to-SQL et la résolution d'entités
+
+version: "1.0.0"
+
+entities:
+  regions:
+    description: "Les 12 régions administratives du Royaume du Maroc"
+    table: "dim_region"
+    id_column: "region_id"
+    name_column: "region_name"
+    code_column: "region_code"
+    mapping:
+      "Tanger": "REG01"
+      "Tétouan": "REG01"
+      "Al Hoceïma": "REG01"
+      "Nord": "REG01"
+      "Oriental": "REG02"
+      "Saïdia": "REG02"
+      "Oujda": "REG02"
+      "Nador": "REG02"
+      "Fès": "REG03"
+      "Meknès": "REG03"
+      "Centre Impérial": "REG03"
+      "Rabat": "REG04"
+      "Salé": "REG04"
+      "Kénitra": "REG04"
+      "Capitale": "REG04"
+      "Béni Mellal": "REG05"
+      "Khénifra": "REG05"
+      "Moyen Atlas": "REG05"
+      "Casablanca": "REG06"
+      "Settat": "REG06"
+      "El Jadida": "REG06"
+      "Marrakech": "REG07"
+      "Safi": "REG07"
+      "Essaouira": "REG07"
+      "Ouarzazate": "REG08"
+      "Drâa": "REG08"
+      "Tafilalet": "REG08"
+      "Zagora": "REG08"
+      "Errachidia": "REG08"
+      "Agadir": "REG09"
+      "Souss": "REG09"
+      "Massa": "REG09"
+      "Taghazout": "REG09"
+      "Guelmim": "REG10"
+      "Oued Noun": "REG10"
+      "Plage Blanche": "REG10"
+      "Laâyoune": "REG11"
+      "Sakia El Hamra": "REG11"
+      "Dakhla": "REG12"
+      "Oued Ed-Dahab": "REG12"
+
+  marches:
+    description: "Les 15 marchés émetteurs stratégiques de touristes étrangers"
+    table: "dim_market"
+    id_column: "market_id"
+    name_column: "market_name"
+    code_column: "market_code"
+    mapping:
+      "France": "MKT01"
+      "Français": "MKT01"
+      "FRA": "MKT01"
+      "Espagne": "MKT02"
+      "Espagnols": "MKT02"
+      "ESP": "MKT02"
+      "Royaume-Uni": "MKT03"
+      "Grande-Bretagne": "MKT03"
+      "Anglais": "MKT03"
+      "Britanniques": "MKT03"
+      "UK": "MKT03"
+      "GBR": "MKT03"
+      "Allemagne": "MKT04"
+      "Allemands": "MKT04"
+      "DEU": "MKT04"
+      "Italie": "MKT05"
+      "Italiens": "MKT05"
+      "ITA": "MKT05"
+      "Belgique": "MKT06"
+      "Belges": "MKT06"
+      "BEL": "MKT06"
+      "Pays-Bas": "MKT07"
+      "Hollandais": "MKT07"
+      "NLD": "MKT07"
+      "États-Unis": "MKT08"
+      "Américains": "MKT08"
+      "USA": "MKT08"
+      "Portugal": "MKT09"
+      "Portugais": "MKT09"
+      "PRT": "MKT09"
+      "Suisse": "MKT10"
+      "Suisses": "MKT10"
+      "CHE": "MKT10"
+      "Pologne": "MKT11"
+      "Polonais": "MKT11"
+      "POL": "MKT11"
+      "Canada": "MKT12"
+      "Canadiens": "MKT12"
+      "CAN": "MKT12"
+      "Chine": "MKT13"
+      "Chinois": "MKT13"
+      "CHN": "MKT13"
+      "Arabie Saoudite": "MKT14"
+      "Saoudiens": "MKT14"
+      "SAU": "MKT14"
+      "Émirats": "MKT15"
+      "Dubaï": "MKT15"
+      "ARE": "MKT15"
+
+  aeroports:
+    description: "Principales plateformes aéroportuaires connectées au réseau international"
+    table: "fact_air_connectivity"
+    mapping:
+      "Casablanca": "CMN"
+      "Mohammed V": "CMN"
+      "Marrakech": "RAK"
+      "Ménara": "RAK"
+      "Agadir": "AGA"
+      "Al Massira": "AGA"
+      "Tanger": "TNG"
+      "Ibn Battouta": "TNG"
+      "Fès": "FEZ"
+      "Saïss": "FEZ"
+      "Rabat": "RBA"
+      "Oujda": "OUD"
+      "Dakhla": "VIL"
+
+  postes_budgetaires:
+    description: "Nomenclatures des lignes budgétaires d'intervention ONMT"
+    table: "fact_budget"
+    column: "budget_item"
+    mapping:
+      "Digital": "Campagnes Digitales & Médias"
+      "Réseaux sociaux": "Campagnes Digitales & Médias"
+      "Salons": "Salons & Workshops Professionnels"
+      "Workshops": "Salons & Workshops Professionnels"
+      "Aérien": "Soutien Aérien & Co-marketing"
+      "Vols": "Soutien Aérien & Co-marketing"
+      "RP": "Relations Publiques & Éductours"
+      "Presse": "Relations Publiques & Éductours"
+      "Événements": "Événements Culturels & Sportifs"
+      "Festivals": "Événements Culturels & Sportifs"
+
+tables_columns_summary:
+  dim_region: ["region_id", "region_code", "region_name", "destination_type", "pole_touristique", "base_rooms"]
+  dim_market: ["market_id", "market_code", "market_name", "zone", "tier", "weight"]
+  dim_date: ["date_id", "date", "year", "month", "month_name", "quarter", "season", "is_high_season", "seasonality_factor", "major_event"]
+  fact_arrivals: ["arrival_id", "date", "market_id", "region_id", "arrivals_count", "air_arrivals", "sea_arrivals", "land_arrivals", "avg_length_of_stay_days"]
+  fact_air_connectivity: ["connectivity_id", "date", "route_code", "airline_code", "airline_name", "origin_airport", "destination_airport", "market_id", "region_id", "flights_count", "capacity_seats", "passengers_count", "load_factor"]
+  fact_partnerships: ["partnership_id", "partner_name", "partner_type", "market_id", "focus_region", "start_date", "end_date", "committed_seats", "onmt_support_mad", "status"]
+  fact_hotel_perf: ["perf_id", "date", "region_id", "total_rooms", "available_room_nights", "occupied_room_nights", "overnight_stays", "occupancy_rate_pct", "adr_mad", "revpar_mad", "avg_length_of_stay"]
+  fact_capacity: ["capacity_id", "region_id", "year", "classified_hotels_count", "total_rooms", "total_beds", "rooms_5_star", "rooms_4_star", "rooms_3_star", "rooms_guest_houses_riads"]
+  fact_domestic_vs_intl: ["dom_intl_id", "date", "region_id", "total_overnights", "domestic_overnights", "international_overnights", "domestic_share_pct", "international_share_pct"]
+  fact_budget: ["budget_id", "date", "year", "region_id", "budget_item", "allocated_amount_mad", "committed_amount_mad", "variance_mad", "execution_rate_pct"]
+  fact_campaigns: ["campaign_id", "campaign_name", "target_market_id", "target_region_id", "channel", "start_date", "end_date", "budget_mad", "impressions", "clicks", "conversions_bookings", "est_revenue_generated_mad", "roi_ratio"]
+  fact_events: ["event_id", "event_name", "region_id", "date", "event_type", "attendance", "intl_participants_pct", "direct_economic_impact_mad"]

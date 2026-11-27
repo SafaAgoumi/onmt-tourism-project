@@ -1,0 +1,276 @@
+# Registre Sémantique des KPIs Officiels - ONMT Tourism Copilot
+# 15 KPIs essentiels validés sur l'entrepôt DuckDB
+
+version: "1.0.0"
+description: "Couche sémantique de l'ONMT : définitions mathématiques, requêtes SQL DuckDB et seuils de référence."
+
+kpis:
+  # =========================================================================
+  # 1. MODULE PERFORMANCE HÔTELIÈRE
+  # =========================================================================
+  - id: "kpi_revpar"
+    code: "REVPAR"
+    name: "RevPAR (Revenue Per Available Room)"
+    category: "Performance"
+    unit: "MAD"
+    description: "Revenu généré par chambre disponible. Indicateur roi de la rentabilité hôtelière."
+    formula: "ADR * (Taux d'occupation / 100)"
+    sql_template: >
+      SELECT 
+        ROUND(AVG(revpar_mad), 2) as revpar
+      FROM fact_hotel_perf
+      WHERE 1=1 {filters};
+    benchmark_thresholds:
+      critique: 400
+      vigilance: 600
+      satisfaisant: 750
+
+  - id: "kpi_adr"
+    code: "ADR"
+    name: "ADR (Average Daily Rate / Prix Moyen Chambre)"
+    category: "Performance"
+    unit: "MAD"
+    description: "Prix moyen hors taxes facturé par chambre occupée et par nuit."
+    formula: "Revenus hébergement / Chambres occupées"
+    sql_template: >
+      SELECT 
+        ROUND(AVG(adr_mad), 2) as adr
+      FROM fact_hotel_perf
+      WHERE 1=1 {filters};
+    benchmark_thresholds:
+      economique: 600
+      standard: 900
+      luxe: 1400
+
+  - id: "kpi_occupancy_rate"
+    code: "TO"
+    name: "Taux d'Occupation Hôtelier (TO)"
+    category: "Performance"
+    unit: "%"
+    description: "Pourcentage des chambres physiques louées par rapport aux chambres disponibles."
+    formula: "(Chambres occupées / Chambres disponibles) * 100"
+    sql_template: >
+      SELECT 
+        ROUND(SUM(occupied_room_nights) * 100.0 / SUM(available_room_nights), 2) as occupancy_rate_pct
+      FROM fact_hotel_perf
+      WHERE 1=1 {filters};
+    benchmark_thresholds:
+      faible: 45.0
+      moyen: 60.0
+      optimal: 70.0
+
+  - id: "kpi_alos"
+    code: "ALOS"
+    name: "Durée Moyenne de Séjour (DMS / ALOS)"
+    category: "Performance"
+    unit: "jours"
+    description: "Nombre moyen de nuitées passées par un touriste sur le territoire ou dans une région."
+    formula: "Nuitées totales / Arrivées touristiques"
+    sql_template: >
+      WITH arr AS (
+        SELECT SUM(arrivals_count) as a FROM fact_arrivals WHERE 1=1 {filters_arr}
+      ),
+      nit AS (
+        SELECT SUM(overnight_stays) as n FROM fact_hotel_perf WHERE 1=1 {filters_perf}
+      )
+      SELECT ROUND(nit.n * 1.0 / NULLIF(arr.a, 0), 2) as alos_days FROM arr, nit;
+    benchmark_thresholds:
+      court_sejour: 3.0
+      sejour_moyen: 5.5
+      long_sejour: 7.5
+
+  - id: "kpi_domestic_share"
+    code: "PTI"
+    name: "Part du Tourisme Interne (PTI)"
+    category: "Performance"
+    unit: "%"
+    description: "Proportion des nuitées réalisées par les résidents marocains par rapport aux nuitées totales."
+    formula: "(Nuitées nationales / Nuitées totales) * 100"
+    sql_template: >
+      SELECT 
+        ROUND(SUM(domestic_overnights) * 100.0 / SUM(total_overnights), 2) as domestic_share_pct
+      FROM fact_domestic_vs_intl
+      WHERE 1=1 {filters};
+    benchmark_thresholds:
+      cible_annuelle: 35.0
+      pic_estival: 50.0
+
+  - id: "kpi_bed_occupancy"
+    code: "PTR"
+    name: "Pression Touristique & Utilisation des Lits"
+    category: "Performance"
+    unit: "%"
+    description: "Taux d'occupation effectif des lits disponibles par an dans une région."
+    formula: "(Nuitées / (Lits disponibles * 365)) * 100"
+    sql_template: >
+      WITH cap AS (
+        SELECT SUM(total_beds) as b FROM fact_capacity WHERE 1=1 {filters_cap}
+      ),
+      nit AS (
+        SELECT SUM(overnight_stays) as n FROM fact_hotel_perf WHERE 1=1 {filters_perf}
+      )
+      SELECT ROUND(nit.n * 100.0 / NULLIF(cap.b * 365, 0), 2) as bed_occupancy_pct FROM cap, nit;
+
+  # =========================================================================
+  # 2. MODULE COMMERCIAL & AÉRIEN
+  # =========================================================================
+  - id: "kpi_market_share"
+    code: "PDM"
+    name: "Part de Marché Émetteur (PDM)"
+    category: "Commercial"
+    unit: "%"
+    description: "Volume d'arrivées d'un marché donné rapporté au total national des arrivées."
+    formula: "(Arrivées marché cible / Total national arrivées) * 100"
+    sql_template: >
+      SELECT 
+        m.market_name,
+        ROUND(SUM(a.arrivals_count) * 100.0 / (SELECT SUM(arrivals_count) FROM fact_arrivals WHERE 1=1 {filters_total}), 2) as market_share_pct
+      FROM fact_arrivals a
+      JOIN dim_market m ON a.market_id = m.market_id
+      WHERE 1=1 {filters}
+      GROUP BY m.market_name;
+
+  - id: "kpi_tcam"
+    code: "TCAM"
+    name: "Taux de Croissance Annuel Moyen (TCAM / CAGR)"
+    category: "Commercial"
+    unit: "%"
+    description: "Taux de croissance annualisé des arrivées entre deux exercices N-2 et N."
+    formula: "((Arrivées_N / Arrivées_Base)^(1 / nb_annees) - 1) * 100"
+    sql_template: >
+      WITH yearly AS (
+        SELECT YEAR(date) as yr, SUM(arrivals_count) as total FROM fact_arrivals GROUP BY 1
+      )
+      SELECT 
+        ROUND((POW(y_fin.total * 1.0 / y_deb.total, 1.0 / (y_fin.yr - y_deb.yr)) - 1) * 100, 2) as tcam_pct
+      FROM yearly y_deb, yearly y_fin
+      WHERE y_deb.yr = {year_start} AND y_fin.yr = {year_end};
+
+  - id: "kpi_ism"
+    code: "ISM"
+    name: "Indice de Saisonnalité Mensuelle (ISM)"
+    category: "Commercial"
+    unit: "Base 100"
+    description: "Ratio entre les flux touristiques d'un mois M et la moyenne mensuelle annuelle (100 = moyenne)."
+    formula: "(Arrivées du mois / (Arrivées annuelles / 12)) * 100"
+    sql_template: >
+      WITH ann AS (
+        SELECT SUM(arrivals_count) / 12.0 as avg_month FROM fact_arrivals WHERE YEAR(date) = {year}
+      ),
+      mth AS (
+        SELECT MONTH(date) as m, SUM(arrivals_count) as count_m FROM fact_arrivals WHERE YEAR(date) = {year} GROUP BY 1
+      )
+      SELECT mth.m, ROUND(mth.count_m * 100.0 / ann.avg_month, 1) as ism FROM mth, ann ORDER BY mth.m;
+    benchmark_thresholds:
+      saison_creuse: 85
+      saison_moyenne: 100
+      haute_saison: 125
+
+  - id: "kpi_hhi"
+    code: "HHI"
+    name: "Indice de Concentration des Marchés (Herfindahl-Hirschman HHI)"
+    category: "Commercial"
+    unit: "Score (0 - 10000)"
+    description: "Mesure de la dépendance du tourisme marocain vis-à-vis d'un petit nombre de marchés émetteurs."
+    formula: "Somme des (Part de marché en %)^2"
+    sql_template: >
+      WITH shares AS (
+        SELECT 
+          m.market_id,
+          (SUM(a.arrivals_count) * 100.0 / (SELECT SUM(arrivals_count) FROM fact_arrivals WHERE YEAR(date) = {year})) as s
+        FROM fact_arrivals a
+        JOIN dim_market m ON a.market_id = m.market_id
+        WHERE YEAR(a.date) = {year}
+        GROUP BY m.market_id
+      )
+      SELECT ROUND(SUM(s * s), 1) as hhi_score FROM shares;
+    benchmark_thresholds:
+      tres_diversifie: 1000
+      modere: 1800
+      haute_dependance: 2500
+
+  - id: "kpi_gini"
+    code: "GINI"
+    name: "Coefficient d'Équité Régionale (Gini Spatial)"
+    category: "Commercial"
+    unit: "Indice (0 - 1)"
+    description: "Mesure des disparités de répartition territoriale des arrivées entre les 12 régions."
+    formula: "Calcul d'inégalité de Lorentz appliqué aux parts régionales (0 = parfaite égalité, 1 = hyper-concentration)"
+    benchmark_thresholds:
+      equilibre: 0.35
+      alerte_polarisation: 0.55
+
+  - id: "kpi_load_factor"
+    code: "ATI"
+    name: "Coefficient de Remplissage Aérien (Load Factor / ATI)"
+    category: "Commercial"
+    unit: "%"
+    description: "Taux d'occupation moyen des sièges d'avions sur les liaisons internationales desservant le Maroc."
+    formula: "(Passagers transportés / Sièges mis en vente) * 100"
+    sql_template: >
+      SELECT 
+        ROUND(SUM(passengers_count) * 100.0 / SUM(capacity_seats), 2) as air_load_factor_pct
+      FROM fact_air_connectivity
+      WHERE 1=1 {filters};
+    benchmark_thresholds:
+      seuil_rentabilite_compagnie: 75.0
+      standard: 82.0
+      excellent: 90.0
+
+  # =========================================================================
+  # 3. MODULE FINANCE & PILOTAGE
+  # =========================================================================
+  - id: "kpi_budget_execution"
+    code: "TEB"
+    name: "Taux d'Exécution Budgétaire (TEB)"
+    category: "Finance"
+    unit: "%"
+    description: "Taux d'engagement des crédits alloués par l'État pour les actions de promotion."
+    formula: "(Budget engagé / Budget alloué) * 100"
+    sql_template: >
+      SELECT 
+        ROUND(SUM(committed_amount_mad) * 100.0 / SUM(allocated_amount_mad), 2) as execution_rate_pct
+      FROM fact_budget
+      WHERE 1=1 {filters};
+    benchmark_thresholds:
+      sous_consommation: 75.0
+      nominal: 92.0
+      depassement_critique: 105.0
+
+  - id: "kpi_cost_per_tourist"
+    code: "CAT"
+    name: "Coût d'Acquisition par Touriste (CAT)"
+    category: "Finance"
+    unit: "MAD / touriste"
+    description: "Investissement promotionnel institutionnel de l'ONMT par touriste international accueilli."
+    formula: "Budget promotionnel engagé / Arrivées touristiques"
+    sql_template: >
+      WITH bgt AS (
+        SELECT SUM(committed_amount_mad) as b FROM fact_budget WHERE 1=1 {filters_bgt}
+      ),
+      arr AS (
+        SELECT SUM(arrivals_count) as a FROM fact_arrivals WHERE 1=1 {filters_arr}
+      )
+      SELECT ROUND(bgt.b * 1.0 / NULLIF(arr.a, 0), 2) as cost_per_tourist_mad FROM bgt, arr;
+    benchmark_thresholds:
+      tres_performant: 15.0
+      moyen: 25.0
+      onereux: 45.0
+
+  - id: "kpi_campaign_roi"
+    code: "ROI"
+    name: "Retour sur Investissement Marketing (ROI Campagne)"
+    category: "Finance"
+    unit: "Ratio (MAD générés / MAD investi)"
+    description: "Multiplicateur de retombées directes estimées générées par chaque dirham investi dans une campagne."
+    formula: "Retombées économiques estimées / Budget de la campagne"
+    sql_template: >
+      SELECT 
+        campaign_name,
+        ROUND(est_revenue_generated_mad * 1.0 / budget_mad, 2) as roi_ratio
+      FROM fact_campaigns
+      WHERE 1=1 {filters};
+    benchmark_thresholds:
+      seuil_acceptabilite: 6.0
+      satisfaisant: 9.0
+      remarquable: 11.5

@@ -1,0 +1,8 @@
+event_id,event_name,region_id,date,event_type,attendance,intl_participants_pct,direct_economic_impact_mad
+EVT001,FITUR Madrid 2022,REG01,2022-01-20,Salon Professionnel,110000,65.0,15000000
+EVT002,Festival Gnaoua Essaouira 2022,REG07,2022-06-25,Festival Culturel,280000,32.0,42000000
+EVT003,Salon du Cheval El Jadida 2022,REG06,2022-10-18,Salon Équestre,220000,18.0,28000000
+EVT004,Festival Musiques Sacrées Fès 2023,REG03,2023-05-24,Festival Culturel,120000,45.0,24000000
+EVT005,Assemblées Annuelles FMI/Banque Mondiale Marrakech,REG07,2023-10-09,Sommet International,14000,92.0,185000000
+EVT006,Marathon des Sables 2024,REG08,2024-04-12,Événement Sportif,1200,88.0,35000000
+EVT007,Tournée Préparatoire CAN 2025,REG04,2024-09-15,Événement Sportif Institutionnel,45000,25.0,18000000
