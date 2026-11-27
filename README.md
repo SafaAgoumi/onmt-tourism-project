@@ -53,7 +53,14 @@ python -m unittest discover -s tests -t .
 
 # 4. Vérifier que les 50 requêtes gold s'exécutent
 python eval/run_eval.py
+
+# 5. Mesurer le guard-rail de refus (pièges connus, questions légitimes, pièges inédits)
+python eval/run_guardrail_eval.py
 ```
+
+Les référentiels de reconnaissance géographique (`src/semantic/reference/*.json` :
+pays CLDR en français, villes OpenFlights) sont versionnés. Pour les reconstruire
+(nécessite `babel` et `data/raw/`) : `python src/semantic/reference/build_reference.py`.
 
 ## État d'avancement
 
@@ -62,7 +69,7 @@ python eval/run_eval.py
 | Données synthétiques + entrepôt DuckDB (3 modules, 2022-2024) | ✅ |
 | Couche sémantique (15 KPIs) | ✅ |
 | Journal d'audit chaîné | ✅ |
-| Guard-rails de refus | ⚠️ à refaire : liste noire calquée sur les pièges |
+| Guard-rails de refus (3 couches pilotées par le catalogue de données) | ✅ couche A : 26/27 sur pièges inédits, 0 refus abusif sur 50 gold ; concepts absurdes laissés au LLM |
 | RBAC backend | ⚠️ à refaire : réécriture SQL par regex, fuites possibles |
 | Évaluation Text-to-SQL avec un vrai LLM | ⚠️ à faire : le client « offline » recopie le SQL gold |
 | Multi-agents, alertes, rapports, interface | ⬜ à faire |

@@ -1,0 +1,1018 @@
+[
+ {
+  "iso2": "AC",
+  "name_fr": "Île de l’Ascension"
+ },
+ {
+  "iso2": "AD",
+  "name_fr": "Andorre"
+ },
+ {
+  "iso2": "AE",
+  "name_fr": "Émirats arabes unis"
+ },
+ {
+  "iso2": "AF",
+  "name_fr": "Afghanistan"
+ },
+ {
+  "iso2": "AG",
+  "name_fr": "Antigua-et-Barbuda"
+ },
+ {
+  "iso2": "AI",
+  "name_fr": "Anguilla"
+ },
+ {
+  "iso2": "AL",
+  "name_fr": "Albanie"
+ },
+ {
+  "iso2": "AM",
+  "name_fr": "Arménie"
+ },
+ {
+  "iso2": "AO",
+  "name_fr": "Angola"
+ },
+ {
+  "iso2": "AQ",
+  "name_fr": "Antarctique"
+ },
+ {
+  "iso2": "AR",
+  "name_fr": "Argentine"
+ },
+ {
+  "iso2": "AS",
+  "name_fr": "Samoa américaines"
+ },
+ {
+  "iso2": "AT",
+  "name_fr": "Autriche"
+ },
+ {
+  "iso2": "AU",
+  "name_fr": "Australie"
+ },
+ {
+  "iso2": "AW",
+  "name_fr": "Aruba"
+ },
+ {
+  "iso2": "AX",
+  "name_fr": "Îles Åland"
+ },
+ {
+  "iso2": "AZ",
+  "name_fr": "Azerbaïdjan"
+ },
+ {
+  "iso2": "BA",
+  "name_fr": "Bosnie-Herzégovine"
+ },
+ {
+  "iso2": "BB",
+  "name_fr": "Barbade"
+ },
+ {
+  "iso2": "BD",
+  "name_fr": "Bangladesh"
+ },
+ {
+  "iso2": "BE",
+  "name_fr": "Belgique"
+ },
+ {
+  "iso2": "BF",
+  "name_fr": "Burkina Faso"
+ },
+ {
+  "iso2": "BG",
+  "name_fr": "Bulgarie"
+ },
+ {
+  "iso2": "BH",
+  "name_fr": "Bahreïn"
+ },
+ {
+  "iso2": "BI",
+  "name_fr": "Burundi"
+ },
+ {
+  "iso2": "BJ",
+  "name_fr": "Bénin"
+ },
+ {
+  "iso2": "BL",
+  "name_fr": "Saint-Barthélemy"
+ },
+ {
+  "iso2": "BM",
+  "name_fr": "Bermudes"
+ },
+ {
+  "iso2": "BN",
+  "name_fr": "Brunei"
+ },
+ {
+  "iso2": "BO",
+  "name_fr": "Bolivie"
+ },
+ {
+  "iso2": "BQ",
+  "name_fr": "Pays-Bas caribéens"
+ },
+ {
+  "iso2": "BR",
+  "name_fr": "Brésil"
+ },
+ {
+  "iso2": "BS",
+  "name_fr": "Bahamas"
+ },
+ {
+  "iso2": "BT",
+  "name_fr": "Bhoutan"
+ },
+ {
+  "iso2": "BV",
+  "name_fr": "Île Bouvet"
+ },
+ {
+  "iso2": "BW",
+  "name_fr": "Botswana"
+ },
+ {
+  "iso2": "BY",
+  "name_fr": "Biélorussie"
+ },
+ {
+  "iso2": "BZ",
+  "name_fr": "Belize"
+ },
+ {
+  "iso2": "CA",
+  "name_fr": "Canada"
+ },
+ {
+  "iso2": "CC",
+  "name_fr": "Îles Cocos"
+ },
+ {
+  "iso2": "CD",
+  "name_fr": "Congo-Kinshasa"
+ },
+ {
+  "iso2": "CF",
+  "name_fr": "République centrafricaine"
+ },
+ {
+  "iso2": "CG",
+  "name_fr": "Congo-Brazzaville"
+ },
+ {
+  "iso2": "CH",
+  "name_fr": "Suisse"
+ },
+ {
+  "iso2": "CI",
+  "name_fr": "Côte d’Ivoire"
+ },
+ {
+  "iso2": "CK",
+  "name_fr": "Îles Cook"
+ },
+ {
+  "iso2": "CL",
+  "name_fr": "Chili"
+ },
+ {
+  "iso2": "CM",
+  "name_fr": "Cameroun"
+ },
+ {
+  "iso2": "CN",
+  "name_fr": "Chine"
+ },
+ {
+  "iso2": "CO",
+  "name_fr": "Colombie"
+ },
+ {
+  "iso2": "CP",
+  "name_fr": "Île Clipperton"
+ },
+ {
+  "iso2": "CR",
+  "name_fr": "Costa Rica"
+ },
+ {
+  "iso2": "CU",
+  "name_fr": "Cuba"
+ },
+ {
+  "iso2": "CV",
+  "name_fr": "Cap-Vert"
+ },
+ {
+  "iso2": "CW",
+  "name_fr": "Curaçao"
+ },
+ {
+  "iso2": "CX",
+  "name_fr": "Île Christmas"
+ },
+ {
+  "iso2": "CY",
+  "name_fr": "Chypre"
+ },
+ {
+  "iso2": "CZ",
+  "name_fr": "Tchéquie"
+ },
+ {
+  "iso2": "DE",
+  "name_fr": "Allemagne"
+ },
+ {
+  "iso2": "DG",
+  "name_fr": "Diego Garcia"
+ },
+ {
+  "iso2": "DJ",
+  "name_fr": "Djibouti"
+ },
+ {
+  "iso2": "DK",
+  "name_fr": "Danemark"
+ },
+ {
+  "iso2": "DM",
+  "name_fr": "Dominique"
+ },
+ {
+  "iso2": "DO",
+  "name_fr": "République dominicaine"
+ },
+ {
+  "iso2": "DZ",
+  "name_fr": "Algérie"
+ },
+ {
+  "iso2": "EA",
+  "name_fr": "Ceuta et Melilla"
+ },
+ {
+  "iso2": "EC",
+  "name_fr": "Équateur"
+ },
+ {
+  "iso2": "EE",
+  "name_fr": "Estonie"
+ },
+ {
+  "iso2": "EG",
+  "name_fr": "Égypte"
+ },
+ {
+  "iso2": "ER",
+  "name_fr": "Érythrée"
+ },
+ {
+  "iso2": "ES",
+  "name_fr": "Espagne"
+ },
+ {
+  "iso2": "ET",
+  "name_fr": "Éthiopie"
+ },
+ {
+  "iso2": "FI",
+  "name_fr": "Finlande"
+ },
+ {
+  "iso2": "FJ",
+  "name_fr": "Fidji"
+ },
+ {
+  "iso2": "FK",
+  "name_fr": "Îles Malouines"
+ },
+ {
+  "iso2": "FM",
+  "name_fr": "Micronésie"
+ },
+ {
+  "iso2": "FO",
+  "name_fr": "Îles Féroé"
+ },
+ {
+  "iso2": "FR",
+  "name_fr": "France"
+ },
+ {
+  "iso2": "GA",
+  "name_fr": "Gabon"
+ },
+ {
+  "iso2": "GB",
+  "name_fr": "Royaume-Uni"
+ },
+ {
+  "iso2": "GD",
+  "name_fr": "Grenade"
+ },
+ {
+  "iso2": "GE",
+  "name_fr": "Géorgie"
+ },
+ {
+  "iso2": "GF",
+  "name_fr": "Guyane française"
+ },
+ {
+  "iso2": "GG",
+  "name_fr": "Guernesey"
+ },
+ {
+  "iso2": "GH",
+  "name_fr": "Ghana"
+ },
+ {
+  "iso2": "GI",
+  "name_fr": "Gibraltar"
+ },
+ {
+  "iso2": "GL",
+  "name_fr": "Groenland"
+ },
+ {
+  "iso2": "GM",
+  "name_fr": "Gambie"
+ },
+ {
+  "iso2": "GN",
+  "name_fr": "Guinée"
+ },
+ {
+  "iso2": "GP",
+  "name_fr": "Guadeloupe"
+ },
+ {
+  "iso2": "GQ",
+  "name_fr": "Guinée équatoriale"
+ },
+ {
+  "iso2": "GR",
+  "name_fr": "Grèce"
+ },
+ {
+  "iso2": "GS",
+  "name_fr": "Géorgie du Sud-et-les Îles Sandwich du Sud"
+ },
+ {
+  "iso2": "GT",
+  "name_fr": "Guatemala"
+ },
+ {
+  "iso2": "GU",
+  "name_fr": "Guam"
+ },
+ {
+  "iso2": "GW",
+  "name_fr": "Guinée-Bissau"
+ },
+ {
+  "iso2": "GY",
+  "name_fr": "Guyana"
+ },
+ {
+  "iso2": "HK",
+  "name_fr": "R.A.S. chinoise de Hong Kong"
+ },
+ {
+  "iso2": "HM",
+  "name_fr": "Îles Heard-et-MacDonald"
+ },
+ {
+  "iso2": "HN",
+  "name_fr": "Honduras"
+ },
+ {
+  "iso2": "HR",
+  "name_fr": "Croatie"
+ },
+ {
+  "iso2": "HT",
+  "name_fr": "Haïti"
+ },
+ {
+  "iso2": "HU",
+  "name_fr": "Hongrie"
+ },
+ {
+  "iso2": "IC",
+  "name_fr": "Îles Canaries"
+ },
+ {
+  "iso2": "ID",
+  "name_fr": "Indonésie"
+ },
+ {
+  "iso2": "IE",
+  "name_fr": "Irlande"
+ },
+ {
+  "iso2": "IL",
+  "name_fr": "Israël"
+ },
+ {
+  "iso2": "IM",
+  "name_fr": "Île de Man"
+ },
+ {
+  "iso2": "IN",
+  "name_fr": "Inde"
+ },
+ {
+  "iso2": "IO",
+  "name_fr": "Territoire britannique de l’océan Indien"
+ },
+ {
+  "iso2": "IQ",
+  "name_fr": "Irak"
+ },
+ {
+  "iso2": "IR",
+  "name_fr": "Iran"
+ },
+ {
+  "iso2": "IS",
+  "name_fr": "Islande"
+ },
+ {
+  "iso2": "IT",
+  "name_fr": "Italie"
+ },
+ {
+  "iso2": "JE",
+  "name_fr": "Jersey"
+ },
+ {
+  "iso2": "JM",
+  "name_fr": "Jamaïque"
+ },
+ {
+  "iso2": "JO",
+  "name_fr": "Jordanie"
+ },
+ {
+  "iso2": "JP",
+  "name_fr": "Japon"
+ },
+ {
+  "iso2": "KE",
+  "name_fr": "Kenya"
+ },
+ {
+  "iso2": "KG",
+  "name_fr": "Kirghizstan"
+ },
+ {
+  "iso2": "KH",
+  "name_fr": "Cambodge"
+ },
+ {
+  "iso2": "KI",
+  "name_fr": "Kiribati"
+ },
+ {
+  "iso2": "KM",
+  "name_fr": "Comores"
+ },
+ {
+  "iso2": "KN",
+  "name_fr": "Saint-Christophe-et-Niévès"
+ },
+ {
+  "iso2": "KP",
+  "name_fr": "Corée du Nord"
+ },
+ {
+  "iso2": "KR",
+  "name_fr": "Corée du Sud"
+ },
+ {
+  "iso2": "KW",
+  "name_fr": "Koweït"
+ },
+ {
+  "iso2": "KY",
+  "name_fr": "Îles Caïmans"
+ },
+ {
+  "iso2": "KZ",
+  "name_fr": "Kazakhstan"
+ },
+ {
+  "iso2": "LA",
+  "name_fr": "Laos"
+ },
+ {
+  "iso2": "LB",
+  "name_fr": "Liban"
+ },
+ {
+  "iso2": "LC",
+  "name_fr": "Sainte-Lucie"
+ },
+ {
+  "iso2": "LI",
+  "name_fr": "Liechtenstein"
+ },
+ {
+  "iso2": "LK",
+  "name_fr": "Sri Lanka"
+ },
+ {
+  "iso2": "LR",
+  "name_fr": "Liberia"
+ },
+ {
+  "iso2": "LS",
+  "name_fr": "Lesotho"
+ },
+ {
+  "iso2": "LT",
+  "name_fr": "Lituanie"
+ },
+ {
+  "iso2": "LU",
+  "name_fr": "Luxembourg"
+ },
+ {
+  "iso2": "LV",
+  "name_fr": "Lettonie"
+ },
+ {
+  "iso2": "LY",
+  "name_fr": "Libye"
+ },
+ {
+  "iso2": "MC",
+  "name_fr": "Monaco"
+ },
+ {
+  "iso2": "MD",
+  "name_fr": "Moldavie"
+ },
+ {
+  "iso2": "ME",
+  "name_fr": "Monténégro"
+ },
+ {
+  "iso2": "MF",
+  "name_fr": "Saint-Martin"
+ },
+ {
+  "iso2": "MG",
+  "name_fr": "Madagascar"
+ },
+ {
+  "iso2": "MH",
+  "name_fr": "Îles Marshall"
+ },
+ {
+  "iso2": "MK",
+  "name_fr": "Macédoine du Nord"
+ },
+ {
+  "iso2": "ML",
+  "name_fr": "Mali"
+ },
+ {
+  "iso2": "MM",
+  "name_fr": "Myanmar (Birmanie)"
+ },
+ {
+  "iso2": "MN",
+  "name_fr": "Mongolie"
+ },
+ {
+  "iso2": "MO",
+  "name_fr": "R.A.S. chinoise de Macao"
+ },
+ {
+  "iso2": "MP",
+  "name_fr": "Îles Mariannes du Nord"
+ },
+ {
+  "iso2": "MQ",
+  "name_fr": "Martinique"
+ },
+ {
+  "iso2": "MR",
+  "name_fr": "Mauritanie"
+ },
+ {
+  "iso2": "MS",
+  "name_fr": "Montserrat"
+ },
+ {
+  "iso2": "MT",
+  "name_fr": "Malte"
+ },
+ {
+  "iso2": "MU",
+  "name_fr": "Maurice"
+ },
+ {
+  "iso2": "MV",
+  "name_fr": "Maldives"
+ },
+ {
+  "iso2": "MW",
+  "name_fr": "Malawi"
+ },
+ {
+  "iso2": "MX",
+  "name_fr": "Mexique"
+ },
+ {
+  "iso2": "MY",
+  "name_fr": "Malaisie"
+ },
+ {
+  "iso2": "MZ",
+  "name_fr": "Mozambique"
+ },
+ {
+  "iso2": "NA",
+  "name_fr": "Namibie"
+ },
+ {
+  "iso2": "NC",
+  "name_fr": "Nouvelle-Calédonie"
+ },
+ {
+  "iso2": "NE",
+  "name_fr": "Niger"
+ },
+ {
+  "iso2": "NF",
+  "name_fr": "Île Norfolk"
+ },
+ {
+  "iso2": "NG",
+  "name_fr": "Nigeria"
+ },
+ {
+  "iso2": "NI",
+  "name_fr": "Nicaragua"
+ },
+ {
+  "iso2": "NL",
+  "name_fr": "Pays-Bas"
+ },
+ {
+  "iso2": "NO",
+  "name_fr": "Norvège"
+ },
+ {
+  "iso2": "NP",
+  "name_fr": "Népal"
+ },
+ {
+  "iso2": "NR",
+  "name_fr": "Nauru"
+ },
+ {
+  "iso2": "NU",
+  "name_fr": "Niue"
+ },
+ {
+  "iso2": "NZ",
+  "name_fr": "Nouvelle-Zélande"
+ },
+ {
+  "iso2": "OM",
+  "name_fr": "Oman"
+ },
+ {
+  "iso2": "PA",
+  "name_fr": "Panama"
+ },
+ {
+  "iso2": "PE",
+  "name_fr": "Pérou"
+ },
+ {
+  "iso2": "PF",
+  "name_fr": "Polynésie française"
+ },
+ {
+  "iso2": "PG",
+  "name_fr": "Papouasie-Nouvelle-Guinée"
+ },
+ {
+  "iso2": "PH",
+  "name_fr": "Philippines"
+ },
+ {
+  "iso2": "PK",
+  "name_fr": "Pakistan"
+ },
+ {
+  "iso2": "PL",
+  "name_fr": "Pologne"
+ },
+ {
+  "iso2": "PM",
+  "name_fr": "Saint-Pierre-et-Miquelon"
+ },
+ {
+  "iso2": "PN",
+  "name_fr": "Îles Pitcairn"
+ },
+ {
+  "iso2": "PR",
+  "name_fr": "Porto Rico"
+ },
+ {
+  "iso2": "PS",
+  "name_fr": "Territoires palestiniens"
+ },
+ {
+  "iso2": "PT",
+  "name_fr": "Portugal"
+ },
+ {
+  "iso2": "PW",
+  "name_fr": "Palaos"
+ },
+ {
+  "iso2": "PY",
+  "name_fr": "Paraguay"
+ },
+ {
+  "iso2": "QA",
+  "name_fr": "Qatar"
+ },
+ {
+  "iso2": "RE",
+  "name_fr": "La Réunion"
+ },
+ {
+  "iso2": "RO",
+  "name_fr": "Roumanie"
+ },
+ {
+  "iso2": "RS",
+  "name_fr": "Serbie"
+ },
+ {
+  "iso2": "RU",
+  "name_fr": "Russie"
+ },
+ {
+  "iso2": "RW",
+  "name_fr": "Rwanda"
+ },
+ {
+  "iso2": "SA",
+  "name_fr": "Arabie saoudite"
+ },
+ {
+  "iso2": "SB",
+  "name_fr": "Îles Salomon"
+ },
+ {
+  "iso2": "SC",
+  "name_fr": "Seychelles"
+ },
+ {
+  "iso2": "SD",
+  "name_fr": "Soudan"
+ },
+ {
+  "iso2": "SE",
+  "name_fr": "Suède"
+ },
+ {
+  "iso2": "SG",
+  "name_fr": "Singapour"
+ },
+ {
+  "iso2": "SH",
+  "name_fr": "Sainte-Hélène"
+ },
+ {
+  "iso2": "SI",
+  "name_fr": "Slovénie"
+ },
+ {
+  "iso2": "SJ",
+  "name_fr": "Svalbard et Jan Mayen"
+ },
+ {
+  "iso2": "SK",
+  "name_fr": "Slovaquie"
+ },
+ {
+  "iso2": "SL",
+  "name_fr": "Sierra Leone"
+ },
+ {
+  "iso2": "SM",
+  "name_fr": "Saint-Marin"
+ },
+ {
+  "iso2": "SN",
+  "name_fr": "Sénégal"
+ },
+ {
+  "iso2": "SO",
+  "name_fr": "Somalie"
+ },
+ {
+  "iso2": "SR",
+  "name_fr": "Suriname"
+ },
+ {
+  "iso2": "SS",
+  "name_fr": "Soudan du Sud"
+ },
+ {
+  "iso2": "ST",
+  "name_fr": "Sao Tomé-et-Principe"
+ },
+ {
+  "iso2": "SV",
+  "name_fr": "Salvador"
+ },
+ {
+  "iso2": "SX",
+  "name_fr": "Saint-Martin (partie néerlandaise)"
+ },
+ {
+  "iso2": "SY",
+  "name_fr": "Syrie"
+ },
+ {
+  "iso2": "SZ",
+  "name_fr": "Eswatini"
+ },
+ {
+  "iso2": "TA",
+  "name_fr": "Tristan da Cunha"
+ },
+ {
+  "iso2": "TC",
+  "name_fr": "Îles Turques-et-Caïques"
+ },
+ {
+  "iso2": "TD",
+  "name_fr": "Tchad"
+ },
+ {
+  "iso2": "TF",
+  "name_fr": "Terres australes françaises"
+ },
+ {
+  "iso2": "TG",
+  "name_fr": "Togo"
+ },
+ {
+  "iso2": "TH",
+  "name_fr": "Thaïlande"
+ },
+ {
+  "iso2": "TJ",
+  "name_fr": "Tadjikistan"
+ },
+ {
+  "iso2": "TK",
+  "name_fr": "Tokelau"
+ },
+ {
+  "iso2": "TL",
+  "name_fr": "Timor oriental"
+ },
+ {
+  "iso2": "TM",
+  "name_fr": "Turkménistan"
+ },
+ {
+  "iso2": "TN",
+  "name_fr": "Tunisie"
+ },
+ {
+  "iso2": "TO",
+  "name_fr": "Tonga"
+ },
+ {
+  "iso2": "TR",
+  "name_fr": "Turquie"
+ },
+ {
+  "iso2": "TT",
+  "name_fr": "Trinité-et-Tobago"
+ },
+ {
+  "iso2": "TV",
+  "name_fr": "Tuvalu"
+ },
+ {
+  "iso2": "TW",
+  "name_fr": "Taïwan"
+ },
+ {
+  "iso2": "TZ",
+  "name_fr": "Tanzanie"
+ },
+ {
+  "iso2": "UA",
+  "name_fr": "Ukraine"
+ },
+ {
+  "iso2": "UG",
+  "name_fr": "Ouganda"
+ },
+ {
+  "iso2": "UM",
+  "name_fr": "Îles mineures éloignées des États-Unis"
+ },
+ {
+  "iso2": "US",
+  "name_fr": "États-Unis"
+ },
+ {
+  "iso2": "UY",
+  "name_fr": "Uruguay"
+ },
+ {
+  "iso2": "UZ",
+  "name_fr": "Ouzbékistan"
+ },
+ {
+  "iso2": "VA",
+  "name_fr": "État de la Cité du Vatican"
+ },
+ {
+  "iso2": "VC",
+  "name_fr": "Saint-Vincent-et-les Grenadines"
+ },
+ {
+  "iso2": "VE",
+  "name_fr": "Venezuela"
+ },
+ {
+  "iso2": "VG",
+  "name_fr": "Îles Vierges britanniques"
+ },
+ {
+  "iso2": "VI",
+  "name_fr": "Îles Vierges des États-Unis"
+ },
+ {
+  "iso2": "VN",
+  "name_fr": "Viêt Nam"
+ },
+ {
+  "iso2": "VU",
+  "name_fr": "Vanuatu"
+ },
+ {
+  "iso2": "WF",
+  "name_fr": "Wallis-et-Futuna"
+ },
+ {
+  "iso2": "WS",
+  "name_fr": "Samoa"
+ },
+ {
+  "iso2": "XK",
+  "name_fr": "Kosovo"
+ },
+ {
+  "iso2": "YE",
+  "name_fr": "Yémen"
+ },
+ {
+  "iso2": "YT",
+  "name_fr": "Mayotte"
+ },
+ {
+  "iso2": "ZA",
+  "name_fr": "Afrique du Sud"
+ },
+ {
+  "iso2": "ZM",
+  "name_fr": "Zambie"
+ },
+ {
+  "iso2": "ZW",
+  "name_fr": "Zimbabwe"
+ }
+]

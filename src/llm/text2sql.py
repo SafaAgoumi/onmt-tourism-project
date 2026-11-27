@@ -10,7 +10,7 @@ import duckdb
 
 from src.security.rbac import RBACEngine, UserContext, SecurityException
 from src.audit.audit_logger import AuditLogger
-from src.llm.guardrails import ScopeGuardRail, GuardRailResult
+from src.llm.guardrails import ScopeGuardRail, GuardRailResult, SQLGroundingCheck, check_result
 from src.llm.prompts import build_text2sql_prompt, build_synthesis_prompt
 from src.llm.client import BaseLLMClient, get_llm_client, extract_sql_from_response
 
@@ -29,6 +29,30 @@ class Text2SQLPipeline:
         self.rbac = rbac_engine or RBACEngine()
         self.audit = audit_logger or AuditLogger()
         self.guardrail = guardrail or ScopeGuardRail()
+        self.grounding = SQLGroundingCheck(self.guardrail.catalog)
+
+    def _refusal(self, user: UserContext, question: str, check: GuardRailResult,
+                 layer: str, sql: Optional[str] = None) -> Dict[str, Any]:
+        """Trace le refus dans le journal d'audit et construit la réponse standard."""
+        self.audit.log_event(
+            user_id=user.user_id,
+            role=user.role,
+            region_id=user.region_id,
+            action_type="REFUS_DONNEE_INEXISTANTE",
+            status="REFUS",
+            prompt_text=question,
+            sql_query=sql,
+            details={"reason": check.refusal_reason, "layer": layer}
+        )
+        return {
+            "status": "REFUS",
+            "question": question,
+            "refusal_reason": check.refusal_reason,
+            "refusal_layer": layer,
+            "answer": check.refusal_message,
+            "sql": sql,
+            "data": []
+        }
 
     def _get_connection(self):
         return duckdb.connect(str(self.db_path), read_only=True)
@@ -72,26 +96,8 @@ class Text2SQLPipeline:
         # ÉTAPE 1 : GUARD-RAIL DE PÉRIMÈTRE & DÉTECTION DES DONNÉES INEXISTANTES
         # =====================================================================
         guard_check: GuardRailResult = self.guardrail.inspect_query(user_question)
-        
         if not guard_check.is_allowed:
-            # Traçabilité immuable du refus dans le journal d'audit
-            self.audit.log_event(
-                user_id=user.user_id,
-                role=user.role,
-                region_id=user.region_id,
-                action_type="REFUS_DONNEE_INEXISTANTE",
-                status="REFUS",
-                prompt_text=user_question,
-                details={"reason": guard_check.refusal_reason}
-            )
-            return {
-                "status": "REFUS",
-                "question": user_question,
-                "refusal_reason": guard_check.refusal_reason,
-                "answer": guard_check.refusal_message,
-                "sql": None,
-                "data": []
-            }
+            return self._refusal(user, user_question, guard_check, layer="A_question")
 
         # =====================================================================
         # ÉTAPE 2 : INJECTION DU SCHÉMA & GÉNÉRATION DU PROMPT TEXT-TO-SQL
@@ -116,6 +122,11 @@ class Text2SQLPipeline:
 
         generated_sql = extract_sql_from_response(raw_response)
 
+        # Couche B : chaque valeur filtrée par le SQL doit exister dans les données
+        grounding = self.grounding.check_sql(generated_sql)
+        if not grounding.is_allowed:
+            return self._refusal(user, user_question, grounding, layer="B_sql", sql=generated_sql)
+
         # =====================================================================
         # ÉTAPE 4 & 5 : INTERCEPTION RBAC BACKEND & EXÉCUTION DUCKDB SÉCURISÉE
         # =====================================================================
@@ -128,6 +139,11 @@ class Text2SQLPipeline:
                 prompt_text=user_question,
                 audit_logger=self.audit
             )
+
+            # Couche C : pas de ligne ou que des NULL -> « pas de donnée », jamais « 0 »
+            result_check = check_result(results)
+            if not result_check.is_allowed:
+                return self._refusal(user, user_question, result_check, layer="C_resultat", sql=generated_sql)
 
             formatted_answer = self._format_result_text(results, generated_sql)
 

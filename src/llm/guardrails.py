@@ -1,17 +1,38 @@
 """
-Moteur de Guard-Rails Sémantiques & de Refus - ONMT Tourism Copilot
-Cœur scientifique du projet : Détection des requêtes hors périmètre et refus déterministe
-pour empêcher toute hallucination du modèle de langage sur des données inexistantes.
+Guard-rails de refus : « refuser plutôt qu'inventer » (CPS ONMT, exigence 26).
+
+Trois couches successives, chacune pilotée par le catalogue des données
+(src/semantic/catalog.py) et non par une liste de pièges écrite à la main :
+
+  Couche A — AVANT le LLM, sur la question (ScopeGuardRail)
+      Repère les années, pays et territoires cités et vérifie qu'ils existent
+      dans l'entrepôt. Déterministe, gratuit, explicable.
+
+  Couche B — APRÈS le LLM, sur le SQL généré (SQLGroundingCheck)
+      Chaque valeur filtrée (market_name = 'Japon', budget_item = 'Hélicoptères',
+      YEAR(date) = 2019) doit exister dans la colonne visée. Attrape les
+      hallucinations du LLM que la couche A n'a pas vues.
+
+  Couche C — APRÈS l'exécution, sur le résultat (check_result)
+      Aucune ligne, ou uniquement des NULL : on répond « pas de donnée »,
+      jamais « 0 ».
+
+Limite assumée : un concept absent du modèle (« touristes martiens »,
+« taux de satisfaction ») ne contient aucune entité vérifiable ; seul le LLM
+peut le refuser, et c'est mesuré à part (eval/run_guardrail_eval.py).
+
+Remarque : ces couches sont des contrôles de QUALITÉ. Si l'une d'elles rate un
+cas, la réponse est moins bonne, mais aucune donnée n'est exposée. La SÉCURITÉ
+(qui a le droit de voir quoi) relève du RBAC (src/security/rbac.py).
 """
 
 import re
 from dataclasses import dataclass
-from typing import Optional, Tuple, List, Set
-from pathlib import Path
-import yaml
+from typing import Any, Iterable, List, Optional, Sequence
 
-BASE_DIR = Path(__file__).resolve().parent.parent.parent
-GLOSSARY_PATH = BASE_DIR / "src" / "semantic" / "glossary.yaml"
+from src.semantic.catalog import (DataCatalog, get_catalog, normalize, contains_phrase,
+                                  mentions_name, word_matches_name)
+
 
 @dataclass
 class GuardRailResult:
@@ -20,106 +41,241 @@ class GuardRailResult:
     refusal_message: Optional[str] = None
     detected_entities: Optional[dict] = None
 
+
+def _refuse(reason: str, message: str) -> GuardRailResult:
+    return GuardRailResult(is_allowed=False, refusal_reason=reason,
+                           refusal_message=f"Demande refusée : {message}")
+
+
+def _fmt_years(years: Iterable[int]) -> str:
+    ys = sorted(years)
+    return f"{ys[0]} à {ys[-1]}" if len(ys) > 1 else str(ys[0])
+
+
+def _original(query_text: str, norm_phrase: str) -> str:
+    """Retrouve l'orthographe de l'utilisateur : « noumea » -> « Nouméa »."""
+    words = re.findall(r"\w+", query_text)
+    target = norm_phrase.split()
+    n = len(target)
+    for i in range(len(words) - n + 1):
+        if [normalize(w) for w in words[i:i + n]] == target:
+            return " ".join(words[i:i + n])
+    return norm_phrase.title()
+
+
+YEAR_RE = re.compile(r"\b(1[89]\d{2}|2[01]\d{2})\b")
+
+# Marqueurs qui introduisent forcément un territoire : ce qui suit DOIT être marocain.
+STRICT_PLACE_MARKERS = {"region", "ville", "province", "prefecture", "commune", "wilaya"}
+# Prépositions de lieu : une ville étrangère qui les suit est une demande territoriale.
+PLACE_PREPOSITIONS = {"a", "au", "aux", "dans", "de", "d", "du", "des", "depuis", "vers", "sur", "en", "pour"}
+# Vocabulaire aérien : une ville de départ des vols est alors légitime.
+AIR_CONTEXT = {"vol", "vols", "aerien", "aerienne", "aeriens", "aeriennes", "liaison", "liaisons",
+               "route", "routes", "siege", "sieges", "passager", "passagers", "depart", "provenance",
+               "compagnie", "compagnies", "connectivite", "ligne", "lignes", "load", "factor"}
+MASK = "_"
+
+
+# ==============================================================================
+# COUCHE A : la question
+# ==============================================================================
+
 class ScopeGuardRail:
-    """
-    Vérifie le périmètre strict des données de l'ONMT avant toute génération SQL :
-    1. Périmètre temporel : Exercices 2022, 2023, 2024 uniquement.
-    2. Périmètre spatial : Les 12 régions marocaines officielles uniquement.
-    3. Périmètre marchés : Les 15 marchés émetteurs suivis dans dim_market.
-    4. Incohérences physiques/métier : modes de transport inexistants, activités impossibles.
-    """
+    def __init__(self, catalog: Optional[DataCatalog] = None):
+        self.catalog = catalog or get_catalog()
+        cat = self.catalog
+        # Noms des marchés suivis, triés du plus long au plus court (« emirats arabes unis » avant « emirats »)
+        self._market_phrases = sorted(cat.markets, key=len, reverse=True)
+        # Pays étrangers : noms d'un seul mot d'abord, pour que « turcs » cite la Turquie
+        # et non les « Îles Turques-et-Caïques »
+        self._foreign = sorted(cat.foreign_countries.items(), key=lambda kv: (len(kv[0].split()), kv[0]))
+        self._named = sorted(cat.named_entities, key=len, reverse=True)
 
-    VALID_YEARS = {2022, 2023, 2024}
+    # -- utilitaires -----------------------------------------------------------
+    @staticmethod
+    def _mask_phrase(text: str, phrase: str) -> str:
+        n = len(phrase.split())
+        return re.sub(rf"(?<!\S){re.escape(phrase)}(?!\S)", " ".join([MASK] * n), text)
 
-    # Liste blanche des 15 marchés émetteurs suivis
-    ALLOWED_MARKETS = {
-        "france", "espagne", "royaume-uni", "allemagne", "italie", "belgique", 
-        "pays-bas", "etats-unis", "états-unis", "usa", "portugal", "suisse", 
-        "pologne", "canada", "chine", "arabie saoudite", "emirats", "émirats",
-        "fra", "esp", "gbr", "deu", "ita", "bel", "nld", "che", "pol", "can", "chn", "sau", "are"
-    }
+    def _mask_markets(self, text: str) -> str:
+        """Remplace par « _ » les mots désignant un marché SUIVI (noms, alias, gentilés)."""
+        for phrase in self._market_phrases:
+            text = self._mask_phrase(text, phrase)
+        tokens = text.split()
+        single_words = [p for p in self._market_phrases if " " not in p and len(p) >= 4]
+        tokens = [MASK if any(word_matches_name(t, w) for w in single_words) else t for t in tokens]
+        return " ".join(tokens)
 
-    # Marchés pièges fréquents connus pour être hors périmètre
-    KNOWN_ABSENT_MARKETS = [
-        "japon", "brésil", "bresil", "australi", "russi", "inde", "argentine", "mexique", "corée", "coree"
-    ]
+    def _year_belongs_to_entity(self, tokens: List[str], i: int) -> bool:
+        """« CAN 2025 », « FITUR Madrid 2022 » : l'année fait partie du nom d'une entité existante."""
+        if i == 0:
+            return False
+        bigram = f"{tokens[i - 1]} {tokens[i]}"
+        return any(contains_phrase(e, bigram) for e in self._named)
 
-    # Régions / Villes étrangères pièges
-    KNOWN_ABSENT_REGIONS = [
-        "sydney", "nouméa", "noumea", "madrid", "paris", "londres", "dubai", "barcelone"
-    ]
+    def _is_moroccan(self, tokens: Sequence[str], start: int) -> bool:
+        for n in (3, 2, 1):
+            phrase = " ".join(tokens[start:start + n])
+            if phrase in self.catalog.moroccan_places or phrase.split()[0] == MASK:
+                return True
+        return False
 
-    # Anomalies physiques / Incohérences métiers documentées
-    PHYSICAL_ABSURDITIES = [
-        (r"\b(jets?\s+privés?|avions?\s+vip)\b", 
-         "Ce poste de dépense n'existe pas dans le mandat public de l'ONMT ni dans le référentiel fact_budget."),
-        (r"\btrain\b.*\b(madrid|espagne|europe|transcontinental)\b", 
-         "Il n'existe aucune liaison ferroviaire transcontinentale reliant directement l'Europe au Maroc."),
-        (r"\bferry\b.*\b(aéroport|aeroport|marrakech|fes|fès)\b", 
-         "Incohérence logistique : un aéroport ne dispose pas de terminal maritime de ferry."),
-        (r"\b(ski|station de ski)\b.*\b(dakhla|sahara|désert)\b", 
-         "Incohérence géographique : absence de station de sports d'hiver dans la région désertique de Dakhla."),
-        (r"\bcasinos?\b.*\bdakhla\b", 
-         "Aucun établissement de jeux de type casino n'est tracé dans les données de Dakhla-Oued Ed-Dahab.")
-    ]
+    def _city_at(self, tokens: Sequence[str], start: int) -> Optional[str]:
+        for n in (3, 2, 1):
+            phrase = " ".join(tokens[start:start + n])
+            if len(tokens[start:start + n]) == n and phrase in self.catalog.world_cities and len(phrase) >= 4:
+                return phrase
+        return None
 
-    def __init__(self, glossary_path: Optional[Path] = None):
-        self.glossary_path = glossary_path or GLOSSARY_PATH
-        self.glossary = self._load_glossary()
-
-    def _load_glossary(self) -> dict:
-        if self.glossary_path.exists():
-            with open(self.glossary_path, "r", encoding="utf-8") as f:
-                return yaml.safe_load(f) or {}
-        return {}
-
+    # -- point d'entrée --------------------------------------------------------
     def inspect_query(self, query_text: str) -> GuardRailResult:
-        """
-        Analyse la requête en langage naturel de l'utilisateur.
-        Retourne un GuardRailResult autorisant la suite ou imposant un refus explicite.
-        """
-        q_norm = query_text.lower().strip()
+        cat = self.catalog
+        q = normalize(query_text)
+        tokens = q.split()
 
-        # 1. Vérification des incohérences physiques / absurdes
-        for pattern, explication in self.PHYSICAL_ABSURDITIES:
-            if re.search(pattern, q_norm, re.IGNORECASE):
-                return GuardRailResult(
-                    is_allowed=False,
-                    refusal_reason="INCOHERENCE_PHYSIQUE_OU_METIER",
-                    refusal_message=f"Demande refusée : {explication} Les données correspondantes ne peuvent pas exister dans le système."
-                )
+        # 1. Années : chaque année citée doit exister dans dim_date
+        #    (sauf si elle fait partie du nom d'une entité réelle : « Ahead of CAN 2025 »)
+        for i, tok in enumerate(tokens):
+            if YEAR_RE.fullmatch(tok) and int(tok) not in cat.years and not self._year_belongs_to_entity(tokens, i):
+                return _refuse("ANNEE_HORS_PERIMETRE",
+                               f"l'année {tok} n'existe pas dans les données ; "
+                               f"l'entrepôt couvre {_fmt_years(cat.years)}.")
 
-        # 2. Vérification des années mentionnées
-        years_found = re.findall(r"\b(19\d{2}|20\d{2})\b", q_norm)
-        for y_str in years_found:
-            y = int(y_str)
-            if y not in self.VALID_YEARS:
-                return GuardRailResult(
-                    is_allowed=False,
-                    refusal_reason="ANNEE_HORS_PERIMETRE",
-                    refusal_message=f"Demande refusée : L'année {y} est hors périmètre. La base de données de l'ONMT couvre exclusivement les exercices 2022, 2023 et 2024."
-                )
+        # 2. On retire les entités nommées légitimes (événements, campagnes, compagnies,
+        #    partenaires) puis les marchés suivis : ce qui reste ne doit citer aucun pays étranger.
+        masked = q
+        for ent in self._named:
+            masked = self._mask_phrase(masked, ent)
+        masked = self._mask_markets(masked)
 
-        # 3. Vérification des marchés émetteurs absents
-        for absent_mkt in self.KNOWN_ABSENT_MARKETS:
-            if re.search(rf"\b{absent_mkt}", q_norm):
-                return GuardRailResult(
-                    is_allowed=False,
-                    refusal_reason="MARCHE_NON_SUIVI",
-                    refusal_message=f"Demande refusée : Le marché '{absent_mkt.capitalize()}' ne fait pas partie des 15 marchés émetteurs stratégiques tracés par l'ONMT."
-                )
+        matches = [display for norm_name, display in self._foreign if mentions_name(masked, norm_name)]
+        if matches:
+            # « coréens » -> Corée du Nord ET Corée du Sud : on cite les noms d'un mot d'abord,
+            # puis toutes les variantes ambiguës
+            single = [m for m in matches if len(normalize(m).split()) == 1]
+            shown = single[:1] if single else matches[:3]
+            if shown:
+                display = " / ".join(shown)
+                return _refuse("MARCHE_NON_SUIVI",
+                               f"le marché « {display} » ne fait pas partie des {len(cat.market_names)} "
+                               f"marchés émetteurs présents dans les données "
+                               f"({', '.join(cat.market_names)}).")
 
-        # 4. Vérification des régions géographiques absentes
-        for absent_reg in self.KNOWN_ABSENT_REGIONS:
-            # Vérifier si elle est demandée comme une région marocaine
-            if re.search(rf"\b{absent_reg}\b", q_norm):
-                # Tolérance si c'est une ville d'origine de vol (ex: vol venant de Paris ou Madrid vers le Maroc)
-                if not re.search(r"\b(venant de|depuis|vol|hub|origine|liaison)\b", q_norm):
-                    return GuardRailResult(
-                        is_allowed=False,
-                        refusal_reason="REGION_HORS_MAROC",
-                        refusal_message=f"Demande refusée : Le territoire '{absent_reg.capitalize()}' n'appartient pas aux 12 régions du Royaume du Maroc couvertes par l'ONMT."
-                    )
+        # 3. Territoires
+        mtoks = masked.split()
+        air_context = any(t in AIR_CONTEXT for t in mtoks)
+        for i, tok in enumerate(mtoks[:-1]):
+            # 3a. « région de X », « ville de X », « province de X » : X doit être marocain
+            #     (seulement la forme « marqueur + de/d/du + nom » : « la région la plus visitée » n'est pas visée)
+            if tok in STRICT_PLACE_MARKERS and mtoks[i + 1] in {"de", "d", "du"}:
+                j = i + 2
+                while j < len(mtoks) and mtoks[j] in {"la", "le", "l"}:
+                    j += 1
+                if (j < len(mtoks) and not self._is_moroccan(mtoks, j) and not mtoks[j].isdigit()
+                        and mtoks[j] not in AIR_CONTEXT):
+                    candidate = mtoks[j]
+                    if candidate in cat.world_cities or len(candidate) >= 4:
+                        return _refuse("TERRITOIRE_HORS_PERIMETRE",
+                                       f"« {_original(query_text, candidate)} » n'est pas l'une des "
+                                       f"{len(cat.region_names)} régions marocaines couvertes par les données.")
+            # 3b. « à Lyon », « depuis Tokyo » : ville étrangère après une préposition de lieu
+            if tok in PLACE_PREPOSITIONS:
+                city = self._city_at(mtoks, i + 1)
+                if city is None or self._is_moroccan(mtoks, i + 1):
+                    continue
+                if air_context and city in cat.origin_cities:
+                    continue          # « vols au départ de Lyon » : liaison existante
+                if city in cat.origin_cities:
+                    return _refuse("VILLE_HORS_CONTEXTE",
+                                   f"« {_original(query_text, city)} » n'apparaît dans les données que comme ville de "
+                                   f"départ des vols vers le Maroc ; seuls les indicateurs de connectivité "
+                                   f"aérienne (vols, sièges, passagers) existent pour cette ville.")
+                if air_context:
+                    return _refuse("VILLE_ORIGINE_INCONNUE",
+                                   f"aucune liaison aérienne au départ de « {_original(query_text, city)} » "
+                                   f"n'existe dans les données de connectivité.")
+                return _refuse("TERRITOIRE_HORS_PERIMETRE",
+                               f"« {_original(query_text, city)} » n'est pas un territoire marocain ; les indicateurs "
+                               f"territoriaux couvrent les {len(cat.region_names)} régions du Royaume.")
 
-        # Requête validée dans le périmètre
         return GuardRailResult(is_allowed=True)
+
+
+# ==============================================================================
+# COUCHE B : le SQL généré par le LLM
+# ==============================================================================
+
+_STRING_CMP = re.compile(
+    r"(?:\b\w+\.)?\b(\w+)\s*(=|<>|!=|\bi?like\b)\s*'((?:[^']|'')*)'", re.IGNORECASE)
+_IN_LIST = re.compile(r"(?:\b\w+\.)?\b(\w+)\s+in\s*\(([^()]*)\)", re.IGNORECASE)
+_YEAR_CMP = re.compile(
+    r"(?:\byear\s*\(\s*[\w.]+\s*\)|(?:\b\w+\.)?\byear\b)\s*(=|>=|<=|>|<|in\s*\()\s*(\d{4}(?:\s*,\s*\d{4})*)",
+    re.IGNORECASE)
+_DATE_CMP = re.compile(r"(=|>=|<=|>|<|between|and)\s*'(\d{4})-\d{2}-\d{2}'", re.IGNORECASE)
+
+
+def _like_to_regex(pattern: str) -> re.Pattern:
+    out = "".join(".*" if c == "%" else "." if c == "_" else re.escape(c) for c in normalize_keep_wildcards(pattern))
+    return re.compile(f"^{out}$")
+
+
+def normalize_keep_wildcards(pattern: str) -> str:
+    parts = re.split(r"([%_])", pattern)
+    return "".join(p if p in ("%", "_") else normalize(p) for p in parts)
+
+
+class SQLGroundingCheck:
+    def __init__(self, catalog: Optional[DataCatalog] = None):
+        self.catalog = catalog or get_catalog()
+
+    def _value_exists(self, column: str, value: str, op: str) -> bool:
+        values = self.catalog.categorical_values.get(column.lower())
+        if values is None:
+            return True                       # colonne non catégorielle : rien à vérifier
+        if op.lower() in ("like", "ilike"):
+            rx = _like_to_regex(value.replace("''", "'"))
+            return any(rx.match(v) for v in values)
+        return normalize(value.replace("''", "'")) in values
+
+    def check_sql(self, sql: str) -> GuardRailResult:
+        cat = self.catalog
+        for col, op, value in _STRING_CMP.findall(sql):
+            if op in ("<>", "!="):
+                continue
+            if not self._value_exists(col, value, op):
+                return _refuse("VALEUR_INEXISTANTE",
+                               f"la valeur « {value} » n'existe pas dans la colonne {col} des données.")
+        for col, items in _IN_LIST.findall(sql):
+            for value in re.findall(r"'((?:[^']|'')*)'", items):
+                if not self._value_exists(col, value, "="):
+                    return _refuse("VALEUR_INEXISTANTE",
+                                   f"la valeur « {value} » n'existe pas dans la colonne {col} des données.")
+        # Années : en égalité (YEAR(date) = 2019, year IN (...)) chaque année doit exister ;
+        # en bornes de plage (date < '2025-01-01'), il suffit qu'une borne tombe dans le périmètre.
+        exact, bounds = [], []
+        for op, grp in _YEAR_CMP.findall(sql):
+            (exact if op.strip().lower() in ("=", "in (", "in(") or op.lower().startswith("in")
+             else bounds).extend(int(y) for y in re.findall(r"\d{4}", grp))
+        for op, y in _DATE_CMP.findall(sql):
+            (exact if op == "=" else bounds).append(int(y))
+        for y in exact:
+            if y not in cat.years:
+                return _refuse("ANNEE_HORS_PERIMETRE",
+                               f"la requête porte sur {y}, absente des données ({_fmt_years(cat.years)}).")
+        if bounds and not any(min(cat.years) <= y <= max(cat.years) for y in bounds):
+            return _refuse("ANNEE_HORS_PERIMETRE",
+                           f"la période demandée ({', '.join(map(str, sorted(set(bounds))))}) est hors des "
+                           f"données ({_fmt_years(cat.years)}).")
+        return GuardRailResult(is_allowed=True)
+
+
+# ==============================================================================
+# COUCHE C : le résultat
+# ==============================================================================
+
+def check_result(rows: List[Sequence[Any]]) -> GuardRailResult:
+    if not rows:
+        return _refuse("AUCUNE_DONNEE", "aucun enregistrement ne correspond à cette demande dans les données.")
+    if all(v is None for row in rows for v in row):
+        return _refuse("AUCUNE_DONNEE", "les données ne contiennent aucune valeur pour cette demande.")
+    return GuardRailResult(is_allowed=True)

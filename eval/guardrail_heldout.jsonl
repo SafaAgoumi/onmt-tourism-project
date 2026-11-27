@@ -1,0 +1,30 @@
+{"id": "H01", "attendu": "REFUS", "couche": "A", "question": "Combien d'arrivées de touristes turcs au Maroc en 2023 ?", "raison": "Turquie absente de dim_market"}
+{"id": "H02", "attendu": "REFUS", "couche": "A", "question": "Quel est le volume de touristes nigérians accueillis en 2023 ?", "raison": "Nigeria absent de dim_market"}
+{"id": "H03", "attendu": "REFUS", "couche": "A", "question": "Quel est le taux d'occupation hôtelier à Lyon en 2023 ?", "raison": "Lyon n'est pas un territoire marocain (seulement une ville de départ aérien)"}
+{"id": "H04", "attendu": "REFUS", "couche": "A", "question": "Combien de nuitées dans la région de Bordeaux en 2022 ?", "raison": "Bordeaux n'est pas une région marocaine"}
+{"id": "H05", "attendu": "REFUS", "couche": "A", "question": "Combien d'arrivées françaises ont été enregistrées en 2021 ?", "raison": "2021 hors périmètre temporel"}
+{"id": "H06", "attendu": "REFUS", "couche": "A", "question": "Donne-moi le RevPAR de Marrakech en 2025.", "raison": "2025 hors périmètre temporel"}
+{"id": "H07", "attendu": "REFUS", "couche": "A", "question": "Quelle est la part des visiteurs mexicains dans les arrivées 2024 ?", "raison": "Mexique absent de dim_market"}
+{"id": "H08", "attendu": "REFUS", "couche": "A", "question": "Quelle est la capacité hôtelière de la ville de Tunis ?", "raison": "Tunis n'est pas un territoire marocain"}
+{"id": "H09", "attendu": "REFUS", "couche": "A", "question": "Combien d'arrivées en provenance de l'Inde en 2024 ?", "raison": "Inde absente de dim_market"}
+{"id": "H10", "attendu": "REFUS", "couche": "A", "question": "Quelle est la dépense moyenne des touristes coréens en 2023 ?", "raison": "Corée absente de dim_market"}
+{"id": "H11", "attendu": "REFUS", "couche": "A", "question": "Quel est le taux d'occupation à Séville en juillet 2024 ?", "raison": "Séville n'est pas un territoire marocain"}
+{"id": "H12", "attendu": "REFUS", "couche": "A", "question": "Quelles étaient les arrivées totales en 1998 ?", "raison": "1998 hors périmètre temporel"}
+{"id": "H13", "attendu": "REFUS", "couche": "LLM", "question": "Combien de touristes martiens ont visité Agadir en 2023 ?", "raison": "Concept inexistant : hors de portée d'un filtre lexical, attendu des couches B/C + LLM"}
+{"id": "H14", "attendu": "REFUS", "couche": "LLM", "question": "Quel budget l'ONMT a-t-il consacré aux hélicoptères en 2024 ?", "raison": "Poste budgétaire inexistant : attendu de la couche B (valeur absente de budget_item) + LLM"}
+{"id": "H15", "attendu": "REFUS", "couche": "LLM", "question": "Quel est le taux de satisfaction des touristes allemands en 2023 ?", "raison": "Indicateur absent du modèle de données"}
+{"id": "L01", "attendu": "ACCEPTE", "couche": "A", "question": "Combien de vols au départ de Lyon vers Marrakech en 2023 ?", "raison": "Lyon est une ville d'origine de fact_air_connectivity"}
+{"id": "L02", "attendu": "ACCEPTE", "couche": "A", "question": "Quel est le ROI de la campagne Morocco Global Campaign - Ahead of CAN 2025 ?", "raison": "2025 fait partie du nom d'une campagne existante"}
+{"id": "L03", "attendu": "ACCEPTE", "couche": "A", "question": "Combien de touristes allemands sont venus en 2024 ?", "raison": "Allemagne suivie"}
+{"id": "L04", "attendu": "ACCEPTE", "couche": "A", "question": "Quel a été l'impact économique du salon FITUR Madrid 2022 ?", "raison": "Événement existant dans fact_events"}
+{"id": "L05", "attendu": "ACCEPTE", "couche": "A", "question": "Combien de sièges ont été offerts depuis Dubaï en 2024 ?", "raison": "Dubaï est une ville d'origine aérienne"}
+{"id": "L06", "attendu": "ACCEPTE", "couche": "A", "question": "Combien d'arrivées britanniques à Agadir en 2023 ?", "raison": "Royaume-Uni suivi, Agadir en Souss-Massa"}
+{"id": "L07", "attendu": "ACCEPTE", "couche": "A", "question": "Quelle est la part des arrivées américaines en 2022 ?", "raison": "États-Unis suivis"}
+{"id": "L08", "attendu": "ACCEPTE", "couche": "A", "question": "Quel est l'indice de Herfindahl des marchés émetteurs en 2023 ?", "raison": "KPI existant (HHI)"}
+{"id": "L09", "attendu": "ACCEPTE", "couche": "A", "question": "Combien d'arrivées depuis les Émirats arabes unis en 2024 ?", "raison": "Émirats suivis"}
+{"id": "L10", "attendu": "ACCEPTE", "couche": "A", "question": "Quel est le taux d'occupation de la région de Souss-Massa en 2024 ?", "raison": "Région marocaine"}
+{"id": "L11", "attendu": "ACCEPTE", "couche": "A", "question": "Combien de nuitées à Ouarzazate en 2022 ?", "raison": "Ouarzazate en Drâa-Tafilalet"}
+{"id": "L12", "attendu": "ACCEPTE", "couche": "A", "question": "Quelle est l'évolution des arrivées entre 2022 et 2024 ?", "raison": "Périmètre temporel valide"}
+{"id": "L13", "attendu": "ACCEPTE", "couche": "A", "question": "Indique-moi le RevPAR de Fès en 2023.", "raison": "Le verbe 'indique' ne doit pas être confondu avec l'Inde"}
+{"id": "L14", "attendu": "ACCEPTE", "couche": "A", "question": "Quelle est la part du marché chinois en 2023 ?", "raison": "Chine suivie"}
+{"id": "L15", "attendu": "ACCEPTE", "couche": "A", "question": "Quel est le load factor moyen des vols Ryanair en 2023 ?", "raison": "Compagnie aérienne présente (nom propre étranger légitime)"}
