@@ -140,6 +140,11 @@ class DataCatalog:
     foreign_countries: Dict[str, str]       # pays hors périmètre : nom normalisé -> nom français
     world_cities: Set[str]                  # villes étrangères connues (normalisées)
     categorical_values: Dict[str, Set[str]] = field(default_factory=dict)  # colonne -> valeurs normalisées
+    # Libellés pour la reconnaissance d'entités (src/semantic/entity_linker.py)
+    region_labels: Dict[str, str] = field(default_factory=dict)            # REG07 -> Marrakech-Safi
+    market_labels: Dict[str, str] = field(default_factory=dict)            # MKT04 -> Allemagne
+    entity_values: List[Tuple[str, str, str]] = field(default_factory=list)  # (normalisé, colonne, valeur exacte)
+    budget_aliases: Dict[str, str] = field(default_factory=dict)           # « digital » -> poste budgétaire
 
     # --------------------------------------------------------------------------
     @classmethod
@@ -167,11 +172,13 @@ class DataCatalog:
         # 2. Marchés émetteurs : noms et codes de dim_market + alias du glossaire
         markets: Dict[str, str] = {}
         market_names = []
+        market_labels: Dict[str, str] = {}
         for mid, code, name in con.execute(
                 "SELECT market_id, market_code, market_name FROM dim_market ORDER BY market_id").fetchall():
             markets[normalize(name)] = mid
             markets[normalize(code)] = mid
             market_names.append(name)
+            market_labels[mid] = name
         for alias, mid in entities.get("marches", {}).get("mapping", {}).items():
             markets[normalize(alias)] = mid
 
@@ -179,9 +186,11 @@ class DataCatalog:
         #    villes de destination des vols
         places: Dict[str, str] = {}
         region_names = []
+        region_labels: Dict[str, str] = {}
         for rid, name, pole in con.execute(
-                "SELECT region_id, region_name, pole_touristique FROM dim_region").fetchall():
+                "SELECT region_id, region_name, pole_touristique FROM dim_region ORDER BY region_id").fetchall():
             region_names.append(name)
+            region_labels[rid] = name
             for label in (name, pole):            # nom de la région et pôle touristique
                 places[normalize(label)] = rid
                 for part in re.split(r"[-/&]", label):
@@ -199,16 +208,20 @@ class DataCatalog:
         # 4. Entités nommées légitimes, même si elles contiennent un nom étranger ou une année
         #    (« FITUR Madrid 2022 », « Ahead of CAN 2025 », « Ryanair »)
         named = set()
-        for sql in ("SELECT DISTINCT event_name FROM fact_events",
-                    "SELECT DISTINCT campaign_name FROM fact_campaigns",
-                    "SELECT DISTINCT partner_name FROM fact_partnerships",
-                    "SELECT DISTINCT airline_name FROM fact_air_connectivity",
-                    "SELECT DISTINCT budget_item FROM fact_budget"):
-            named.update(normalize(v) for v in column(sql))
+        entity_values: List[Tuple[str, str, str]] = []
+        for table, col in (("fact_events", "event_name"), ("fact_campaigns", "campaign_name"),
+                           ("fact_partnerships", "partner_name"), ("fact_air_connectivity", "airline_name"),
+                           ("fact_budget", "budget_item")):
+            for v in column(f"SELECT DISTINCT {col} FROM {table}"):
+                named.add(normalize(v))
+                entity_values.append((normalize(v), col, v))
         origin_cities = set()
         for city in column("SELECT DISTINCT origin_city FROM fact_air_connectivity"):
             origin_cities.add(normalize(city))
             origin_cities.add(normalize(city).split()[0])   # « londres gatwick » -> « londres »
+            entity_values.append((normalize(city), "origin_city", city))
+        budget_aliases = {normalize(a): item for a, item in
+                          entities.get("postes_budgetaires", {}).get("mapping", {}).items()}
 
         # 5. Référentiels de reconnaissance : pays et villes étrangers HORS périmètre
         countries = json.loads((REFERENCE_DIR / "countries_fr.json").read_text(encoding="utf-8"))
@@ -248,7 +261,9 @@ class DataCatalog:
                    moroccan_places=places, region_names=region_names,
                    origin_cities=origin_cities, named_entities=named,
                    foreign_countries=foreign_countries, world_cities=world_cities,
-                   categorical_values=categorical)
+                   categorical_values=categorical, region_labels=region_labels,
+                   market_labels=market_labels, entity_values=entity_values,
+                   budget_aliases=budget_aliases)
 
 
 @lru_cache(maxsize=4)

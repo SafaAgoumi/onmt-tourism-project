@@ -977,7 +977,7 @@ gold_questions = [
         "module": "Performance",
         "category": "Anomalie",
         "question": "Quel était le taux d'occupation à Agadir en février 2023 et comment se compare-t-il à février 2022 ?",
-        "sql": "SELECT YEAR(date) as yr, occupancy_rate_pct FROM fact_hotel_perf WHERE region_id = 'REG09' AND MONTH(date) = 2 ORDER BY yr;",
+        "sql": "SELECT YEAR(date) as yr, occupancy_rate_pct FROM fact_hotel_perf WHERE region_id = 'REG09' AND MONTH(date) = 2 AND YEAR(date) IN (2022, 2023) ORDER BY yr;",
         "target_kpi": "agadir_feb_occupancy_anomaly",
         "required_role": "Régional",
         "expected_explanation": "Mise en lumière de l'anomalie ANO_02 (-20% à Agadir en février 2023)."
@@ -1108,8 +1108,8 @@ gold_questions = [
         "id": 33,
         "module": "Finance",
         "category": "Poste Budgétaire",
-        "question": "Quel poste budgétaire a reçu la plus importante dotation allouée en 2023 ?",
-        "sql": "SELECT budget_item, SUM(allocated_amount_mad) as total_allocated FROM fact_budget WHERE year = 2023 GROUP BY budget_item ORDER BY total_allocated DESC, budget_item LIMIT 1;",
+        "question": "Quel poste budgétaire affiche le taux d'exécution (engagé / alloué) le plus élevé en 2023 ?",
+        "sql": "SELECT budget_item, ROUND(SUM(committed_amount_mad) * 100.0 / NULLIF(SUM(allocated_amount_mad), 0), 2) as execution_rate_pct FROM fact_budget WHERE year = 2023 GROUP BY budget_item ORDER BY execution_rate_pct DESC LIMIT 1;",
         "target_kpi": "top_budget_item",
         "required_role": "Direction",
         "expected_explanation": "Répartition par nature de dépenses de promotion."
@@ -1231,7 +1231,7 @@ gold_questions = [
         "module": "Cross-Module",
         "category": "Partenariat vs Arrivées",
         "question": "Quel est le volume d'arrivées britanniques vers Marrakech en 2023 comparé aux sièges contractualisés avec Ryanair ?",
-        "sql": "WITH arr AS (SELECT SUM(arrivals_count) as a FROM fact_arrivals WHERE market_id = 'MKT03' AND region_id = 'REG07' AND YEAR(date) = 2023), ryanair AS (SELECT committed_seats FROM fact_partnerships WHERE partnership_id = 'PRT001') SELECT arr.a as uk_arrivals, ryanair.committed_seats FROM arr, ryanair;",
+        "sql": "WITH arr AS (SELECT SUM(arrivals_count) as a FROM fact_arrivals WHERE market_id = 'MKT03' AND region_id = 'REG07' AND YEAR(date) = 2023), ryanair AS (SELECT SUM(committed_seats) as committed_seats FROM fact_partnerships WHERE partner_name = 'Ryanair') SELECT arr.a as uk_arrivals, ryanair.committed_seats FROM arr, ryanair;",
         "target_kpi": "partner_contract_coverage",
         "required_role": "Analyste",
         "expected_explanation": "Comparaison entre volume effectif de passagers et engagements contractuels."
@@ -1270,7 +1270,7 @@ gold_questions = [
         "id": 49,
         "module": "Cross-Module",
         "category": "Taux de captation hôtelière",
-        "question": "Combien de lits sont occupés par touriste moyen dans la région Dakhla en 2023 ?",
+        "question": "Quel est le taux d'occupation des lits (nuitées / (lits x 365)) dans la région Dakhla en 2023 ?",
         "sql": "WITH cap AS (SELECT total_beds FROM fact_capacity WHERE region_id = 'REG12' AND year = 2023), nit AS (SELECT SUM(overnight_stays) as n FROM fact_hotel_perf WHERE region_id = 'REG12' AND YEAR(date) = 2023) SELECT ROUND(nit.n * 1.0 / (cap.total_beds * 365), 2) as bed_occupancy_ratio FROM cap, nit;",
         "target_kpi": "bed_occupancy_ratio_dakhla",
         "required_role": "Régional",
@@ -1281,7 +1281,7 @@ gold_questions = [
         "module": "Cross-Module",
         "category": "Bilan de synthèse",
         "question": "Donne le tableau de bord récapitulatif 2023 par région : arrivées, nuitées, taux d'occupation moyen et budget engagé.",
-        "sql": "SELECT r.region_name, SUM(a.arrivals_count) as total_arrivals, SUM(h.overnight_stays) as total_overnights, ROUND(AVG(h.occupancy_rate_pct), 2) as avg_occupancy_pct, SUM(b.committed_amount_mad) as total_budget_committed FROM dim_region r LEFT JOIN fact_arrivals a ON r.region_id = a.region_id AND YEAR(a.date) = 2023 LEFT JOIN fact_hotel_perf h ON r.region_id = h.region_id AND YEAR(h.date) = 2023 LEFT JOIN fact_budget b ON r.region_id = b.region_id AND b.year = 2023 GROUP BY r.region_name ORDER BY total_arrivals DESC;",
+        "sql": "WITH arr AS (SELECT region_id, SUM(arrivals_count) as total_arrivals FROM fact_arrivals WHERE YEAR(date) = 2023 GROUP BY region_id), hotel AS (SELECT region_id, SUM(overnight_stays) as total_overnights, ROUND(AVG(occupancy_rate_pct), 2) as avg_occupancy_pct FROM fact_hotel_perf WHERE YEAR(date) = 2023 GROUP BY region_id), bgt AS (SELECT region_id, SUM(committed_amount_mad) as total_budget_committed FROM fact_budget WHERE year = 2023 GROUP BY region_id) SELECT r.region_name, COALESCE(arr.total_arrivals, 0) as total_arrivals, COALESCE(hotel.total_overnights, 0) as total_overnights, COALESCE(hotel.avg_occupancy_pct, 0) as avg_occupancy_pct, COALESCE(bgt.total_budget_committed, 0) as total_budget_committed FROM dim_region r LEFT JOIN arr ON r.region_id = arr.region_id LEFT JOIN hotel ON r.region_id = hotel.region_id LEFT JOIN bgt ON r.region_id = bgt.region_id ORDER BY total_arrivals DESC;",
         "target_kpi": "executive_dashboard_2023",
         "required_role": "Direction",
         "expected_explanation": "Jointure complète multi-tables de référence pour le tableau de bord de direction."

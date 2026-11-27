@@ -1,202 +1,176 @@
 """
-Constructeur de Prompts Spécialisés Text-to-SQL - ONMT Tourism Copilot
-Injecte le schéma DuckDB, le glossaire métier et des exemples few-shot
-pour contraindre le LLM à générer du SQL 100% valide et sans hallucination.
+Construction du prompt Text-to-SQL - ONMT Tourism Copilot.
+
+Le prompt a 4 parties, de la plus stable à la plus spécifique (l'ordre compte :
+Ollama réutilise le calcul du début du prompt quand il est identique d'une
+question à l'autre, ce qui accélère beaucoup l'inférence sur processeur) :
+
+  1. Règles (rôle, DuckDB, refus)
+  2. Schéma : GÉNÉRÉ depuis l'entrepôt (il ne peut plus diverger des vraies tables),
+     limité aux tables accessibles au profil, avec les valeurs possibles des
+     colonnes catégorielles (le LLM recopie une valeur exacte au lieu d'en inventer une)
+  3. Exemples : volontairement DIFFÉRENTS des 50 questions gold (sinon l'évaluation
+     mesurerait la mémoire du modèle, pas sa compréhension), dont 2 exemples de refus
+  4. La question + les entités reconnues (src/semantic/entity_linker.py)
 """
 
+from functools import lru_cache
 from pathlib import Path
-from typing import List, Dict, Any, Optional
-import yaml
+from typing import Any, Iterable, List, Optional, Sequence
+
+import duckdb
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
-GLOSSARY_PATH = BASE_DIR / "src" / "semantic" / "glossary.yaml"
-KPIS_PATH = BASE_DIR / "src" / "semantic" / "kpis.yaml"
+DEFAULT_DB_PATH = BASE_DIR / "data" / "warehouse.duckdb"
 
-SYSTEM_PROMPT_TEXT2SQL = """Tu es l'assistant analytique expert de l'Office National Marocain du Tourisme (ONMT).
-Ton rôle est de traduire les questions métiers en langage naturel en requêtes SQL DuckDB exactes, optimisées et sécurisées.
+# Au-delà de ce nombre de valeurs distinctes, une colonne texte n'est pas listée.
+MAX_LISTED_VALUES = 15
 
-### RÈGLES CRITIQUES D'EXÉCUTION :
-1. Génère UNIQUEMENT une requête SQL DuckDB valide. Pas d'introduction, pas de markdown supplémentaire, pas d'explications textuelles autour du bloc SQL.
-2. N'utilise QUE les 12 tables et colonnes explicitement décrites dans le schéma ci-dessous. N'invente JAMAIS de tables ni de colonnes.
-3. Seules les requêtes de lecture (SELECT / WITH) sont autorisées. Toute commande d'altération (DROP, UPDATE, INSERT, DELETE) est formellement interdite.
-4. GESTION DES DATES DUCKDB :
-   - La colonne 'date' est de type DATE.
-   - Utilise impérativement `YEAR(date) = 2023` ou `MONTH(date) = 2`, JAMAIS de `SUBSTR(date, 1, 4)`.
-5. CALCULS & DIVISIONS :
-   - Protège toujours les divisions contre la division par zéro avec `NULLIF(denominateur, 0)`.
-   - Arrondis les montants monétaires et pourcentages avec `ROUND(..., 2)`.
-6. RESPECT DU PÉRIMÈTRE :
-   - Périmètre temporel : années 2022, 2023, 2024.
-   - Si la question porte sur une donnée totalement inexistante dans le schéma ou hors du Maroc, réponds strictement : "REFUS : Donnée inexistante".
+SYSTEM_PROMPT_TEXT2SQL = """Tu es l'assistant analytique de l'Office National Marocain du Tourisme (ONMT).
+Tu traduis une question métier en UNE requête SQL DuckDB.
+
+### RÈGLES
+1. Réponds UNIQUEMENT par la requête SQL, sans explication ni texte autour.
+2. N'utilise QUE les tables et colonnes du schéma ci-dessous. N'invente jamais de table, de colonne ni de valeur.
+3. Lecture seule : une seule instruction SELECT (ou WITH ... SELECT).
+4. Dates : la colonne `date` est de type DATE. Utilise YEAR(date) = 2023, MONTH(date) = 2, QUARTER(date) = 1.
+   Les tables fact_budget et fact_capacity ont aussi une colonne `year`.
+5. Divisions : protège-les avec NULLIF(denominateur, 0). Arrondis pourcentages et montants avec ROUND(..., 2).
+6. Si une section « ENTITÉS RECONNUES » est fournie, utilise EXACTEMENT ces colonnes et ces valeurs pour filtrer.
+7. Agrégats multi-tables : agrège chaque table séparément (CTE), puis joins les résultats. Ne joins jamais
+   deux tables de faits ligne à ligne avant d'agréger (cela multiplie les lignes et fausse les sommes).
+8. REFUS : si la question porte sur un indicateur, une population, un lieu ou une période qui n'existe pas
+   dans ce schéma, ne génère pas de SQL et réponds exactement : REFUS : <raison courte>
 """
 
-TABLE_SCHEMAS = """
-### SCHÉMA DU DATA WAREHOUSE DUCKDB (12 TABLES) :
+# Descriptions métier des tables et colonnes (le type et la liste des colonnes viennent de l'entrepôt).
+TABLE_NOTES = {
+    "dim_region": "12 régions du Maroc",
+    "dim_market": "15 marchés émetteurs suivis",
+    "dim_date": "calendrier mensuel (1er jour de chaque mois)",
+    "fact_arrivals": "arrivées mensuelles de touristes par marché et par région",
+    "fact_air_connectivity": "vols, sièges et passagers mensuels par liaison aérienne vers le Maroc",
+    "fact_partnerships": "accords de partenariat avec compagnies aériennes, tour-opérateurs et OTA",
+    "fact_hotel_perf": "performance hôtelière mensuelle par région",
+    "fact_capacity": "capacité hôtelière annuelle par région",
+    "fact_domestic_vs_intl": "nuitées mensuelles : résidents marocains vs touristes étrangers",
+    "fact_budget": "budget mensuel de l'ONMT : alloué vs engagé, par région et par poste",
+    "fact_campaigns": "campagnes promotionnelles et leur retour sur investissement",
+    "fact_events": "événements majeurs et leur impact économique",
+}
+COLUMN_NOTES = {
+    "arrivals_count": "nombre de touristes arrivés",
+    "air_arrivals": "arrivées par avion", "sea_arrivals": "arrivées par mer", "land_arrivals": "arrivées par route",
+    "avg_length_of_stay_days": "durée moyenne de séjour (jours)",
+    "capacity_seats": "sièges offerts", "passengers_count": "passagers transportés",
+    "load_factor": "taux de remplissage entre 0 et 1",
+    "origin_city": "ville de départ du vol", "destination_city": "ville marocaine d'arrivée",
+    "committed_seats": "sièges garantis par l'accord", "onmt_support_mad": "soutien financier ONMT (MAD)",
+    "focus_region": "region_id ciblé par l'accord",
+    "available_room_nights": "chambres disponibles x jours", "occupied_room_nights": "chambres louées x jours",
+    "overnight_stays": "nuitées", "occupancy_rate_pct": "taux d'occupation (%)",
+    "adr_mad": "prix moyen d'une chambre louée (MAD)", "revpar_mad": "revenu par chambre disponible (MAD)",
+    "total_beds": "nombre de lits", "rooms_guest_houses_riads": "chambres en maisons d'hôtes et riads",
+    "domestic_overnights": "nuitées des résidents marocains", "international_overnights": "nuitées des étrangers",
+    "domestic_share_pct": "part des résidents (%)",
+    "allocated_amount_mad": "budget alloué (MAD)", "committed_amount_mad": "budget engagé (MAD)",
+    "execution_rate_pct": "engagé / alloué x 100", "variance_mad": "engagé - alloué (MAD)",
+    "budget_mad": "budget de la campagne (MAD)", "conversions_bookings": "réservations générées",
+    "est_revenue_generated_mad": "revenus estimés générés (MAD)", "roi_ratio": "revenus générés / budget",
+    "target_market_id": "market_id ciblé", "target_region_id": "region_id ciblé",
+    "attendance": "fréquentation", "direct_economic_impact_mad": "impact économique direct (MAD)",
+    "weight": "poids du marché dans les arrivées", "base_rooms": "chambres de référence",
+}
 
-1. dim_region (12 régions du Maroc)
-   - region_id VARCHAR (ex: 'REG01'..'REG12') [CLÉ PRIMAIRE]
-   - region_code VARCHAR (ex: 'TTA', 'CAS', 'MSF', 'SMA')
-   - region_name VARCHAR (ex: 'Marrakech-Safi', 'Souss-Massa', 'Tanger-Tétouan-Al Hoceïma')
-   - destination_type VARCHAR (ex: 'Balnéaire & Soleil', 'Culturelle & Événementielle')
-   - base_rooms INTEGER
 
-2. dim_market (15 marchés émetteurs)
-   - market_id VARCHAR (ex: 'MKT01'..'MKT15') [CLÉ PRIMAIRE]
-   - market_code VARCHAR (ex: 'FRA', 'ESP', 'GBR', 'DEU', 'USA')
-   - market_name VARCHAR (ex: 'France', 'Espagne', 'Royaume-Uni', 'Allemagne')
-   - tier VARCHAR (ex: 'Tier 1', 'Tier 2', 'Tier 3')
-   - weight DOUBLE
+@lru_cache(maxsize=8)
+def _schema_lines(db_path: str, tables: Optional[tuple]) -> str:
+    con = duckdb.connect(db_path, read_only=True)
+    try:
+        cols = con.execute(
+            "SELECT table_name, column_name, data_type FROM information_schema.columns "
+            "WHERE table_schema = 'main' ORDER BY table_name, ordinal_position").fetchall()
+        by_table = {}
+        for t, c, dtype in cols:
+            if tables is None or t in tables:
+                by_table.setdefault(t, []).append((c, dtype))
+        out = ["### SCHÉMA DUCKDB"]
+        for t in sorted(by_table, key=lambda x: (not x.startswith("dim_"), x)):
+            out.append(f"\n{t} : {TABLE_NOTES.get(t, '')}")
+            for c, dtype in by_table[t]:
+                line = f"  - {c} {dtype}"
+                if c in COLUMN_NOTES:
+                    line += f" : {COLUMN_NOTES[c]}"
+                if dtype == "VARCHAR" and not c.endswith("_id") or c == "region_id" and t == "dim_region":
+                    n = con.execute(f'SELECT COUNT(DISTINCT "{c}") FROM "{t}"').fetchone()[0]
+                    if n <= MAX_LISTED_VALUES:
+                        vals = [r[0] for r in con.execute(
+                            f'SELECT DISTINCT "{c}" FROM "{t}" WHERE "{c}" IS NOT NULL ORDER BY 1').fetchall()]
+                        line += " ; valeurs : " + ", ".join(f"'{v}'" for v in vals)
+                out.append(line)
+        # Correspondances identifiant -> nom (évite au LLM de deviner 'REG07' ou 'MKT04')
+        if "dim_region" in by_table:
+            pairs = con.execute("SELECT region_id, region_name FROM dim_region ORDER BY 1").fetchall()
+            out.append("\nRégions : " + ", ".join(f"{i} = {n}" for i, n in pairs))
+        if "dim_market" in by_table:
+            pairs = con.execute("SELECT market_id, market_name FROM dim_market ORDER BY 1").fetchall()
+            out.append("Marchés : " + ", ".join(f"{i} = {n}" for i, n in pairs))
+        return "\n".join(out)
+    finally:
+        con.close()
 
-3. dim_date (36 mois : 2022-01 à 2024-12)
-   - date DATE [CLÉ PRIMAIRE]
-   - year INTEGER (2022, 2023, 2024)
-   - month INTEGER (1..12)
-   - month_name VARCHAR ('Janvier'..'Décembre')
-   - quarter VARCHAR ('Q1'..'Q4')
-   - season VARCHAR ('Hiver', 'Printemps', 'Été', 'Automne')
-   - is_high_season INTEGER (0 ou 1)
-   - major_event VARCHAR
 
-4. fact_arrivals (Arrivées mensuelles par marché et région)
-   - arrival_id VARCHAR [CLÉ PRIMAIRE]
-   - date DATE [FK -> dim_date.date]
-   - market_id VARCHAR [FK -> dim_market.market_id]
-   - region_id VARCHAR [FK -> dim_region.region_id]
-   - arrivals_count INTEGER (volume de touristes arrivés)
-   - air_arrivals INTEGER (arrivées aériennes)
-   - sea_arrivals INTEGER (arrivées maritimes)
-   - land_arrivals INTEGER (arrivées terrestres)
-   - avg_length_of_stay_days DOUBLE (durée moyenne de séjour)
+def build_schema(allowed_tables: Optional[Iterable[str]] = None, db_path: Optional[Path] = None) -> str:
+    tables = tuple(sorted(allowed_tables)) if allowed_tables is not None else None
+    return _schema_lines(str(db_path or DEFAULT_DB_PATH), tables)
 
-5. fact_air_connectivity (Vols et sièges mensuels par liaison)
-   - connectivity_id VARCHAR [CLÉ PRIMAIRE]
-   - date DATE
-   - route_code VARCHAR (ex: 'AT-CDG-CMN')
-   - airline_name VARCHAR (ex: 'Royal Air Maroc', 'Ryanair')
-   - origin_airport VARCHAR (ex: 'CDG', 'MAD', 'LGW')
-   - destination_airport VARCHAR (ex: 'CMN', 'RAK', 'AGA', 'TNG', 'FEZ')
-   - region_id VARCHAR [FK -> dim_region.region_id]
-   - market_id VARCHAR [FK -> dim_market.market_id]
-   - flights_count INTEGER
-   - capacity_seats INTEGER (total sièges offerts)
-   - passengers_count INTEGER (passagers effectifs)
-   - load_factor DOUBLE (taux de remplissage entre 0 et 1)
 
-6. fact_partnerships (Accords compagnies et TO)
-   - partnership_id VARCHAR [CLÉ PRIMAIRE]
-   - partner_name VARCHAR (ex: 'Ryanair', 'TUI Group')
-   - partner_type VARCHAR ('Compagnie Aérienne', 'Tour Opérateur', 'OTA')
-   - market_id VARCHAR
-   - focus_region VARCHAR
-   - committed_seats INTEGER
-   - onmt_support_mad DOUBLE
-   - status VARCHAR ('Actif', 'Clôturé')
+# Exemples : aucun n'est une question gold (vérifié par tests/test_prompts.py).
+FEW_SHOT_EXAMPLES = """### EXEMPLES
 
-7. fact_hotel_perf (Performance hôtelière mensuelle par région)
-   - perf_id VARCHAR [CLÉ PRIMAIRE]
-   - date DATE [FK -> dim_date.date]
-   - region_id VARCHAR [FK -> dim_region.region_id]
-   - total_rooms INTEGER
-   - available_room_nights INTEGER (chambres disponibles * jours)
-   - occupied_room_nights INTEGER (chambres louées)
-   - overnight_stays INTEGER (nuitées totales enregistrées)
-   - occupancy_rate_pct DOUBLE (taux d'occupation en %)
-   - adr_mad DOUBLE (prix moyen chambre louée en Dirhams)
-   - revpar_mad DOUBLE (revenu par chambre disponible en Dirhams)
-   - avg_length_of_stay DOUBLE
+Question : Combien de touristes sont arrivés par voie maritime en 2022 ?
+SQL : SELECT SUM(sea_arrivals) AS arrivees_maritimes FROM fact_arrivals WHERE YEAR(date) = 2022;
 
-8. fact_capacity (Capacité hôtelière annuelle régionale)
-   - capacity_id VARCHAR
-   - region_id VARCHAR
-   - year INTEGER
-   - classified_hotels_count INTEGER
-   - total_rooms INTEGER
-   - total_beds INTEGER (total lits)
-   - rooms_5_star INTEGER
-   - rooms_4_star INTEGER
-   - rooms_3_star INTEGER
-   - rooms_guest_houses_riads INTEGER
+Question : Quels sont les 3 premiers marchés émetteurs vers Agadir en 2024 ?
+ENTITÉS RECONNUES :
+- « Agadir » -> region_id = 'REG09' (Souss-Massa)
+SQL : SELECT m.market_name, SUM(a.arrivals_count) AS arrivees FROM fact_arrivals a JOIN dim_market m ON a.market_id = m.market_id WHERE a.region_id = 'REG09' AND YEAR(a.date) = 2024 GROUP BY m.market_name ORDER BY arrivees DESC LIMIT 3;
 
-9. fact_domestic_vs_intl (Nuitées internes vs internationales)
-   - dom_intl_id VARCHAR
-   - date DATE
-   - region_id VARCHAR
-   - total_overnights INTEGER
-   - domestic_overnights INTEGER (tourisme local marocain)
-   - international_overnights INTEGER (touristes étrangers)
-   - domestic_share_pct DOUBLE (part résidents en %)
+Question : Quel est le taux d'occupation de Fès en juillet 2022 ?
+ENTITÉS RECONNUES :
+- « Fès » -> region_id = 'REG03' (Fès-Meknès)
+SQL : SELECT ROUND(SUM(occupied_room_nights) * 100.0 / NULLIF(SUM(available_room_nights), 0), 2) AS taux_occupation FROM fact_hotel_perf WHERE region_id = 'REG03' AND YEAR(date) = 2022 AND MONTH(date) = 7;
 
-10. fact_budget (Suivi budgétaire mensuel alloué / engagé)
-    - budget_id VARCHAR
-    - date DATE
-    - year INTEGER
-    - region_id VARCHAR
-    - budget_item VARCHAR ('Campagnes Digitales & Médias', 'Salons & Workshops Professionnels', 'Soutien Aérien & Co-marketing', 'Relations Publiques & Éductours', 'Événements Culturels & Sportifs')
-    - allocated_amount_mad DOUBLE (budget alloué)
-    - committed_amount_mad DOUBLE (budget engagé)
-    - execution_rate_pct DOUBLE (engagé / alloué * 100)
+Question : De combien de pourcents les nuitées internationales ont-elles évolué entre 2023 et 2024 ?
+SQL : WITH n AS (SELECT YEAR(date) AS annee, SUM(international_overnights) AS nuitees FROM fact_domestic_vs_intl GROUP BY YEAR(date)) SELECT ROUND((n24.nuitees - n23.nuitees) * 100.0 / NULLIF(n23.nuitees, 0), 2) AS evolution_pct FROM n n23, n n24 WHERE n23.annee = 2023 AND n24.annee = 2024;
 
-11. fact_campaigns (Campagnes promotionnelles et ROI)
-    - campaign_id VARCHAR
-    - campaign_name VARCHAR (ex: 'Terre de Lumière - France Printemps')
-    - target_market_id VARCHAR
-    - target_region_id VARCHAR
-    - channel VARCHAR
-    - budget_mad DOUBLE
-    - impressions BIGINT
-    - clicks BIGINT
-    - conversions_bookings INTEGER
-    - est_revenue_generated_mad DOUBLE
-    - roi_ratio DOUBLE (revenus générés / budget investi)
+Question : Compare les arrivées et le budget engagé de la région Drâa-Tafilalet en 2024.
+ENTITÉS RECONNUES :
+- « Drâa-Tafilalet » -> region_id = 'REG08' (Drâa-Tafilalet)
+SQL : WITH arr AS (SELECT SUM(arrivals_count) AS arrivees FROM fact_arrivals WHERE region_id = 'REG08' AND YEAR(date) = 2024), bud AS (SELECT SUM(committed_amount_mad) AS budget_engage FROM fact_budget WHERE region_id = 'REG08' AND year = 2024) SELECT arr.arrivees, bud.budget_engage FROM arr, bud;
 
-12. fact_events (Événements majeurs et impact économique)
-    - event_id VARCHAR
-    - event_name VARCHAR (ex: 'Assemblées Annuelles FMI/Banque Mondiale Marrakech')
-    - region_id VARCHAR
-    - date DATE
-    - attendance INTEGER
-    - direct_economic_impact_mad DOUBLE
+Question : Combien de sous-marins touristiques opèrent à Agadir en 2023 ?
+SQL : REFUS : aucune donnée sur les sous-marins touristiques dans l'entrepôt.
+
+Question : Quel est le nombre d'abonnements de streaming vendus aux touristes en 2024 ?
+SQL : REFUS : l'entrepôt ne contient aucune donnée d'abonnements de streaming.
 """
 
-FEW_SHOT_EXAMPLES = """
-### EXEMPLES FEW-SHOT D'APPRENTISSAGE :
 
-Question : Quel est le nombre total d'arrivées touristiques au Maroc en 2023 ?
-SQL :
-SELECT SUM(arrivals_count) as total_arrivals FROM fact_arrivals WHERE YEAR(date) = 2023;
+def build_text2sql_prompt(user_question: str, entity_hints: Optional[Sequence[Any]] = None,
+                          allowed_tables: Optional[Iterable[str]] = None,
+                          db_path: Optional[Path] = None) -> str:
+    """Prompt complet. `entity_hints` : liste d'EntityHint ; `allowed_tables` : tables du profil."""
+    hints = ""
+    if entity_hints:
+        hints = "ENTITÉS RECONNUES :\n" + "\n".join(h.as_prompt_line() for h in entity_hints) + "\n"
+    return (f"{SYSTEM_PROMPT_TEXT2SQL}\n{build_schema(allowed_tables, db_path)}\n\n{FEW_SHOT_EXAMPLES}\n"
+            f"Question utilisateur : {user_question}\n{hints}SQL :")
 
-Question : Quel est le premier marché émetteur en volume en 2023 ?
-SQL :
-SELECT m.market_name, SUM(a.arrivals_count) as total_arrivals FROM fact_arrivals a JOIN dim_market m ON a.market_id = m.market_id WHERE YEAR(a.date) = 2023 GROUP BY m.market_name ORDER BY total_arrivals DESC LIMIT 1;
-
-Question : Quel a été le taux d'occupation moyen à Marrakech en 2023 ?
-SQL :
-SELECT ROUND(SUM(occupied_room_nights) * 100.0 / NULLIF(SUM(available_room_nights), 0), 2) as to_marrakech FROM fact_hotel_perf WHERE region_id = 'REG07' AND YEAR(date) = 2023;
-
-Question : Quel est le budget total engagé par l'ONMT en 2023 ?
-SQL :
-SELECT SUM(committed_amount_mad) as total_budget_engage_2023 FROM fact_budget WHERE year = 2023;
-
-Question : Quelle est la part de marché de l'Allemagne en 2023 ?
-SQL :
-WITH tot AS (SELECT SUM(arrivals_count) as t FROM fact_arrivals WHERE YEAR(date) = 2023)
-SELECT ROUND(SUM(a.arrivals_count) * 100.0 / tot.t, 2) as share_allemagne FROM fact_arrivals a JOIN dim_market m ON a.market_id = m.market_id, tot WHERE m.market_code = 'DEU' AND YEAR(a.date) = 2023 GROUP BY tot.t;
-"""
-
-def build_text2sql_prompt(user_question: str) -> str:
-    """Construit le prompt complet injecté au modèle de langage."""
-    return f"""{SYSTEM_PROMPT_TEXT2SQL}
-
-{TABLE_SCHEMAS}
-
-{FEW_SHOT_EXAMPLES}
-
-Question utilisateur : {user_question}
-SQL DuckDB :"""
 
 def build_synthesis_prompt(user_question: str, sql_query: str, sql_results: List[Any]) -> str:
-    """Construit le prompt pour synthétiser les données brutes en réponse exécutive."""
-    return f"""Tu es l'analyste de l'ONMT. Rédige une réponse claire, directe et professionnelle en français pour le demandeur.
+    """Prompt de synthèse des données brutes en réponse exécutive."""
+    return f"""Tu es l'analyste de l'ONMT. Rédige une réponse claire, directe et professionnelle en français.
 
 Question posée : {user_question}
 Requête exécutée : {sql_query}
@@ -205,4 +179,4 @@ Données extraites : {sql_results}
 Consignes :
 1. Donne la réponse chiffrée immédiatement.
 2. Si pertinent, ajoute une brève interprétation métier (pourcentage, tendance ou comparaison).
-3. Sois concis et rigoureux."""
+3. N'invente aucun chiffre absent des données extraites."""

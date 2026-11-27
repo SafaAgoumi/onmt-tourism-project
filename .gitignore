@@ -22,3 +22,6 @@ data/audit.db
 
 # Bacs à sable RBAC (reconstruits automatiquement depuis l'entrepôt)
 data/sandbox/
+
+# Auto-tests du harnais avec la doublure de test (ne mesurent rien)
+eval/results/e2e_offline-*

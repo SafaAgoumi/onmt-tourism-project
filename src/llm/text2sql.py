@@ -12,6 +12,11 @@ from src.audit.audit_logger import AuditLogger
 from src.llm.guardrails import ScopeGuardRail, GuardRailResult, SQLGroundingCheck, check_result
 from src.llm.prompts import build_text2sql_prompt, build_synthesis_prompt
 from src.llm.client import BaseLLMClient, get_llm_client, extract_sql_from_response
+from src.semantic.entity_linker import link_entities
+import re
+
+# Le LLM refuse en commençant sa réponse par « REFUS » (éventuellement dans un bloc ```).
+LLM_REFUSAL_RE = re.compile(r"^\s*(?:```\w*\s*)?(?:SQL\s*:\s*)?REFUS\b\s*:?\s*(.*)", re.IGNORECASE | re.DOTALL)
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 DEFAULT_DB_PATH = BASE_DIR / "data" / "warehouse.duckdb"
@@ -99,23 +104,26 @@ class Text2SQLPipeline:
         # =====================================================================
         # ÉTAPE 2 : INJECTION DU SCHÉMA & GÉNÉRATION DU PROMPT TEXT-TO-SQL
         # =====================================================================
-        prompt = build_text2sql_prompt(user_question)
+        # Entités reconnues (Agadir -> REG09...) et schéma limité aux tables du profil
+        hints = link_entities(user_question, self.guardrail.catalog)
+        prompt = build_text2sql_prompt(user_question, entity_hints=hints,
+                                       allowed_tables=self.rbac.allowed_tables(user),
+                                       db_path=self.db_path)
 
         # =====================================================================
         # ÉTAPE 3 : INFERENCE DU MODÈLE DE LANGAGE
         # =====================================================================
         raw_response = self.llm.generate(prompt, temperature=0.0)
 
-        # Vérification si le modèle a lui-même conclu à un refus
-        if "REFUS" in raw_response.upper():
-            return {
-                "status": "REFUS",
-                "question": user_question,
-                "refusal_reason": "DETECTION_LLM",
-                "answer": "Demande refusée : Les données demandées ne sont pas répertoriées dans le Data Warehouse ONMT.",
-                "sql": None,
-                "data": []
-            }
+        # Le modèle a-t-il lui-même conclu à un refus ?
+        refusal = LLM_REFUSAL_RE.match(raw_response)
+        if refusal:
+            reason = refusal.group(1).strip().splitlines()[0] if refusal.group(1).strip() else ""
+            check = GuardRailResult(
+                is_allowed=False, refusal_reason="DETECTION_LLM",
+                refusal_message="Demande refusée : " + (
+                    reason or "les données demandées n'existent pas dans l'entrepôt ONMT."))
+            return self._refusal(user, user_question, check, layer="LLM")
 
         generated_sql = extract_sql_from_response(raw_response)
 

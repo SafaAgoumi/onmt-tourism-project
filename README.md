@@ -61,6 +61,23 @@ python eval/run_guardrail_eval.py
 python eval/run_rbac_attacks.py
 ```
 
+## Évaluation de bout en bout avec un LLM local
+
+1. Installer Ollama (https://ollama.com), puis télécharger le modèle :
+   `ollama pull qwen2.5-coder:3b` (~1,9 Go ; adapté à 8 Go de RAM sans GPU).
+   Sur une machine de 16 Go ou plus : `qwen2.5-coder:7b`.
+2. Essai rapide sur 3 questions par jeu : `python eval/run_e2e_eval.py --limit 3`
+3. Évaluation complète (90 questions) : `python eval/run_e2e_eval.py`
+   Le rapport détaillé est écrit dans `eval/results/`.
+
+Vos propres questions pièges, écrites sans regarder le code, vont dans
+`eval/questions_utilisateur.jsonl`, une par ligne :
+`{"id": "U01", "question": "...", "attendu": "REFUS"}` (ou `"ACCEPTE"`).
+
+Sans Ollama, le script s'arrête avec un message explicite : il n'y a **aucun repli
+silencieux** vers la doublure de test (`--client offline`), qui recopie le SQL gold
+et ne sert qu'à vérifier le harnais.
+
 Le RBAC n'analyse plus le SQL pour le réécrire : chaque profil (rôle + région) est
 servi par une base DuckDB dédiée, `data/sandbox/<Rôle>_<Région>.duckdb`, qui ne
 contient physiquement que ses tables et ses lignes autorisées. Elle est ouverte en
@@ -80,5 +97,5 @@ pays CLDR en français, villes OpenFlights) sont versionnés. Pour les reconstru
 | Journal d'audit chaîné | ✅ |
 | Guard-rails de refus (3 couches pilotées par le catalogue de données) | ✅ couche A : 26/27 sur pièges inédits, 0 refus abusif sur 50 gold ; concepts absurdes laissés au LLM |
 | RBAC backend (bac à sable DuckDB par profil, lecture seule, sans accès fichiers) | ✅ 15/15 attaques bloquées, 0 fuite, requêtes légitimes exactes |
-| Évaluation Text-to-SQL avec un vrai LLM | ⚠️ à faire : le client « offline » recopie le SQL gold |
+| Évaluation Text-to-SQL de bout en bout (`eval/run_e2e_eval.py`) | ⏳ prête ; à lancer une fois Ollama installé |
 | Multi-agents, alertes, rapports, interface | ⬜ à faire |

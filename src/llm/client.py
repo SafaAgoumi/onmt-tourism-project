@@ -37,12 +37,29 @@ class BaseLLMClient(ABC):
         """Génère une réponse textuelle à partir d'un prompt."""
         pass
 
-class OllamaClient(BaseLLMClient):
-    """Client pour serveur local Ollama (Llama 3.1 8B, Qwen 2.5 7B)."""
+class LLMUnavailableError(RuntimeError):
+    """Aucun LLM local joignable : on échoue explicitement plutôt que de répondre au hasard."""
 
-    def __init__(self, base_url: str = "http://localhost:11434", model: str = "qwen2.5:7b"):
+
+class OllamaClient(BaseLLMClient):
+    """Client pour un serveur Ollama LOCAL (aucune donnée ne quitte la machine).
+
+    num_ctx : taille de la fenêtre de contexte. Par défaut, Ollama ne garde que 2 048 à
+    4 096 jetons ; notre prompt (schéma + exemples + entités) en fait ~2 500 en français.
+    Sans ce réglage, le début du prompt (les règles !) serait silencieusement tronqué.
+    """
+
+    def __init__(self, base_url: str = "http://localhost:11434", model: str = "qwen2.5-coder:3b",
+                 num_ctx: int = 8192, timeout_s: int = 300):
         self.base_url = base_url.rstrip("/")
         self.model = model
+        self.num_ctx = num_ctx
+        self.timeout_s = timeout_s      # sur processeur seul, la 1re requête charge le modèle (lent)
+
+    def installed_models(self) -> List[str]:
+        req = urllib.request.Request(f"{self.base_url}/api/tags", headers={"User-Agent": "TourismCopilot"})
+        with urllib.request.urlopen(req, timeout=3) as resp:
+            return [m["name"] for m in json.loads(resp.read().decode("utf-8")).get("models", [])]
 
     def is_available(self) -> bool:
         """Vérifie si le démon Ollama tourne localement."""
@@ -59,20 +76,21 @@ class OllamaClient(BaseLLMClient):
             "model": self.model,
             "prompt": prompt,
             "stream": False,
-            "options": {"temperature": temperature}
+            "options": {"temperature": temperature, "num_ctx": self.num_ctx}
         }
         data = json.dumps(payload).encode("utf-8")
         req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
         
-        with urllib.request.urlopen(req, timeout=60) as resp:
+        with urllib.request.urlopen(req, timeout=self.timeout_s) as resp:
             result = json.loads(resp.read().decode("utf-8"))
             return result.get("response", "")
 
 class OfflineGoldBenchmarkClient(BaseLLMClient):
     """
-    Client déterministe de référence pour les tests et l'évaluation CI/CD.
-    Fait correspondre la question posée avec le catalogue vérifié de questions_gold.jsonl.
-    Permet de tester 100% de la chaîne sans nécessiter de GPU actif.
+    DOUBLURE DE TEST (mock) : ce client ne fait PAS de Text-to-SQL.
+    Il recopie le SQL de la question gold qui partage le plus de mots avec la question.
+    Il sert uniquement à tester la plomberie du pipeline (guard-rails, RBAC, audit) sans LLM.
+    Ne JAMAIS l'utiliser pour mesurer la qualité du système : le score serait circulaire.
     """
 
     def __init__(self, gold_path: Optional[Path] = None):
@@ -128,13 +146,28 @@ class OfflineGoldBenchmarkClient(BaseLLMClient):
         return "SELECT SUM(arrivals_count) as total_arrivals FROM fact_arrivals WHERE YEAR(date) = 2023;"
 
 def get_llm_client(force_offline: bool = False) -> BaseLLMClient:
-    """Fabrique intelligente retournant le meilleur client disponible."""
-    if not force_offline:
-        ollama_url = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
-        ollama_model = os.getenv("DEFAULT_FAST_MODEL", "qwen2.5:7b")
-        ollama = OllamaClient(base_url=ollama_url, model=ollama_model)
-        if ollama.is_available():
-            return ollama
+    """Retourne le client LLM configuré.
 
-    # Secours déterministe pour les tests
-    return OfflineGoldBenchmarkClient()
+    - LLM_PROVIDER=ollama (défaut) : Ollama local ; s'il est injoignable ou que le modèle
+      n'est pas installé, on lève LLMUnavailableError (pas de repli silencieux).
+    - LLM_PROVIDER=offline ou force_offline=True : doublure de test, choisie EXPLICITEMENT.
+    """
+    provider = "offline" if force_offline else os.getenv("LLM_PROVIDER", "ollama").lower()
+    if provider == "offline":
+        return OfflineGoldBenchmarkClient()
+    if provider != "ollama":
+        raise LLMUnavailableError(
+            f"Fournisseur LLM '{provider}' non pris en charge : seul un LLM local (Ollama) est autorisé "
+            f"(souveraineté des données, CPS ONMT §4.5).")
+    client = OllamaClient(base_url=os.getenv("OLLAMA_BASE_URL", "http://localhost:11434"),
+                          model=os.getenv("DEFAULT_FAST_MODEL", "qwen2.5-coder:3b"))
+    if not client.is_available():
+        raise LLMUnavailableError(
+            f"Serveur Ollama injoignable sur {client.base_url}. Installez Ollama (ollama.com), "
+            f"puis : ollama pull {client.model}")
+    models = client.installed_models()
+    if not any(m == client.model or m.split(":")[0] == client.model for m in models):
+        raise LLMUnavailableError(
+            f"Le modèle '{client.model}' n'est pas installé dans Ollama (modèles présents : "
+            f"{', '.join(models) or 'aucun'}). Lancez : ollama pull {client.model}")
+    return client
