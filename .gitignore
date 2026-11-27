@@ -1,5 +1,21 @@
+# Python
 __pycache__/
 *.pyc
+.venv/
+venv/
+
+# Jupyter
 .ipynb_checkpoints/
+
+# Secrets / configuration locale
 .env
+
+# Données brutes (re-téléchargeables : python -m src.data.downloader)
 data/raw/
+
+# Artefacts régénérables (python -m src.data.generator)
+data/warehouse.duckdb
+data/*.duckdb.wal
+
+# Journal d'audit d'exécution (propre à chaque machine)
+data/audit.db

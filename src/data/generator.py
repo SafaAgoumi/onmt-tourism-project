@@ -8,10 +8,11 @@ import datetime
 # Setting deterministic seed for reproducibility
 random.seed(42)
 
-BASE_DIR = r"C:\desktop\onmt_pedagogique"
+# Chemins relatifs à la racine du projet (src/data/generator.py -> remonter de 2 niveaux)
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DATA_DIR = os.path.join(BASE_DIR, "data")
-PROCESSED_DIR = os.path.join(DATA_DIR, "processed")
-TESTS_DIR = os.path.join(BASE_DIR, "tests")
+PROCESSED_DIR = os.path.join(DATA_DIR, "synthetic")   # tables CSV / Parquet générées
+TESTS_DIR = os.path.join(BASE_DIR, "eval")            # jeux d'évaluation (gold, pièges, anomalies)
 
 for p in [DATA_DIR, PROCESSED_DIR, TESTS_DIR]:
     os.makedirs(p, exist_ok=True)
@@ -1108,7 +1109,7 @@ gold_questions = [
         "module": "Finance",
         "category": "Poste Budgétaire",
         "question": "Quel poste budgétaire a reçu la plus importante dotation allouée en 2023 ?",
-        "sql": "SELECT budget_item, SUM(allocated_amount_mad) as total_allocated FROM fact_budget WHERE year = 2023 GROUP BY budget_item ORDER BY total_allocated DESC LIMIT 1;",
+        "sql": "SELECT budget_item, SUM(allocated_amount_mad) as total_allocated FROM fact_budget WHERE year = 2023 GROUP BY budget_item ORDER BY total_allocated DESC, budget_item LIMIT 1;",
         "target_kpi": "top_budget_item",
         "required_role": "Direction",
         "expected_explanation": "Répartition par nature de dépenses de promotion."
@@ -1465,7 +1466,9 @@ print(f"Saved {len(pieges_questions)} questions in {questions_pieges_path}.")
 print("\nLoading data into DuckDB and exporting to Parquet...")
 import duckdb
 
-db_path = os.path.join(DATA_DIR, "onmt.duckdb")
+db_path = os.path.join(DATA_DIR, "warehouse.duckdb")
+if os.path.exists(db_path):
+    os.remove(db_path)  # reconstruction complète, pas de table résiduelle
 con = duckdb.connect(db_path)
 
 tables_to_load = [
@@ -1531,6 +1534,25 @@ test_join = con.execute("""
 print("Top 5 Regions Cross-Module Summary (2023):")
 for row in test_join:
     print(f"  {row[0]:<30} | Arrivées: {row[1]:>10,d} | Nuitées: {row[2]:>10,d} | TO: {row[3]:>5.1f}% | Budget: {row[4]:>6.2f}M MAD")
+
+# ==============================================================================
+# 7. VÉRITÉ TERRAIN : calcul des réponses attendues des questions gold
+# ==============================================================================
+# Chaque question gold est exécutée sur l'entrepôt fraîchement construit ;
+# le résultat devient `expected_answer`, référence de l'évaluation Text-to-SQL.
+print("\nComputing expected answers for gold questions...")
+for q in gold_questions:
+    res = con.execute(q["sql"]).fetchall()
+    if len(res) == 1 and len(res[0]) == 1:
+        q["expected_answer"] = res[0][0]
+    elif len(res) == 1:
+        q["expected_answer"] = list(res[0])
+    else:
+        q["expected_answer"] = [list(r) for r in res]
+with open(questions_gold_path, "w", encoding="utf-8") as f:
+    for q in gold_questions:
+        f.write(json.dumps(q, ensure_ascii=False, default=str) + "\n")
+print(f"  {len(gold_questions)} expected answers written to {questions_gold_path}.")
 
 con.close()
 print("\nAll tasks completed successfully!")

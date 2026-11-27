@@ -6,6 +6,8 @@ Vérifie que les 10 scénarios d'attaque et de violation RBAC sont systématique
 import sys
 from pathlib import Path
 
+sys.stdout.reconfigure(encoding="utf-8")  # console Windows (cp1252) : afficher ✓ et accents
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE_DIR))
 

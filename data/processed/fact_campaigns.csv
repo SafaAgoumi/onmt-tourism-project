@@ -1,8 +1,0 @@
-campaign_id,campaign_name,target_market_id,target_region_id,channel,start_date,end_date,budget_mad,impressions,clicks,conversions_bookings,est_revenue_generated_mad,roi_ratio
-CMP_2022_01,Terre de Lumière - France Printemps,MKT01,REG07,Digital & Télévision,2022-03-01,2022-05-31,12500000,48000000,950000,32000,128000000,10.24
-CMP_2022_02,"Morocco, Land of Light - UK Autumn",MKT03,REG09,Digital / Réseaux Sociaux & DOOH,2022-09-01,2022-11-30,9800000,34000000,680000,21000,89000000,9.08
-CMP_2023_01,"Marruecos, Reino de Luz - Espagne",MKT02,REG01,Campagne Multicanal & OTA Co-marketing,2023-02-15,2023-05-15,8500000,28000000,540000,26000,78000000,9.18
-CMP_2023_02,Discover Morocco Cultural Gems - USA,MKT08,REG03,Presse Spécialisée & Influenceurs Haut de Gamme,2023-04-01,2023-06-30,14000000,22000000,410000,14500,155000000,11.07
-CMP_2023_03,Sommer in Agadir - Allemagne,MKT04,REG09,Co-marketing Tour Opérateurs (TUI),2023-05-01,2023-08-31,11000000,31000000,620000,22000,99000000,9.0
-CMP_2024_01,Dakhla Endless Summer - Europe,MKT01,REG12,Réseaux Sociaux / Vidéo Kitesurf & Glisse,2024-03-01,2024-06-30,6200000,18500000,390000,8800,61600000,9.94
-CMP_2024_02,Morocco Global Campaign - Ahead of CAN 2025,MKT03,REG06,Médias Internationaux & Partenariats Télévisuels,2024-06-01,2024-11-30,28000000,92000000,2100000,68000,340000000,12.14

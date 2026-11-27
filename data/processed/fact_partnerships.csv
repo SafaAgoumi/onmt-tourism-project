@@ -1,9 +1,0 @@
-partnership_id,partner_name,partner_type,market_id,focus_region,start_date,end_date,committed_seats,onmt_support_mad,status
-PRT001,Ryanair,Compagnie Aérienne,MKT03,REG07,2022-04-01,2024-10-31,750000,15000000,Actif
-PRT002,EasyJet,Compagnie Aérienne,MKT01,REG07,2022-01-01,2024-12-31,520000,11000000,Actif
-PRT003,TUI Group,Tour Opérateur,MKT04,REG09,2022-05-01,2024-05-01,320000,9500000,Actif
-PRT004,Transavia,Compagnie Aérienne,MKT01,REG09,2023-01-01,2024-12-31,400000,8000000,Actif
-PRT005,Expedia Group,OTA,MKT08,REG06,2023-03-01,2024-03-01,180000,6000000,Clôturé
-PRT006,Voyageurs du Monde,Tour Opérateur,MKT01,REG08,2023-06-01,2024-12-31,45000,2500000,Actif
-PRT007,Iberia Express,Compagnie Aérienne,MKT02,REG01,2022-06-01,2024-12-31,210000,4200000,Actif
-PRT008,Wizz Air,Compagnie Aérienne,MKT11,REG07,2023-09-01,2024-12-31,130000,3100000,Actif

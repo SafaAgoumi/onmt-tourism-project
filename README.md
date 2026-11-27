@@ -1,50 +1,68 @@
-# Tourism Copilot - Assistant Intelligent pour l'ONMT
+# Tourism Copilot : assistant analytique pour l'ONMT (version pédagogique)
 
-Ce projet est une adaptation pédagogique du cahier des charges de l'**Office National Marocain du Tourisme (ONMT)**. Il implémente un assistant conversationnel analytique fondé sur une architecture Text-to-SQL, multi-agents (LangGraph), une couche sémantique de KPIs, un contrôle d'accès strict (RBAC) et un journal d'audit cryptographique.
+Adaptation pédagogique du CPS ONMT n° DA/15/26 (« Solution d'IA de pilotage
+conversationnel sur l'infrastructure Qlik Sense »). Les fichiers QVD de l'ONMT sont
+remplacés par un entrepôt DuckDB alimenté par des données synthétiques calibrées sur
+des sources publiques (World Bank, Kaggle Hotel Booking Demand, OpenFlights).
+
+Le LLM tourne **uniquement en local** (Ollama), conformément à l'exigence de
+souveraineté du CPS : aucune donnée n'est envoyée à une API externe.
 
 ---
 
-## 📁 Structure du Projet
+## Structure
 
 ```text
-tourism-copilot/
-├── README.md
-├── docker-compose.yml
-├── .env.example
-├── config/                  # Paramètres globaux et matrice RBAC
-│   ├── settings.py
-│   └── rbac_matrix.yaml
+onmpt_pedagogique/
+├── config/            # settings.py, matrice RBAC (rbac_matrix.yaml)
 ├── data/
-│   ├── raw/                 # Données réelles : World Bank, Kaggle, OpenFlights
-│   ├── synthetic/           # Données synthétiques consolidées (CSV / Parquet)
-│   └── warehouse.duckdb     # Entrepôt analytique DuckDB (3 modules)
-├── notebooks/               # 5 notebooks pédagogiques d'expérimentation
+│   ├── raw/           # sources publiques (non versionnées, cf. downloader)
+│   ├── synthetic/     # 12 tables CSV / Parquet générées (versionnées)
+│   └── warehouse.duckdb  # entrepôt construit par le générateur (non versionné)
+├── eval/              # questions gold (50), pièges (20), anomalies injectées, run_eval.py
+├── notebooks/         # notebooks pédagogiques 01 → 05
 ├── src/
-│   ├── data/                # Ingestion et génération des données
-│   ├── semantic/            # Définition des KPIs (kpis.yaml) et glossaire
-│   ├── security/            # Contrôle RBAC et étanchéité des données
-│   ├── audit/               # Journal immuable (hachage SHA-256 chaîné)
-│   ├── llm/                 # Client LLM, prompts et guard-rails
-│   ├── agents/              # Orchestration multi-agents (LangGraph)
-│   ├── monitoring/          # Scheduler APScheduler et règles d'alertes
-│   ├── reports/             # Moteur de génération de notes et PDF
-│   └── api/                 # API backend FastAPI
-├── app/                     # Interface utilisateur Streamlit
-├── tests/                   # Tests unitaires du projet
-├── eval/                    # Jeux d'évaluation (50 gold + 20 pièges/RBAC)
-└── docs/                    # Architecture et spécifications
+│   ├── data/          # downloader.py (sources brutes), generator.py (données + entrepôt)
+│   ├── semantic/      # couche sémantique : kpis.yaml, glossary.yaml, calculator.py
+│   ├── llm/           # Text-to-SQL : guard-rails, prompts, client LLM, pipeline
+│   ├── security/      # RBAC backend
+│   ├── audit/         # journal d'audit chaîné SHA-256
+│   ├── agents/        # (à faire) orchestration multi-agents
+│   ├── monitoring/    # (à faire) alertes proactives
+│   ├── reports/       # (à faire) génération de notes / PDF
+│   └── api/           # (à faire) API FastAPI
+├── app/               # (à faire) interface conversationnelle
+├── tests/             # tests unitaires (unittest)
+└── docs/              # architecture, cahier des charges pédagogique
 ```
 
----
+## Démarrage
 
-## 🚀 Démarrage Rapide
+```bash
+pip install -r requirements.txt
 
-1. **Prérequis** :
-   ```bash
-   pip install duckdb pandas pyarrow
-   ```
+# 1. (optionnel) Re-télécharger les sources publiques dans data/raw/
+python -m src.data.downloader
 
-2. **Vérifier l'entrepôt et lancer le benchmark d'évaluation** :
-   ```bash
-   python eval/run_eval.py
-   ```
+# 2. Générer les données synthétiques, l'entrepôt DuckDB et la vérité terrain
+#    (graine fixe = 42 : résultat identique à chaque exécution)
+python -m src.data.generator
+
+# 3. Lancer les tests
+python -m unittest discover -s tests -t .
+
+# 4. Vérifier que les 50 requêtes gold s'exécutent
+python eval/run_eval.py
+```
+
+## État d'avancement
+
+| Brique | État |
+|---|---|
+| Données synthétiques + entrepôt DuckDB (3 modules, 2022-2024) | ✅ |
+| Couche sémantique (15 KPIs) | ✅ |
+| Journal d'audit chaîné | ✅ |
+| Guard-rails de refus | ⚠️ à refaire : liste noire calquée sur les pièges |
+| RBAC backend | ⚠️ à refaire : réécriture SQL par regex, fuites possibles |
+| Évaluation Text-to-SQL avec un vrai LLM | ⚠️ à faire : le client « offline » recopie le SQL gold |
+| Multi-agents, alertes, rapports, interface | ⬜ à faire |

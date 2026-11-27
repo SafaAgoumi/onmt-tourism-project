@@ -4,8 +4,9 @@ import zipfile
 import urllib.request
 import csv
 
-BASE_DIR = r"C:\Users\alima\.gemini\antigravity\scratch\onmt_pedagogique"
-DATA_DIR = os.path.join(BASE_DIR, "data")
+# Racine du projet (src/data/downloader.py -> remonter de 2 niveaux) ; données brutes dans data/raw
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+DATA_DIR = os.path.join(BASE_DIR, "data", "raw")
 WB_DIR = os.path.join(DATA_DIR, "world_bank")
 HOTEL_DIR = os.path.join(DATA_DIR, "hotel_bookings")
 FLIGHTS_DIR = os.path.join(DATA_DIR, "openflights")
