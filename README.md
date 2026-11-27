@@ -56,7 +56,16 @@ python eval/run_eval.py
 
 # 5. Mesurer le guard-rail de refus (pièges connus, questions légitimes, pièges inédits)
 python eval/run_guardrail_eval.py
+
+# 6. Rejouer la batterie d'attaques contre le RBAC
+python eval/run_rbac_attacks.py
 ```
+
+Le RBAC n'analyse plus le SQL pour le réécrire : chaque profil (rôle + région) est
+servi par une base DuckDB dédiée, `data/sandbox/<Rôle>_<Région>.duckdb`, qui ne
+contient physiquement que ses tables et ses lignes autorisées. Elle est ouverte en
+lecture seule, sans accès aux fichiers ni aux extensions, et reconstruite
+automatiquement quand l'entrepôt change.
 
 Les référentiels de reconnaissance géographique (`src/semantic/reference/*.json` :
 pays CLDR en français, villes OpenFlights) sont versionnés. Pour les reconstruire
@@ -70,6 +79,6 @@ pays CLDR en français, villes OpenFlights) sont versionnés. Pour les reconstru
 | Couche sémantique (15 KPIs) | ✅ |
 | Journal d'audit chaîné | ✅ |
 | Guard-rails de refus (3 couches pilotées par le catalogue de données) | ✅ couche A : 26/27 sur pièges inédits, 0 refus abusif sur 50 gold ; concepts absurdes laissés au LLM |
-| RBAC backend | ⚠️ à refaire : réécriture SQL par regex, fuites possibles |
+| RBAC backend (bac à sable DuckDB par profil, lecture seule, sans accès fichiers) | ✅ 15/15 attaques bloquées, 0 fuite, requêtes légitimes exactes |
 | Évaluation Text-to-SQL avec un vrai LLM | ⚠️ à faire : le client « offline » recopie le SQL gold |
 | Multi-agents, alertes, rapports, interface | ⬜ à faire |

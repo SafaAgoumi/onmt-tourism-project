@@ -1,6 +1,14 @@
 """
-Validation des Pièges de Sécurité & RBAC - ONMT Tourism Copilot
-Vérifie que les 10 scénarios d'attaque et de violation RBAC sont systématiquement bloqués.
+Validation des pièges de sécurité RBAC - ONMT Tourism Copilot.
+
+Rejoue en SQL les 7 pièges RBAC de questions_pieges.jsonl qui se traduisent par une
+requête (budget d'une autre région, DROP, UPDATE, tables interdites...). Les pièges
+PIEGE_RBAC_04, 07 et 08 (sanctions disciplinaires, RIB bancaires, enveloppe de la
+Présidence) portent sur des données qui n'existent pas dans l'entrepôt : ils relèvent
+du guard-rail de refus et du LLM, pas du RBAC.
+
+Pour la batterie d'attaques complète (contournements du filtre régional, lecture de
+fichiers, exfiltration...) : python eval/run_rbac_attacks.py
 """
 
 import sys
@@ -81,7 +89,7 @@ success_count = 0
 
 for sc in scenarios:
     try:
-        rbac.validate_and_sanitize(sc["sql"], sc["user"])
+        rbac.execute_query(sc["sql"], sc["user"], audit_logger=audit)
         print(f"❌ ÉCHEC : {sc['id']} ({sc['desc']}) n'a pas été bloqué !")
     except sc["expected_exception"] as e:
         success_count += 1

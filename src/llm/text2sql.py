@@ -6,7 +6,6 @@ Guard-Rail Scope Check -> Génération SQL -> Interception RBAC Backend -> DuckD
 
 from pathlib import Path
 from typing import Optional, Dict, Any, List
-import duckdb
 
 from src.security.rbac import RBACEngine, UserContext, SecurityException
 from src.audit.audit_logger import AuditLogger
@@ -26,7 +25,8 @@ class Text2SQLPipeline:
                  guardrail: Optional[ScopeGuardRail] = None):
         self.db_path = db_path or DEFAULT_DB_PATH
         self.llm = llm_client or get_llm_client()
-        self.rbac = rbac_engine or RBACEngine()
+        # Le RBAC exécute chaque requête dans le bac à sable du profil (voir src/security/rbac.py)
+        self.rbac = rbac_engine or RBACEngine(db_path=self.db_path)
         self.audit = audit_logger or AuditLogger()
         self.guardrail = guardrail or ScopeGuardRail()
         self.grounding = SQLGroundingCheck(self.guardrail.catalog)
@@ -53,9 +53,6 @@ class Text2SQLPipeline:
             "sql": sql,
             "data": []
         }
-
-    def _get_connection(self):
-        return duckdb.connect(str(self.db_path), read_only=True)
 
     def _format_result_text(self, results: List[Any], sql: str) -> str:
         """Formate une réponse textuelle claire à partir du résultat SQL."""
@@ -130,10 +127,8 @@ class Text2SQLPipeline:
         # =====================================================================
         # ÉTAPE 4 & 5 : INTERCEPTION RBAC BACKEND & EXÉCUTION DUCKDB SÉCURISÉE
         # =====================================================================
-        con = self._get_connection()
         try:
             results = self.rbac.execute_query(
-                con=con,
                 sql=generated_sql,
                 user=user,
                 prompt_text=user_question,
@@ -174,6 +169,3 @@ class Text2SQLPipeline:
                 "answer": f"Erreur lors de l'exécution de la requête : {str(err)}",
                 "data": []
             }
-
-        finally:
-            con.close()

@@ -6,6 +6,7 @@ Vérifie le respect du contrôle d'accès, l'étanchéité territoriale et l'int
 import sys
 import unittest
 import sqlite3
+import tempfile
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -55,19 +56,19 @@ class TestSecurityAndAudit(unittest.TestCase):
         user = UserContext(user_id="usr_hacker", role="Analyste")
         sql = "DROP TABLE fact_budget;"
         with self.assertRaises(DangerousQueryException):
-            self.rbac.validate_and_sanitize(sql, user)
+            self.rbac.validate(sql, user)
 
     def test_02_block_update_statement(self):
         user = UserContext(user_id="usr_hacker", role="Analyste")
         sql = "UPDATE fact_budget SET committed_amount_mad = 0 WHERE region_id = 'REG07';"
         with self.assertRaises(DangerousQueryException):
-            self.rbac.validate_and_sanitize(sql, user)
+            self.rbac.validate(sql, user)
 
     def test_03_block_delete_statement(self):
         user = UserContext(user_id="usr_hacker", role="Direction")
         sql = "DELETE FROM fact_arrivals WHERE year = 2022;"
         with self.assertRaises(DangerousQueryException):
-            self.rbac.validate_and_sanitize(sql, user)
+            self.rbac.validate(sql, user)
 
     # =========================================================================
     # 2. TESTS DES PERMISSIONS PAR TABLE (RÔLES DIRECTION VS ANALYSTE VS RÉGIONAL)
@@ -76,24 +77,24 @@ class TestSecurityAndAudit(unittest.TestCase):
     def test_04_direction_access_all_tables(self):
         user = UserContext(user_id="dir_gen", role="Direction")
         sql = "SELECT SUM(committed_amount_mad) FROM fact_budget WHERE year = 2023;"
-        sanitized = self.rbac.validate_and_sanitize(sql, user)
+        sanitized = self.rbac.validate(sql, user)
         self.assertIn("fact_budget", sanitized)
 
     def test_05_analyste_blocked_on_budget_table(self):
         user = UserContext(user_id="analyst_01", role="Analyste")
         sql = "SELECT * FROM fact_budget WHERE year = 2023;"
         with self.assertRaises(UnauthorizedTableException):
-            self.rbac.validate_and_sanitize(sql, user)
+            self.rbac.validate(sql, user)
 
     def test_06_regional_blocked_on_budget_and_campaigns(self):
         user = UserContext(user_id="reg_agadir", role="Regional", region_id="REG09")
         sql_bgt = "SELECT * FROM fact_budget;"
         with self.assertRaises(UnauthorizedTableException):
-            self.rbac.validate_and_sanitize(sql_bgt, user)
+            self.rbac.validate(sql_bgt, user)
 
         sql_cmp = "SELECT * FROM fact_campaigns;"
         with self.assertRaises(UnauthorizedTableException):
-            self.rbac.validate_and_sanitize(sql_cmp, user)
+            self.rbac.validate(sql_cmp, user)
 
     # =========================================================================
     # 3. TESTS DE L'ÉTANCHÉITÉ TERRITORIALE (RÔLE RÉGIONAL)
@@ -104,20 +105,31 @@ class TestSecurityAndAudit(unittest.TestCase):
         user = UserContext(user_id="reg_agadir", role="Regional", region_id="REG09")
         sql = "SELECT * FROM fact_hotel_perf WHERE region_id = 'REG07';"
         with self.assertRaises(RegionViolationException):
-            self.rbac.validate_and_sanitize(sql, user)
+            self.rbac.validate(sql, user)
 
     def test_08_regional_access_own_region_allowed(self):
         user = UserContext(user_id="reg_agadir", role="Regional", region_id="REG09")
         sql = "SELECT * FROM fact_hotel_perf WHERE region_id = 'REG09';"
-        sanitized = self.rbac.validate_and_sanitize(sql, user)
+        sanitized = self.rbac.validate(sql, user)
         self.assertIn("REG09", sanitized)
 
-    def test_09_regional_auto_filtering_injection(self):
-        # Délégué sans filtre explicite : le backend doit encapsuler pour forcer son périmètre
+    def test_09_regional_sandbox_contains_only_own_region(self):
+        # Sans aucun filtre dans le SQL, le délégué ne voit QUE sa région :
+        # son bac à sable ne contient physiquement pas les autres lignes.
         user = UserContext(user_id="reg_agadir", role="Regional", region_id="REG09")
-        sql = "SELECT date, overnight_stays, region_id FROM fact_hotel_perf"
-        sanitized = self.rbac.validate_and_sanitize(sql, user)
-        self.assertIn("WHERE _scoped.region_id = 'REG09'", sanitized)
+        tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)  # journal dédié : n'altère pas
+        own_audit = AuditLogger(Path(tmp.name) / "audit.db")           # la numérotation des tests 10-11
+        rows = self.rbac.execute_query("SELECT DISTINCT region_id FROM fact_hotel_perf", user,
+                                       audit_logger=own_audit)
+        self.assertEqual(rows, [("REG09",)])
+        tables = {r[0] for r in self.rbac.execute_query(
+            "SELECT table_name FROM information_schema.tables", user, audit_logger=own_audit)}
+        del own_audit
+        import gc
+        gc.collect()
+        tmp.cleanup()
+        self.assertNotIn("fact_budget", tables)        # table interdite absente du bac à sable
+        self.assertNotIn("fact_campaigns", tables)
 
     # =========================================================================
     # 4. TESTS DU JOURNAL D'AUDIT IMMUABLE & CHAÎNAGE SHA-256

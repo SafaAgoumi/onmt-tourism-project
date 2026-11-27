@@ -19,3 +19,6 @@ data/*.duckdb.wal
 
 # Journal d'audit d'exécution (propre à chaque machine)
 data/audit.db
+
+# Bacs à sable RBAC (reconstruits automatiquement depuis l'entrepôt)
+data/sandbox/
