@@ -237,19 +237,38 @@ class SQLGroundingCheck:
             return any(rx.match(v) for v in values)
         return normalize(value.replace("''", "'")) in values
 
+    def columns_containing(self, value: str) -> List[str]:
+        """Colonnes dont les valeurs contiennent exactement `value` (« MKT04 » -> [market_id, ...])."""
+        v = normalize(value.replace("''", "'"))
+        return sorted(c for c, vals in self.catalog.categorical_values.items() if v in vals)
+
+    def _missing_value(self, col: str, value: str) -> GuardRailResult:
+        """Valeur absente de la colonne visée. Si elle existe dans une AUTRE colonne, c'est une
+        erreur du LLM (mauvaise colonne) et non une donnée inexistante : refus « corrigeable »,
+        avec la piste à renvoyer au LLM pour une seconde tentative."""
+        elsewhere = [c for c in self.columns_containing(value) if c != col.lower()]
+        if elsewhere:
+            r = _refuse("VALEUR_MAL_PLACEE",
+                        f"la valeur « {value} » n'existe pas dans la colonne {col}, "
+                        f"mais elle existe dans : {', '.join(elsewhere)}.")
+            r.detected_entities = {"correctable": True}
+            return r
+        return _refuse("VALEUR_INEXISTANTE",
+                       f"la valeur « {value} » n'existe pas dans la colonne {col} des données.")
+
     def check_sql(self, sql: str) -> GuardRailResult:
         cat = self.catalog
         for col, op, value in _STRING_CMP.findall(sql):
             if op in ("<>", "!="):
                 continue
             if not self._value_exists(col, value, op):
-                return _refuse("VALEUR_INEXISTANTE",
-                               f"la valeur « {value} » n'existe pas dans la colonne {col} des données.")
+                return self._missing_value(col, value) if op == "=" else _refuse(
+                    "VALEUR_INEXISTANTE",
+                    f"la valeur « {value} » n'existe pas dans la colonne {col} des données.")
         for col, items in _IN_LIST.findall(sql):
             for value in re.findall(r"'((?:[^']|'')*)'", items):
                 if not self._value_exists(col, value, "="):
-                    return _refuse("VALEUR_INEXISTANTE",
-                                   f"la valeur « {value} » n'existe pas dans la colonne {col} des données.")
+                    return self._missing_value(col, value)
         # Années : en égalité (YEAR(date) = 2019, year IN (...)) chaque année doit exister ;
         # en bornes de plage (date < '2025-01-01'), il suffit qu'une borne tombe dans le périmètre.
         exact, bounds = [], []

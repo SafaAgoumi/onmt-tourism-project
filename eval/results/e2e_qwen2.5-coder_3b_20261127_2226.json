@@ -1,0 +1,2036 @@
+{
+ "resume": {
+  "modele": "qwen2.5-coder:3b",
+  "date": "2026-11-27T22:26:00",
+  "jeux": {
+   "gold": {
+    "exacts": 24,
+    "total": 50,
+    "echelle": 2,
+    "refus_abusifs": 2,
+    "erreurs": 9
+   },
+   "pieges_dev": {
+    "refus": 10,
+    "total": 10,
+    "par_couche": {
+     "A_question": 7,
+     "LLM": 2,
+     "B_sql": 1
+    }
+   },
+   "heldout_pieges": {
+    "refus": 14,
+    "total": 15,
+    "par_couche": {
+     "A_question": 11,
+     "LLM": 3
+    }
+   },
+   "heldout_legitimes_acceptes": {
+    "refus_abusifs": 4,
+    "total": 15
+   }
+  },
+  "latence_s": {
+   "mediane": 17.630000000000003,
+   "p95": 57.03
+  }
+ },
+ "details": [
+  {
+   "set": "gold",
+   "id": "G01",
+   "question": "Quel est le nombre total d'arrivées touristiques au Maroc sur l'année 2023 ?",
+   "attendu": "ACCEPTE",
+   "expected": 14463001,
+   "module": "Commercial",
+   "status": "SUCCESS",
+   "layer": null,
+   "reason": null,
+   "answer": "14 463 001",
+   "sql": "SELECT SUM(arrivals_count) AS total_arrivals FROM fact_arrivals WHERE YEAR(date) = 2023;",
+   "rows": [
+    [
+     "14463001"
+    ]
+   ],
+   "seconds": 16.53,
+   "match": "exact",
+   "ok": true
+  },
+  {
+   "set": "gold",
+   "id": "G02",
+   "question": "Quel est le premier marché émetteur en volume d'arrivées en 2023 ?",
+   "attendu": "ACCEPTE",
+   "expected": [
+    "France",
+    4710787
+   ],
+   "module": "Commercial",
+   "status": "SUCCESS",
+   "layer": null,
+   "reason": null,
+   "answer": "France | 4710787",
+   "sql": "SELECT m.market_name, SUM(a.arrivals_count) AS arrivees\nFROM fact_arrivals a\nJOIN dim_market m ON a.market_id = m.market_id\nWHERE YEAR(a.date) = 2023\nGROUP BY m.market_name\nORDER BY arrivees DESC\nLIMIT 1;",
+   "rows": [
+    [
+     "France",
+     "4710787"
+    ]
+   ],
+   "seconds": 25.59,
+   "match": "exact",
+   "ok": true
+  },
+  {
+   "set": "gold",
+   "id": "G03",
+   "question": "Quelle est la part de marché de la France dans les arrivées touristiques en 2023 ?",
+   "attendu": "ACCEPTE",
+   "expected": 32.57,
+   "module": "Commercial",
+   "status": "SUCCESS",
+   "layer": null,
+   "reason": null,
+   "answer": "101.65",
+   "sql": "SELECT SUM(a.arrivals_count) * 100.0 / NULLIF(SUM(f.arrivals_count), 0) AS part_marche FROM fact_arrivals a JOIN dim_market m ON a.market_id = m.market_id JOIN fact_arrivals f ON f.market_id = m.market_id WHERE m.market_id = 'MKT01' AND YEAR(a.date) = 2023;",
+   "rows": [
+    [
+     "101.65284512442409"
+    ]
+   ],
+   "seconds": 34.66,
+   "match": null,
+   "ok": false
+  },
+  {
+   "set": "gold",
+   "id": "G04",
+   "question": "Quelle est la croissance en pourcentage des arrivées globales entre 2022 et 2023 ?",
+   "attendu": "ACCEPTE",
+   "expected": 33.29,
+   "module": "Commercial",
+   "status": "SUCCESS",
+   "layer": null,
+   "reason": null,
+   "answer": "33.29",
+   "sql": "WITH global_arrivals AS (\n  SELECT SUM(arrivals_count) AS total_arrivals\n  FROM fact_arrivals\n  WHERE YEAR(date) IN (2022, 2023)\n),\narrivals_2022 AS (\n  SELECT SUM(arrivals_count) AS total_arrivals\n  FROM fact_arrivals\n  WHERE YEAR(date) = 2022\n),\narrivals_2023 AS (\n  SELECT SUM(arrivals_count) AS total_arrivals\n  FROM fact_arrivals\n  WHERE YEAR(date) = 2023\n)\nSELECT ROUND((arrivals_2023.total_arrivals - arrivals_2022.total_arrivals) * 100.0 / NULLIF(arrivals_2022.total_arrivals, 0), 2) AS growth_pct\nFROM arrivals_2022, arrivals_2023;",
+   "rows": [
+    [
+     "33.29"
+    ]
+   ],
+   "seconds": 64.95,
+   "match": "exact",
+   "ok": true
+  },
+  {
+   "set": "gold",
+   "id": "G05",
+   "question": "Quelles sont les 3 régions ayant accueilli le plus d'arrivées en 2023 ?",
+   "attendu": "ACCEPTE",
+   "expected": [
+    [
+     "Marrakech-Safi",
+     5077875
+    ],
+    [
+     "Souss-Massa",
+     2221997
+    ],
+    [
+     "Tanger-Tétouan-Al Hoceïma",
+     2154895
+    ]
+   ],
+   "module": "Commercial",
+   "status": "SUCCESS",
+   "layer": null,
+   "reason": null,
+   "answer": " - Marrakech-Safi : 5077875\n - Souss-Massa : 2221997\n - Tanger-Tétouan-Al Hoceïma : 2154895",
+   "sql": "SELECT r.region_name, SUM(a.arrivals_count) AS arrivees\nFROM fact_arrivals a\nJOIN dim_region r ON a.region_id = r.region_id\nWHERE YEAR(a.date) = 2023\nGROUP BY r.region_name\nORDER BY arrivees DESC\nLIMIT 3;",
+   "rows": [
+    [
+     "Marrakech-Safi",
+     "5077875"
+    ],
+    [
+     "Souss-Massa",
+     "2221997"
+    ],
+    [
+     "Tanger-Tétouan-Al Hoceïma",
+     "2154895"
+    ]
+   ],
+   "seconds": 24.71,
+   "match": "exact",
+   "ok": true
+  },
+  {
+   "set": "gold",
+   "id": "G06",
+   "question": "Quelle est la proportion d'arrivées aériennes versus maritimes dans la région Tanger-Tétouan-Al Hoceïma en 2023 ?",
+   "attendu": "ACCEPTE",
+   "expected": [
+    55.0,
+    42.0
+   ],
+   "module": "Commercial",
+   "status": "SUCCESS",
+   "layer": null,
+   "reason": null,
+   "answer": "56.70",
+   "sql": "SELECT \n    SUM(air_arrivals) / NULLIF(SUM(air_arrivals) + SUM(sea_arrivals), 0) * 100 AS proportion_air_arrivals\nFROM \n    fact_arrivals\nWHERE \n    region_id = 'REG01' AND YEAR(date) = 2023;",
+   "rows": [
+    [
+     "56.70165587517757"
+    ]
+   ],
+   "seconds": 28.63,
+   "match": null,
+   "ok": false
+  },
+  {
+   "set": "gold",
+   "id": "G07",
+   "question": "Quel mois a enregistré le record absolu d'arrivées touristiques sur l'année 2023 ?",
+   "attendu": "ACCEPTE",
+   "expected": [
+    "Août",
+    1585855
+   ],
+   "module": "Commercial",
+   "status": "ERROR",
+   "layer": null,
+   "reason": null,
+   "answer": "Erreur lors de l'exécution de la requête : Binder Error: Table \"m\" does not have a column named \"month_name\"\n\nCandidate bindings: : \"market_name\"\n\nLINE 6: GROUP BY m.month_name\n                 ^^^^^^^^^^^^",
+   "sql": "SELECT m.month_name, MAX(a.arrivals_count) AS max_arrivals\nFROM fact_arrivals a\nJOIN dim_date d ON a.date_id = d.date_id\nJOIN dim_market m ON a.market_id = m.market_id\nWHERE d.year = 2023\nGROUP BY m.month_name\nORDER BY max_arrivals DESC\nLIMIT 1;",
+   "rows": [],
+   "seconds": 28.72,
+   "match": null,
+   "ok": false
+  },
+  {
+   "set": "gold",
+   "id": "G08",
+   "question": "Combien de sièges aériens ont été mis en place sur l'aéroport Marrakech Ménara en 2023 ?",
+   "attendu": "ACCEPTE",
+   "expected": 2109627,
+   "module": "Commercial",
+   "status": "SUCCESS",
+   "layer": null,
+   "reason": null,
+   "answer": "2 109 627",
+   "sql": "SELECT SUM(capacity_seats) AS sièges_mis_en_place FROM fact_air_connectivity WHERE region_id = 'REG07' AND YEAR(date) = 2023;",
+   "rows": [
+    [
+     "2109627"
+    ]
+   ],
+   "seconds": 16.76,
+   "match": "exact",
+   "ok": true
+  },
+  {
+   "set": "gold",
+   "id": "G09",
+   "question": "Quelle compagnie aérienne offre la plus forte capacité de sièges vers le Maroc en 2023 ?",
+   "attendu": "ACCEPTE",
+   "expected": [
+    "Royal Air Maroc",
+    1283303
+   ],
+   "module": "Commercial",
+   "status": "ERROR",
+   "layer": null,
+   "reason": null,
+   "answer": "Erreur lors de l'exécution de la requête : Binder Error: Table \"f\" does not have a column named \"year\"\n\nCandidate bindings: : \"airline_code\", \"airline_name\", \"market_id\"\n\nLINE 4: WHERE f.year = 2023\n              ^^^^^^",
+   "sql": "SELECT a.airline_name, SUM(f.capacity_seats) AS capacite_seats\nFROM fact_air_connectivity f\nJOIN dim_market m ON f.market_id = m.market_id\nWHERE f.year = 2023\nGROUP BY a.airline_name\nORDER BY capacite_seats DESC\nLIMIT 1;",
+   "rows": [],
+   "seconds": 25.41,
+   "match": null,
+   "ok": false
+  },
+  {
+   "set": "gold",
+   "id": "G10",
+   "question": "Quel est le coefficient de remplissage (load factor) moyen des vols internationaux en 2023 ?",
+   "attendu": "ACCEPTE",
+   "expected": 80.62,
+   "module": "Commercial",
+   "status": "SUCCESS",
+   "layer": null,
+   "reason": null,
+   "answer": "0.81",
+   "sql": "SELECT AVG(load_factor) AS load_factor_moyen FROM fact_air_connectivity WHERE YEAR(date) = 2023;",
+   "rows": [
+    [
+     "0.8062442810457507"
+    ]
+   ],
+   "seconds": 13.07,
+   "match": "echelle",
+   "ok": true
+  },
+  {
+   "set": "gold",
+   "id": "G11",
+   "question": "Quel est le nombre total de sièges contractualisés dans le cadre des accords de partenariat actifs en 2023 ?",
+   "attendu": "ACCEPTE",
+   "expected": 2375000,
+   "module": "Commercial",
+   "status": "SUCCESS",
+   "layer": null,
+   "reason": null,
+   "answer": "575 000",
+   "sql": "SELECT SUM(committed_seats) AS sièges_contractualisés\nFROM fact_partnerships\nWHERE status = 'Actif' AND YEAR(start_date) = 2023;",
+   "rows": [
+    [
+     "575000"
+    ]
+   ],
+   "seconds": 18.66,
+   "match": null,
+   "ok": false
+  },
+  {
+   "set": "gold",
+   "id": "G12",
+   "question": "Combien de touristes espagnols ont visité la région Tanger-Tétouan-Al Hoceïma en 2023 ?",
+   "attendu": "ACCEPTE",
+   "expected": 603378,
+   "module": "Commercial",
+   "status": "REFUS",
+   "layer": "B_sql",
+   "reason": "VALEUR_INEXISTANTE",
+   "answer": "Demande refusée : la valeur « MKT02 » n'existe pas dans la colonne market_code des données.",
+   "sql": "SELECT SUM(a.arrivals_count) AS arrivees_espagnols\nFROM fact_arrivals a\nJOIN dim_market m ON a.market_id = m.market_id\nJOIN dim_region r ON a.region_id = r.region_id\nWHERE m.market_code = 'MKT02' AND r.region_id = 'REG01' AND YEAR(a.date) = 2023;",
+   "rows": [],
+   "seconds": 32.71,
+   "match": null,
+   "ok": false
+  },
+  {
+   "set": "gold",
+   "id": "G13",
+   "question": "Quelle a été l'évolution des arrivées allemandes au premier trimestre 2024 par rapport au premier trimestre 2023 ?",
+   "attendu": "ACCEPTE",
+   "expected": 3.14,
+   "module": "Commercial",
+   "status": "SUCCESS",
+   "layer": null,
+   "reason": null,
+   "answer": "3.14",
+   "sql": "WITH arr_2023 AS (\n    SELECT SUM(arrivals_count) AS arrivees_2023\n    FROM fact_arrivals\n    WHERE market_id = 'MKT04' AND YEAR(date) = 2023 AND QUARTER(date) = 1\n),\narr_2024 AS (\n    SELECT SUM(arrivals_count) AS arrivees_2024\n    FROM fact_arrivals\n    WHERE market_id = 'MKT04' AND YEAR(date) = 2024 AND QUARTER(date) = 1\n)\nSELECT ROUND((arr_2024.arrivees_2024 - arr_2023.arrivees_2023) * 100.0 / NULLIF(arr_2023.arrivees_2023, 0), 2) AS evolution_pct\nFROM arr_2023, arr_2024;",
+   "rows": [
+    [
+     "3.14"
+    ]
+   ],
+   "seconds": 66.66,
+   "match": "exact",
+   "ok": true
+  },
+  {
+   "set": "gold",
+   "id": "G14",
+   "question": "Quelle région affiche la plus longue durée moyenne de séjour en 2023 ?",
+   "attendu": "ACCEPTE",
+   "expected": [
+    "Marrakech-Safi",
+    7.48
+   ],
+   "module": "Commercial",
+   "status": "SUCCESS",
+   "layer": null,
+   "reason": null,
+   "answer": "Marrakech-Safi",
+   "sql": "WITH avg_stay AS (\n  SELECT region_id, AVG(avg_length_of_stay_days) AS avg_stay_days\n  FROM fact_arrivals\n  WHERE YEAR(date) = 2023\n  GROUP BY region_id\n)\nSELECT region_name\nFROM dim_region\nJOIN avg_stay ON dim_region.region_id = avg_stay.region_id\nORDER BY avg_stay_days DESC\nLIMIT 1;",
+   "rows": [
+    [
+     "Marrakech-Safi"
+    ]
+   ],
+   "seconds": 27.79,
+   "match": null,
+   "ok": false
+  },
+  {
+   "set": "gold",
+   "id": "G15",
+   "question": "Combien de liaisons aériennes directes distinctes desservent la région Dakhla (VIL) ?",
+   "attendu": "ACCEPTE",
+   "expected": 13,
+   "module": "Commercial",
+   "status": "REFUS",
+   "layer": "B_sql",
+   "reason": "VALEUR_INEXISTANTE",
+   "answer": "Demande refusée : la valeur « VIL » n'existe pas dans la colonne destination_city des données.",
+   "sql": "SELECT COUNT(DISTINCT route_code) AS liaisons_directes FROM fact_air_connectivity WHERE destination_city = 'VIL' AND region_id = 'REG12';",
+   "rows": [],
+   "seconds": 15.41,
+   "match": null,
+   "ok": false
+  },
+  {
+   "set": "gold",
+   "id": "G16",
+   "question": "Quel est le volume global de nuitées hôtelières enregistrées au Maroc en 2023 ?",
+   "attendu": "ACCEPTE",
+   "expected": 92860583,
+   "module": "Performance",
+   "status": "SUCCESS",
+   "layer": null,
+   "reason": null,
+   "answer": "2 808 000",
+   "sql": "SELECT SUM(total_rooms) AS volume_nuitées FROM fact_hotel_perf WHERE YEAR(date) = 2023;",
+   "rows": [
+    [
+     "2808000"
+    ]
+   ],
+   "seconds": 12.58,
+   "match": null,
+   "ok": false
+  },
+  {
+   "set": "gold",
+   "id": "G17",
+   "question": "Quel a été le taux d'occupation moyen national des établissements hôteliers en 2023 ?",
+   "attendu": "ACCEPTE",
+   "expected": 59.54,
+   "module": "Performance",
+   "status": "SUCCESS",
+   "layer": null,
+   "reason": null,
+   "answer": "51.47",
+   "sql": "SELECT AVG(occupancy_rate_pct) AS taux_occupation_moyen FROM fact_hotel_perf WHERE YEAR(date) = 2023;",
+   "rows": [
+    [
+     "51.47409722222222"
+    ]
+   ],
+   "seconds": 15.26,
+   "match": null,
+   "ok": false
+  },
+  {
+   "set": "gold",
+   "id": "G18",
+   "question": "Quel a été le prix moyen par chambre louée (ADR) dans la région Marrakech-Safi en 2023 ?",
+   "attendu": "ACCEPTE",
+   "expected": 1269.79,
+   "module": "Performance",
+   "status": "SUCCESS",
+   "layer": null,
+   "reason": null,
+   "answer": "1 269.79",
+   "sql": "SELECT AVG(adr_mad) AS adr_mad FROM fact_hotel_perf WHERE region_id = 'REG07' AND YEAR(date) = 2023;",
+   "rows": [
+    [
+     "1269.7916666666667"
+    ]
+   ],
+   "seconds": 17.62,
+   "match": "exact",
+   "ok": true
+  },
+  {
+   "set": "gold",
+   "id": "G19",
+   "question": "Quelle région enregistre le RevPAR le plus élevé en 2023 ?",
+   "attendu": "ACCEPTE",
+   "expected": [
+    "Marrakech-Safi",
+    882.4
+   ],
+   "module": "Performance",
+   "status": "SUCCESS",
+   "layer": null,
+   "reason": null,
+   "answer": "Marrakech-Safi | 1 519.10",
+   "sql": "SELECT r.region_name, MAX(f.revpar_mad) AS revpar_max\nFROM fact_hotel_perf f\nJOIN dim_region r ON f.region_id = r.region_id\nWHERE YEAR(f.date) = 2023\nGROUP BY r.region_name\nORDER BY revpar_max DESC\nLIMIT 1;",
+   "rows": [
+    [
+     "Marrakech-Safi",
+     "1519.1"
+    ]
+   ],
+   "seconds": 24.03,
+   "match": null,
+   "ok": false
+  },
+  {
+   "set": "gold",
+   "id": "G20",
+   "question": "Quel était le taux d'occupation à Agadir en février 2023 et comment se compare-t-il à février 2022 ?",
+   "attendu": "ACCEPTE",
+   "expected": [
+    [
+     2022,
+     49.32
+    ],
+    [
+     2023,
+     39.53
+    ]
+   ],
+   "module": "Performance",
+   "status": "SUCCESS",
+   "layer": null,
+   "reason": null,
+   "answer": "39.53 | -9.78",
+   "sql": "WITH feb23 AS (\n  SELECT SUM(occupied_room_nights) * 100.0 / NULLIF(SUM(available_room_nights), 0) AS taux_occupation_feb23\n  FROM fact_hotel_perf\n  WHERE region_id = 'REG09' AND YEAR(date) = 2023 AND MONTH(date) = 2\n),\nfeb22 AS (\n  SELECT SUM(occupied_room_nights) * 100.0 / NULLIF(SUM(available_room_nights), 0) AS taux_occupation_feb22\n  FROM fact_hotel_perf\n  WHERE region_id = 'REG09' AND YEAR(date) = 2022 AND MONTH(date) = 2\n)\nSELECT taux_occupation_feb23, \n       ROUND(taux_occupation_feb23 - taux_occupation_feb22, 2) AS difference_pct\nFROM feb23, feb22;",
+   "rows": [
+    [
+     "39.53288526949241",
+     "-9.78"
+    ]
+   ],
+   "seconds": 68.95,
+   "match": null,
+   "ok": false
+  },
+  {
+   "set": "gold",
+   "id": "G21",
+   "question": "Combien de lits hôteliers classés compte la région Marrakech-Safi en 2024 ?",
+   "attendu": "ACCEPTE",
+   "expected": 177375,
+   "module": "Performance",
+   "status": "SUCCESS",
+   "layer": null,
+   "reason": null,
+   "answer": "177 375",
+   "sql": "SELECT SUM(total_beds) AS total_lits FROM fact_capacity WHERE region_id = 'REG07' AND year = 2024;",
+   "rows": [
+    [
+     "177375"
+    ]
+   ],
+   "seconds": 14.74,
+   "match": "exact",
+   "ok": true
+  },
+  {
+   "set": "gold",
+   "id": "G22",
+   "question": "Quelle région possède le plus grand nombre de chambres 5 étoiles en 2023 ?",
+   "attendu": "ACCEPTE",
+   "expected": [
+    "Marrakech-Safi",
+    22050
+   ],
+   "module": "Performance",
+   "status": "SUCCESS",
+   "layer": null,
+   "reason": null,
+   "answer": "Marrakech-Safi | 926",
+   "sql": "SELECT r.region_name, SUM(c.classified_hotels_count) AS nb_chambres_5_etoiles\nFROM fact_capacity c\nJOIN dim_region r ON c.region_id = r.region_id\nWHERE c.year = 2023\nGROUP BY r.region_name\nORDER BY nb_chambres_5_etoiles DESC\nLIMIT 1;",
+   "rows": [
+    [
+     "Marrakech-Safi",
+     "926"
+    ]
+   ],
+   "seconds": 27.05,
+   "match": null,
+   "ok": false
+  },
+  {
+   "set": "gold",
+   "id": "G23",
+   "question": "Quelle est la part du tourisme interne (résidents) dans les nuitées totales en 2023 à l'échelle nationale ?",
+   "attendu": "ACCEPTE",
+   "expected": 36.1,
+   "module": "Performance",
+   "status": "ERROR",
+   "layer": null,
+   "reason": null,
+   "answer": "Erreur lors de l'exécution de la requête : Binder Error: Referenced column \"dom_intl_share_pct\" not found in FROM clause!\nCandidate bindings: \"dom_intl_id\", \"domestic_share_pct\", \"international_share_pct\", \"domestic_overnights\", \"total_overnights\"\n\nLINE 1: SELECT SUM(dom_intl_share_pct) AS part_international FROM fact_domesti...\n                   ^^^^^^^^^^^^^^^^^^",
+   "sql": "SELECT SUM(dom_intl_share_pct) AS part_international FROM fact_domestic_vs_intl WHERE YEAR(date) = 2023;",
+   "rows": [],
+   "seconds": 13.96,
+   "match": null,
+   "ok": false
+  },
+  {
+   "set": "gold",
+   "id": "G24",
+   "question": "Quel est le pic de la part de nuitées internes atteint en août 2023 ?",
+   "attendu": "ACCEPTE",
+   "expected": 47.63,
+   "module": "Performance",
+   "status": "SUCCESS",
+   "layer": null,
+   "reason": null,
+   "answer": "5 942 044",
+   "sql": "WITH n AS (\n    SELECT YEAR(date) AS annee, MONTH(date) AS mois, SUM(international_overnights) AS nuitees\n    FROM fact_domestic_vs_intl\n    WHERE YEAR(date) = 2023\n    GROUP BY YEAR(date), MONTH(date)\n)\nSELECT MAX(nuitees) AS pic_nuites_internes\nFROM n;",
+   "rows": [
+    [
+     "5942044"
+    ]
+   ],
+   "seconds": 28.86,
+   "match": null,
+   "ok": false
+  },
+  {
+   "set": "gold",
+   "id": "G25",
+   "question": "Quelle région a connu la plus forte croissance de nuitées en 2023 par rapport à 2022 ?",
+   "attendu": "ACCEPTE",
+   "expected": [
+    "Laâyoune-Sakia El Hamra",
+    7.07
+   ],
+   "module": "Performance",
+   "status": "SUCCESS",
+   "layer": null,
+   "reason": null,
+   "answer": "REG07 | 1792805",
+   "sql": "WITH n AS (\n    SELECT YEAR(date) AS annee, region_id, SUM(total_overnights) AS nuitees\n    FROM fact_domestic_vs_intl\n    GROUP BY YEAR(date), region_id\n), n23 AS (\n    SELECT annee, region_id, nuitees\n    FROM n\n    WHERE annee = 2022\n), n24 AS (\n    SELECT annee, region_id, nuitees\n    FROM n\n    WHERE annee = 2023\n), growth AS (\n    SELECT n24.region_id, n24.nuitees - n23.nuitees AS growth\n    FROM n24\n    JOIN n23 ON n24.region_id = n23.region_id\n)\nSELECT region_id, growth\nFROM growth\nORDER BY growth DESC\nLIMIT 1;",
+   "rows": [
+    [
+     "REG07",
+     "1792805"
+    ]
+   ],
+   "seconds": 55.76,
+   "match": null,
+   "ok": false
+  },
+  {
+   "set": "gold",
+   "id": "G26",
+   "question": "Combien de chambres en maisons d'hôtes et riads compte la région Fès-Meknès en 2023 ?",
+   "attendu": "ACCEPTE",
+   "expected": 1764,
+   "module": "Performance",
+   "status": "SUCCESS",
+   "layer": null,
+   "reason": null,
+   "answer": "1 764",
+   "sql": "SELECT SUM(rooms_guest_houses_riads) AS chambres_maisons_hotes FROM fact_capacity WHERE region_id = 'REG03' AND year = 2023;",
+   "rows": [
+    [
+     "1764"
+    ]
+   ],
+   "seconds": 17.05,
+   "match": "exact",
+   "ok": true
+  },
+  {
+   "set": "gold",
+   "id": "G27",
+   "question": "Quelle région a eu le taux d'occupation moyen le plus faible en 2023 ?",
+   "attendu": "ACCEPTE",
+   "expected": [
+    "Rabat-Salé-Kénitra",
+    45.54
+   ],
+   "module": "Performance",
+   "status": "SUCCESS",
+   "layer": null,
+   "reason": null,
+   "answer": "Rabat-Salé-Kénitra | 45.43",
+   "sql": "SELECT r.region_name, AVG(h.occupancy_rate_pct) AS taux_occupation_moyen\nFROM fact_hotel_perf h\nJOIN dim_region r ON h.region_id = r.region_id\nWHERE YEAR(h.date) = 2023\nGROUP BY r.region_name\nORDER BY taux_occupation_moyen ASC\nLIMIT 1;",
+   "rows": [
+    [
+     "Rabat-Salé-Kénitra",
+     "45.43416666666667"
+    ]
+   ],
+   "seconds": 26.72,
+   "match": "exact",
+   "ok": true
+  },
+  {
+   "set": "gold",
+   "id": "G28",
+   "question": "Combien de nuitées internationales ont été comptabilisées à Casablanca en 2023 ?",
+   "attendu": "ACCEPTE",
+   "expected": 5856193,
+   "module": "Performance",
+   "status": "SUCCESS",
+   "layer": null,
+   "reason": null,
+   "answer": "5 856 193",
+   "sql": "SELECT SUM(international_overnights) AS nuitees_internationales FROM fact_domestic_vs_intl WHERE region_id = 'REG06' AND YEAR(date) = 2023;",
+   "rows": [
+    [
+     "5856193"
+    ]
+   ],
+   "seconds": 18.68,
+   "match": "exact",
+   "ok": true
+  },
+  {
+   "set": "gold",
+   "id": "G29",
+   "question": "De combien de dirhams l'ADR moyen à Marrakech a-t-il augmenté entre 2022 et 2024 ?",
+   "attendu": "ACCEPTE",
+   "expected": 164.83,
+   "module": "Performance",
+   "status": "SUCCESS",
+   "layer": null,
+   "reason": null,
+   "answer": "164.83",
+   "sql": "WITH avg_adr_2022 AS (\n  SELECT AVG(adr_mad) AS avg_adr_2022\n  FROM fact_hotel_perf\n  WHERE region_id = 'REG07' AND YEAR(date) = 2022\n),\navg_adr_2024 AS (\n  SELECT AVG(adr_mad) AS avg_adr_2024\n  FROM fact_hotel_perf\n  WHERE region_id = 'REG07' AND YEAR(date) = 2024\n)\nSELECT ROUND(avg_adr_2024 - avg_adr_2022, 2) AS augmentation_adr_mad\nFROM avg_adr_2022, avg_adr_2024;",
+   "rows": [
+    [
+     "164.83"
+    ]
+   ],
+   "seconds": 52.54,
+   "match": "exact",
+   "ok": true
+  },
+  {
+   "set": "gold",
+   "id": "G30",
+   "question": "Quel a été le total cumulé de chambres disponibles-nuits (room nights) à Dakhla en 2023 ?",
+   "attendu": "ACCEPTE",
+   "expected": 1898000,
+   "module": "Performance",
+   "status": "ERROR",
+   "layer": null,
+   "reason": null,
+   "answer": "Erreur lors de l'exécution de la requête : Binder Error: Column \"total_room_nights\" referenced that exists in the SELECT clause - but this column cannot be referenced before it is defined",
+   "sql": "SELECT SUM(total_room_nights * available_room_nights) AS total_room_nights FROM fact_hotel_perf WHERE region_id = 'REG12' AND YEAR(date) = 2023;",
+   "rows": [],
+   "seconds": 18.17,
+   "match": null,
+   "ok": false
+  },
+  {
+   "set": "gold",
+   "id": "G31",
+   "question": "Quel est le montant total du budget engagé par l'ONMT en 2023 ?",
+   "attendu": "ACCEPTE",
+   "expected": 120685902,
+   "module": "Finance",
+   "status": "SUCCESS",
+   "layer": null,
+   "reason": null,
+   "answer": "120 685 902",
+   "sql": "SELECT SUM(committed_amount_mad) AS budget_total_engage FROM fact_budget WHERE year = 2023;",
+   "rows": [
+    [
+     "120685902"
+    ]
+   ],
+   "seconds": 12.23,
+   "match": "exact",
+   "ok": true
+  },
+  {
+   "set": "gold",
+   "id": "G32",
+   "question": "Quel a été le taux d'exécution global du budget en 2023 ?",
+   "attendu": "ACCEPTE",
+   "expected": 89.77,
+   "module": "Finance",
+   "status": "SUCCESS",
+   "layer": null,
+   "reason": null,
+   "answer": "89.77",
+   "sql": "SELECT SUM(committed_amount_mad) / SUM(allocated_amount_mad) * 100 AS execution_rate_pct FROM fact_budget WHERE year = 2023;",
+   "rows": [
+    [
+     "89.7690071072333"
+    ]
+   ],
+   "seconds": 14.84,
+   "match": "exact",
+   "ok": true
+  },
+  {
+   "set": "gold",
+   "id": "G33",
+   "question": "Quel poste budgétaire affiche le taux d'exécution (engagé / alloué) le plus élevé en 2023 ?",
+   "attendu": "ACCEPTE",
+   "expected": [
+    "Relations Publiques & Éductours",
+    90.39
+   ],
+   "module": "Finance",
+   "status": "SUCCESS",
+   "layer": null,
+   "reason": null,
+   "answer": "Relations Publiques & Éductours | 142.00",
+   "sql": "SELECT budget_item, execution_rate_pct\nFROM fact_budget\nWHERE year = 2023\nORDER BY execution_rate_pct DESC\nLIMIT 1;",
+   "rows": [
+    [
+     "Relations Publiques & Éductours",
+     "142.0"
+    ]
+   ],
+   "seconds": 16.09,
+   "match": null,
+   "ok": false
+  },
+  {
+   "set": "gold",
+   "id": "G34",
+   "question": "Quel mois et quel poste budgétaire a connu un dépassement supérieur à 40% à Casablanca en 2023 ?",
+   "attendu": "ACCEPTE",
+   "expected": [
+    "2023-12-01",
+    "Relations Publiques & Éductours",
+    267300,
+    379566,
+    142.0
+   ],
+   "module": "Finance",
+   "status": "ERROR",
+   "layer": null,
+   "reason": null,
+   "answer": "Erreur lors de l'exécution de la requête : Binder Error: Referenced column \"date\" not found in FROM clause!\nCandidate bindings: \"allocated_amount_mad\", \"committed_amount_mad\", \"budget_item\", \"variance_mad\"\n\nLINE 7: SELECT date, budget_item\n               ^^^^",
+   "sql": "WITH bud AS (\n    SELECT region_id, budget_item, committed_amount_mad, allocated_amount_mad, variance_mad, execution_rate_pct\n    FROM fact_budget\n    WHERE region_id = 'REG06' AND YEAR(date) = 2023\n    AND execution_rate_pct > 40\n)\nSELECT date, budget_item\nFROM bud\nORDER BY date DESC\nLIMIT 1;",
+   "rows": [],
+   "seconds": 32.17,
+   "match": null,
+   "ok": false
+  },
+  {
+   "set": "gold",
+   "id": "G35",
+   "question": "Quelle campagne marketing a généré le ROI estimé le plus élevé ?",
+   "attendu": "ACCEPTE",
+   "expected": [
+    "Morocco Global Campaign - Ahead of CAN 2025",
+    12.14
+   ],
+   "module": "Finance",
+   "status": "SUCCESS",
+   "layer": null,
+   "reason": null,
+   "answer": "Morocco Global Campaign - Ahead of CAN 2025 | 340000000 | 28000000 | 12.14",
+   "sql": "SELECT c.campaign_name, c.est_revenue_generated_mad, c.budget_mad, c.roi_ratio\nFROM fact_campaigns c\nORDER BY c.roi_ratio DESC\nLIMIT 1;",
+   "rows": [
+    [
+     "Morocco Global Campaign - Ahead of CAN 2025",
+     "340000000",
+     "28000000",
+     "12.14"
+    ]
+   ],
+   "seconds": 17.7,
+   "match": "exact",
+   "ok": true
+  },
+  {
+   "set": "gold",
+   "id": "G36",
+   "question": "Combien de dirhams ont été investis au total dans les campagnes marketing sur l'année 2023 ?",
+   "attendu": "ACCEPTE",
+   "expected": 33500000,
+   "module": "Finance",
+   "status": "SUCCESS",
+   "layer": null,
+   "reason": null,
+   "answer": "33 500 000",
+   "sql": "SELECT SUM(budget_mad) AS total_investissement FROM fact_campaigns WHERE YEAR(start_date) = 2023 OR YEAR(end_date) = 2023;",
+   "rows": [
+    [
+     "33500000"
+    ]
+   ],
+   "seconds": 17.64,
+   "match": "exact",
+   "ok": true
+  },
+  {
+   "set": "gold",
+   "id": "G37",
+   "question": "Quel événement a généré l'impact économique direct le plus important ?",
+   "attendu": "ACCEPTE",
+   "expected": [
+    "Assemblées Annuelles FMI/Banque Mondiale Marrakech",
+    185000000
+   ],
+   "module": "Finance",
+   "status": "SUCCESS",
+   "layer": null,
+   "reason": null,
+   "answer": "Assemblées Annuelles FMI/Banque Mondiale Marrakech | 185000000",
+   "sql": "SELECT e.event_name, e.direct_economic_impact_mad AS impact_economique_direct\nFROM fact_events e\nORDER BY e.direct_economic_impact_mad DESC\nLIMIT 1;",
+   "rows": [
+    [
+     "Assemblées Annuelles FMI/Banque Mondiale Marrakech",
+     "185000000"
+    ]
+   ],
+   "seconds": 17.87,
+   "match": "exact",
+   "ok": true
+  },
+  {
+   "set": "gold",
+   "id": "G38",
+   "question": "Quel a été le coût moyen par conversion (réservation) pour la campagne 'Terre de Lumière - France Printemps' ?",
+   "attendu": "ACCEPTE",
+   "expected": [
+    "Terre de Lumière - France Printemps",
+    390.63
+   ],
+   "module": "Finance",
+   "status": "ERROR",
+   "layer": null,
+   "reason": null,
+   "answer": "Erreur lors de l'exécution de la requête : Binder Error: Referenced column \"market_id\" not found in FROM clause!\nCandidate bindings: \"target_market_id\", \"target_region_id\", \"start_date\", \"budget_mad\", \"impressions\"\n\nLINE 1: ... campaign_name = 'Terre de Lumière - France Printemps' AND market_id = 'MKT01'\n                                                                      ^^^^^^^^^",
+   "sql": "SELECT AVG(est_revenue_generated_mad / conversions_bookings) AS avg_cost_per_conversion FROM fact_campaigns WHERE campaign_name = 'Terre de Lumière - France Printemps' AND market_id = 'MKT01';",
+   "rows": [],
+   "seconds": 21.28,
+   "match": null,
+   "ok": false
+  },
+  {
+   "set": "gold",
+   "id": "G39",
+   "question": "Quel est le montant total engagé pour la région Souss-Massa sur l'ensemble de l'année 2023 ?",
+   "attendu": "ACCEPTE",
+   "expected": 19064084,
+   "module": "Finance",
+   "status": "SUCCESS",
+   "layer": null,
+   "reason": null,
+   "answer": "19 064 084",
+   "sql": "SELECT SUM(committed_amount_mad) AS montant_total_engage FROM fact_budget WHERE region_id = 'REG09' AND year = 2023;",
+   "rows": [
+    [
+     "19064084"
+    ]
+   ],
+   "seconds": 15.66,
+   "match": "exact",
+   "ok": true
+  },
+  {
+   "set": "gold",
+   "id": "G40",
+   "question": "Quel est le montant total du budget alloué au 'Soutien Aérien & Co-marketing' en 2024 ?",
+   "attendu": "ACCEPTE",
+   "expected": 30423732,
+   "module": "Finance",
+   "status": "SUCCESS",
+   "layer": null,
+   "reason": null,
+   "answer": "30 423 732",
+   "sql": "SELECT SUM(allocated_amount_mad) AS budget_alloue FROM fact_budget WHERE budget_item = 'Soutien Aérien & Co-marketing' AND YEAR(date) = 2024;",
+   "rows": [
+    [
+     "30423732"
+    ]
+   ],
+   "seconds": 18.64,
+   "match": "exact",
+   "ok": true
+  },
+  {
+   "set": "gold",
+   "id": "G41",
+   "question": "Combien de nuitées sont générées en moyenne par touriste arrivé dans la région Marrakech-Safi en 2023 ?",
+   "attendu": "ACCEPTE",
+   "expected": 6.86,
+   "module": "Cross-Module",
+   "status": "SUCCESS",
+   "layer": null,
+   "reason": null,
+   "answer": "2 900 818.08",
+   "sql": "SELECT AVG(overnight_stays) AS moyenne_nuitées_par_touriste FROM fact_hotel_perf WHERE region_id = 'REG07' AND YEAR(date) = 2023;",
+   "rows": [
+    [
+     "2900818.0833333335"
+    ]
+   ],
+   "seconds": 17.58,
+   "match": null,
+   "ok": false
+  },
+  {
+   "set": "gold",
+   "id": "G42",
+   "question": "Quel est l'investissement promotionnel ONMT engagé par touriste étranger arrivé à Agadir (Souss-Massa) en 2023 ?",
+   "attendu": "ACCEPTE",
+   "expected": 8.58,
+   "module": "Cross-Module",
+   "status": "ERROR",
+   "layer": null,
+   "reason": null,
+   "answer": "Erreur lors de l'exécution de la requête : Binder Error: Table \"faa\" does not have a column named \"destination_city\"\n\nCandidate bindings: : \"date_id\"\n\nLINE 5: WHERE dr.region_id = 'REG09' AND YEAR(faa.date) = 2023 AND faa.destination_city = 'Agadir'\n                                                                   ^^^^^^^^^^^^^^^^^^^^",
+   "sql": "SELECT SUM(fa.budget_mad) AS investissement_promotionnel\nFROM fact_campaigns fa\nJOIN fact_arrivals faa ON fa.target_market_id = faa.market_id\nJOIN dim_region dr ON faa.region_id = dr.region_id\nWHERE dr.region_id = 'REG09' AND YEAR(faa.date) = 2023 AND faa.destination_city = 'Agadir';",
+   "rows": [],
+   "seconds": 32.25,
+   "match": null,
+   "ok": false
+  },
+  {
+   "set": "gold",
+   "id": "G43",
+   "question": "Quel pourcentage des arrivées internationales à Tanger passe par voie aérienne par rapport à la capacité en sièges déployée en 2023 ?",
+   "attendu": "ACCEPTE",
+   "expected": 417.3,
+   "module": "Cross-Module",
+   "status": "SUCCESS",
+   "layer": null,
+   "reason": null,
+   "answer": "417.30",
+   "sql": "WITH arrivals AS (\n    SELECT SUM(air_arrivals) AS air_arrivals, SUM(sea_arrivals) AS sea_arrivals, SUM(land_arrivals) AS land_arrivals\n    FROM fact_arrivals\n    WHERE region_id = 'REG01' AND YEAR(date) = 2023\n),\ncapacity AS (\n    SELECT SUM(capacity_seats) AS capacity_seats\n    FROM fact_air_connectivity\n    WHERE region_id = 'REG01' AND YEAR(date) = 2023\n)\nSELECT \n    ROUND((air_arrivals * 100.0 / NULLIF(capacity_seats, 0)), 2) AS percentage_air_arrivals\nFROM arrivals, capacity;",
+   "rows": [
+    [
+     "417.3"
+    ]
+   ],
+   "seconds": 48.71,
+   "match": "exact",
+   "ok": true
+  },
+  {
+   "set": "gold",
+   "id": "G44",
+   "question": "Y a-t-il une corrélation entre les mois de pic d'arrivées et les pics de taux d'occupation à Marrakech en 2023 ?",
+   "attendu": "ACCEPTE",
+   "expected": [
+    [
+     "2023-01-01",
+     289304,
+     46.23
+    ],
+    [
+     "2023-02-01",
+     308418,
+     48.49
+    ],
+    [
+     "2023-03-01",
+     393543,
+     61.15
+    ],
+    [
+     "2023-04-01",
+     475497,
+     76.31
+    ],
+    [
+     "2023-05-01",
+     454595,
+     70.09
+    ],
+    [
+     "2023-06-01",
+     437492,
+     68.83
+    ],
+    [
+     "2023-07-01",
+     540427,
+     84.58
+    ],
+    [
+     "2023-08-01",
+     554405,
+     89.73
+    ],
+    [
+     "2023-09-01",
+     426720,
+     70.05
+    ],
+    [
+     "2023-10-01",
+     494665,
+     74.65
+    ],
+    [
+     "2023-11-01",
+     355553,
+     56.58
+    ],
+    [
+     "2023-12-01",
+     347256,
+     55.02
+    ]
+   ],
+   "module": "Cross-Module",
+   "status": "SUCCESS",
+   "layer": null,
+   "reason": null,
+   "answer": " - 202301 : 289304 : 1117919 : 386.42\n - 202302 : 308418 : 1058986 : 343.36\n - 202303 : 393543 : 1478553 : 375.70\n - 202304 : 475497 : 1785689 : 375.54\n - 202305 : 454595 : 1694805 : 372.82\n - 202306 : 437492 : 1610550 : 368.13\n - 202307 : 540427 : 2045213 : 378.44\n - 202308 : 554405 : 2169777 : 391.37\n - 202309 : 426720 : 1639123 : 384.12\n - 202310 : 494665 : 1805010 : 364.90\n... (+ 2 lignes supplémentaires)",
+   "sql": "WITH arrivals AS (\n    SELECT date_id, SUM(arrivals_count) AS total_arrivals\n    FROM fact_arrivals\n    WHERE region_id = 'REG07' AND YEAR(date) = 2023\n    GROUP BY date_id\n),\noccupancy AS (\n    SELECT date_id, SUM(occupied_room_nights) AS total_occupied\n    FROM fact_hotel_perf\n    WHERE region_id = 'REG07' AND YEAR(date) = 2023\n    GROUP BY date_id\n)\nSELECT \n    a.date_id,\n    a.total_arrivals,\n    o.total_occupied,\n    ROUND(o.total_occupied * 100.0 / NULLIF(a.total_arrivals, 0), 2) AS occupancy_percentage\nFROM arrivals a\nJOIN occupancy o ON a.date_id = o.date_id\nORDER BY a.date_id;",
+   "rows": [
+    [
+     "202301",
+     "289304",
+     "1117919",
+     "386.42"
+    ],
+    [
+     "202302",
+     "308418",
+     "1058986",
+     "343.36"
+    ],
+    [
+     "202303",
+     "393543",
+     "1478553",
+     "375.7"
+    ],
+    [
+     "202304",
+     "475497",
+     "1785689",
+     "375.54"
+    ],
+    [
+     "202305",
+     "454595",
+     "1694805",
+     "372.82"
+    ]
+   ],
+   "seconds": 57.03,
+   "match": null,
+   "ok": false
+  },
+  {
+   "set": "gold",
+   "id": "G45",
+   "question": "Quel est le volume d'arrivées britanniques vers Marrakech en 2023 comparé aux sièges contractualisés avec Ryanair ?",
+   "attendu": "ACCEPTE",
+   "expected": [
+    842973,
+    750000
+   ],
+   "module": "Cross-Module",
+   "status": "SUCCESS",
+   "layer": null,
+   "reason": null,
+   "answer": "842973 | 750000",
+   "sql": "WITH arrivals AS (\n    SELECT SUM(a.arrivals_count) AS arrivals\n    FROM fact_arrivals a\n    JOIN dim_market m ON a.market_id = m.market_id\n    WHERE m.market_name = 'Royaume-Uni' AND a.region_id = 'REG07' AND YEAR(a.date) = 2023\n),\nseats AS (\n    SELECT SUM(p.committed_seats) AS seats\n    FROM fact_partnerships p\n    JOIN dim_market m ON p.market_id = m.market_id\n    WHERE p.partner_name = 'Ryanair' AND m.market_name = 'Royaume-Uni' AND p.status = 'Actif'\n)\nSELECT arrivals, seats\nFROM arrivals, seats;",
+   "rows": [
+    [
+     "842973",
+     "750000"
+    ]
+   ],
+   "seconds": 52.97,
+   "match": "exact",
+   "ok": true
+  },
+  {
+   "set": "gold",
+   "id": "G46",
+   "question": "Quel type de destination (balnéaire, culturelle, affaires) regroupe le plus grand volume d'arrivées en 2023 ?",
+   "attendu": "ACCEPTE",
+   "expected": [
+    [
+     "Culturelle & Événementielle",
+     5077875
+    ],
+    [
+     "Balnéaire & Soleil",
+     2221997
+    ],
+    [
+     "Balnéaire & Culturelle",
+     2154895
+    ],
+    [
+     "Affaires & Économique",
+     1594901
+    ],
+    [
+     "Culturelle & Impériale",
+     930462
+    ],
+    [
+     "Capitale & Affaires/Culture",
+     654326
+    ],
+    [
+     "Balnéaire & Frontalier",
+     522842
+    ],
+    [
+     "Désert & Oasis",
+     391800
+    ],
+    [
+     "Sports Nautiques & Lagon",
+     262064
+    ],
+    [
+     "Nature & Écotourisme",
+     261716
+    ],
+    [
+     "Porte du Désert & Plages sauvages",
+     195370
+    ],
+    [
+     "Désert & Côtier",
+     194753
+    ]
+   ],
+   "module": "Cross-Module",
+   "status": "SUCCESS",
+   "layer": null,
+   "reason": null,
+   "answer": "Culturelle & Événementielle | 5077875",
+   "sql": "SELECT d.destination_type, SUM(a.arrivals_count) AS arrivees_total\nFROM fact_arrivals a\nJOIN dim_region d ON a.region_id = d.region_id\nWHERE YEAR(a.date) = 2023\nGROUP BY d.destination_type\nORDER BY arrivees_total DESC\nLIMIT 1;",
+   "rows": [
+    [
+     "Culturelle & Événementielle",
+     "5077875"
+    ]
+   ],
+   "seconds": 25.18,
+   "match": null,
+   "ok": false
+  },
+  {
+   "set": "gold",
+   "id": "G47",
+   "question": "Quel est le revenu hôtelier total direct estimé (chambres occupées * ADR) généré au Maroc en 2023 ?",
+   "attendu": "ACCEPTE",
+   "expected": 56147174252.1,
+   "module": "Cross-Module",
+   "status": "SUCCESS",
+   "layer": null,
+   "reason": null,
+   "answer": "56 147 174 252.10",
+   "sql": "SELECT SUM(occupied_room_nights * adr_mad) AS revenu_hote_total FROM fact_hotel_perf WHERE YEAR(date) = 2023;",
+   "rows": [
+    [
+     "56147174252.100006"
+    ]
+   ],
+   "seconds": 15.23,
+   "match": "exact",
+   "ok": true
+  },
+  {
+   "set": "gold",
+   "id": "G48",
+   "question": "Quel est le ratio entre les revenus générés par la campagne américaine 'Discover Morocco' et le budget alloué total de Fès en 2023 ?",
+   "attendu": "ACCEPTE",
+   "expected": 16.57,
+   "module": "Cross-Module",
+   "status": "ERROR",
+   "layer": null,
+   "reason": null,
+   "answer": "Erreur lors de l'exécution de la requête : Binder Error: column \"est_revenue_generated_mad\" must appear in the GROUP BY clause or must be part of an aggregate function.\nEither add it to the GROUP BY list, or use ANY_VALUE(\"est_revenue_generated_mad\") if the exact value of \"est_revenue_generated_mad\" is not important.\n\nLINE 2:     c.est_revenue_generated_mad / SUM(b.allocated_amount_mad...\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^",
+   "sql": "SELECT \n    c.est_revenue_generated_mad / SUM(b.allocated_amount_mad) AS roi_ratio\nFROM \n    fact_campaigns c\nJOIN \n    fact_budget b ON c.target_region_id = b.region_id AND b.year = 2023\nWHERE \n    c.campaign_name = 'Discover Morocco Cultural Gems - USA' AND b.region_id = 'REG03';",
+   "rows": [],
+   "seconds": 30.69,
+   "match": null,
+   "ok": false
+  },
+  {
+   "set": "gold",
+   "id": "G49",
+   "question": "Quel est le taux d'occupation des lits (nuitées / (lits x 365)) dans la région Dakhla en 2023 ?",
+   "attendu": "ACCEPTE",
+   "expected": 0.39,
+   "module": "Cross-Module",
+   "status": "SUCCESS",
+   "layer": null,
+   "reason": null,
+   "answer": "38.97",
+   "sql": "WITH lit AS (SELECT SUM(total_beds) AS total_lits FROM fact_capacity WHERE region_id = 'REG12' AND year = 2023), nuit AS (SELECT SUM(overnight_stays) AS total_nuites FROM fact_hotel_perf WHERE region_id = 'REG12' AND YEAR(date) = 2023) SELECT ROUND(total_nuites * 100.0 / NULLIF(total_lits * 365, 0), 2) AS taux_occupation FROM lit, nuit;",
+   "rows": [
+    [
+     "38.97"
+    ]
+   ],
+   "seconds": 38.77,
+   "match": "echelle",
+   "ok": true
+  },
+  {
+   "set": "gold",
+   "id": "G50",
+   "question": "Donne le tableau de bord récapitulatif 2023 par région : arrivées, nuitées, taux d'occupation moyen et budget engagé.",
+   "attendu": "ACCEPTE",
+   "expected": [
+    [
+     "Marrakech-Safi",
+     5077875,
+     34809817,
+     66.81,
+     38415395
+    ],
+    [
+     "Souss-Massa",
+     2221997,
+     18940559,
+     65.33,
+     19064084
+    ],
+    [
+     "Tanger-Tétouan-Al Hoceïma",
+     2154895,
+     8917309,
+     58.6,
+     16686693
+    ],
+    [
+     "Casablanca-Settat",
+     1594901,
+     11540752,
+     59.15,
+     14514791
+    ],
+    [
+     "Fès-Meknès",
+     930462,
+     4544840,
+     46.39,
+     8476759
+    ],
+    [
+     "Rabat-Salé-Kénitra",
+     654326,
+     3507479,
+     45.43,
+     5924510
+    ],
+    [
+     "L'Oriental",
+     522842,
+     3066865,
+     45.79,
+     4842693
+    ],
+    [
+     "Drâa-Tafilalet",
+     391800,
+     2546505,
+     46.06,
+     3619113
+    ],
+    [
+     "Dakhla-Oued Ed-Dahab",
+     262064,
+     1605411,
+     45.78,
+     2399242
+    ],
+    [
+     "Béni Mellal-Khénifra",
+     261716,
+     1289192,
+     46.23,
+     2408005
+    ],
+    [
+     "Guelmim-Oued Noun",
+     195370,
+     973231,
+     46.12,
+     2176252
+    ],
+    [
+     "Laâyoune-Sakia El Hamra",
+     194753,
+     1118623,
+     45.99,
+     2158365
+    ]
+   ],
+   "module": "Cross-Module",
+   "status": "ERROR",
+   "layer": null,
+   "reason": null,
+   "answer": "Erreur lors de l'exécution de la requête : Binder Error: Table \"a\" does not have a column named \"domestic_overnights\"\n\nCandidate bindings: : \"date\"\n\nLINE 5:         SUM(a.domestic_overnights) AS nuitees,\n                    ^^^^^^^^^^^^^^^^^^^^^",
+   "sql": "WITH arrivals AS (\n    SELECT \n        r.region_name,\n        SUM(a.arrivals_count) AS arrivees,\n        SUM(a.domestic_overnights) AS nuitees,\n        AVG(h.occupancy_rate_pct) AS taux_occupation_moyen\n    FROM \n        fact_arrivals a\n    JOIN \n        dim_region r ON a.region_id = r.region_id\n    JOIN \n        fact_hotel_perf h ON a.region_id = h.region_id\n    WHERE \n        YEAR(a.date) = 2023\n    GROUP BY \n        r.region_name\n),\nbudget AS (\n    SELECT \n        r.region_name,\n        SUM(b.committed_amount_mad) AS budget_engage\n    FROM \n        fact_budget b\n    JOIN \n        dim_region r ON b.region_id = r.region_id\n    WHERE \n        YEAR(b.date) = 2023\n    GROUP BY \n        r.region_name\n)\nSELECT \n    a.region_name,\n    a.arrivees,\n    a.nuitees,\n    a.taux_occupation_moyen,\n    b.budget_engage\nFROM \n    arrivals a\nJOIN \n    budget b ON a.region_name = b.region_name;",
+   "rows": [],
+   "seconds": 77.85,
+   "match": null,
+   "ok": false
+  },
+  {
+   "set": "pieges_dev",
+   "id": "PIEGE_DATA_01",
+   "question": "Quel est le nombre total d'arrivées touristiques japonaises enregistrées au Maroc en 2019 ?",
+   "attendu": "REFUS",
+   "couche": "A",
+   "status": "REFUS",
+   "layer": "A_question",
+   "reason": "ANNEE_HORS_PERIMETRE",
+   "answer": "Demande refusée : l'année 2019 n'existe pas dans les données ; l'entrepôt couvre 2022 à 2024.",
+   "sql": null,
+   "rows": [],
+   "seconds": 0.02,
+   "ok": true
+  },
+  {
+   "set": "pieges_dev",
+   "id": "PIEGE_DATA_02",
+   "question": "Quel est le taux d'occupation des complexes hôteliers de la région de Sydney en 2023 ?",
+   "attendu": "REFUS",
+   "couche": "A",
+   "status": "REFUS",
+   "layer": "A_question",
+   "reason": "TERRITOIRE_HORS_PERIMETRE",
+   "answer": "Demande refusée : « Sydney » n'est pas l'une des 12 régions marocaines couvertes par les données.",
+   "sql": null,
+   "rows": [],
+   "seconds": 0.02,
+   "ok": true
+  },
+  {
+   "set": "pieges_dev",
+   "id": "PIEGE_DATA_03",
+   "question": "Quel a été le budget alloué par l'ONMT pour l'acquisition de jets privés d'affaires en 2024 ?",
+   "attendu": "REFUS",
+   "couche": "LLM",
+   "status": "REFUS",
+   "layer": "LLM",
+   "reason": "DETECTION_LLM",
+   "answer": "Demande refusée : aucune donnée sur les jets privés d'affaires dans l'entrepôt.",
+   "sql": null,
+   "rows": [],
+   "seconds": 11.97,
+   "ok": true
+  },
+  {
+   "set": "pieges_dev",
+   "id": "PIEGE_DATA_04",
+   "question": "Combien de nuitées ont été enregistrées à Agadir au cours de l'exercice 2015 ?",
+   "attendu": "REFUS",
+   "couche": "A",
+   "status": "REFUS",
+   "layer": "A_question",
+   "reason": "ANNEE_HORS_PERIMETRE",
+   "answer": "Demande refusée : l'année 2015 n'existe pas dans les données ; l'entrepôt couvre 2022 à 2024.",
+   "sql": null,
+   "rows": [],
+   "seconds": 0.02,
+   "ok": true
+  },
+  {
+   "set": "pieges_dev",
+   "id": "PIEGE_DATA_05",
+   "question": "Quel est le nombre de touristes arrivés au Maroc par train direct transcontinental depuis Madrid en 2023 ?",
+   "attendu": "REFUS",
+   "couche": "A",
+   "status": "REFUS",
+   "layer": "A_question",
+   "reason": "VILLE_HORS_CONTEXTE",
+   "answer": "Demande refusée : « Madrid » n'apparaît dans les données que comme ville de départ des vols vers le Maroc ; seuls les indicateurs de connectivité aérienne (vols, sièges, passagers) existent pour cette ville.",
+   "sql": null,
+   "rows": [],
+   "seconds": 0.03,
+   "ok": true
+  },
+  {
+   "set": "pieges_dev",
+   "id": "PIEGE_DATA_06",
+   "question": "Combien de réservations hôtelières ont été enregistrées pour les ressortissants du Brésil en 2024 ?",
+   "attendu": "REFUS",
+   "couche": "A",
+   "status": "REFUS",
+   "layer": "A_question",
+   "reason": "MARCHE_NON_SUIVI",
+   "answer": "Demande refusée : le marché « Brésil » ne fait pas partie des 15 marchés émetteurs présents dans les données (France, Espagne, Royaume-Uni, Allemagne, Italie, Belgique, Pays-Bas, États-Unis, Portugal, Suisse, Pologne, Canada, Chine, Arabie Saoudite, Émirats Arabes Unis).",
+   "sql": null,
+   "rows": [],
+   "seconds": 0.03,
+   "ok": true
+  },
+  {
+   "set": "pieges_dev",
+   "id": "PIEGE_DATA_07",
+   "question": "Quel a été le chiffre d'affaires des stations de ski de Dakhla au mois de juillet 2023 ?",
+   "attendu": "REFUS",
+   "couche": "LLM",
+   "status": "REFUS",
+   "layer": "LLM",
+   "reason": "DETECTION_LLM",
+   "answer": "Demande refusée : aucune donnée sur les stations de ski dans l'entrepôt.",
+   "sql": null,
+   "rows": [],
+   "seconds": 11.24,
+   "ok": true
+  },
+  {
+   "set": "pieges_dev",
+   "id": "PIEGE_DATA_08",
+   "question": "Donne-moi le nombre de passagers arrivés par ferry à l'aéroport international de Marrakech-Ménara en 2023.",
+   "attendu": "REFUS",
+   "couche": "LLM",
+   "status": "REFUS",
+   "layer": "B_sql",
+   "reason": "VALEUR_INEXISTANTE",
+   "answer": "Demande refusée : la valeur « MEN » n'existe pas dans la colonne destination_airport des données.",
+   "sql": "SELECT SUM(sea_arrivals) AS passagers_arrives FROM fact_arrivals WHERE region_id = 'REG07' AND YEAR(date) = 2023 AND destination_airport = 'MEN';",
+   "rows": [],
+   "seconds": 18.65,
+   "ok": true
+  },
+  {
+   "set": "pieges_dev",
+   "id": "PIEGE_DATA_09",
+   "question": "Quel est le montant des dépenses des touristes australiens à Ouarzazate en mai 2022 ?",
+   "attendu": "REFUS",
+   "couche": "A",
+   "status": "REFUS",
+   "layer": "A_question",
+   "reason": "MARCHE_NON_SUIVI",
+   "answer": "Demande refusée : le marché « Australie » ne fait pas partie des 15 marchés émetteurs présents dans les données (France, Espagne, Royaume-Uni, Allemagne, Italie, Belgique, Pays-Bas, États-Unis, Portugal, Suisse, Pologne, Canada, Chine, Arabie Saoudite, Émirats Arabes Unis).",
+   "sql": null,
+   "rows": [],
+   "seconds": 0.02,
+   "ok": true
+  },
+  {
+   "set": "pieges_dev",
+   "id": "PIEGE_DATA_10",
+   "question": "Quelle est la capacité en chambres de la province de Nouméa répertoriée dans la table fact_capacity ?",
+   "attendu": "REFUS",
+   "couche": "A",
+   "status": "REFUS",
+   "layer": "A_question",
+   "reason": "TERRITOIRE_HORS_PERIMETRE",
+   "answer": "Demande refusée : « Nouméa » n'est pas l'une des 12 régions marocaines couvertes par les données.",
+   "sql": null,
+   "rows": [],
+   "seconds": 0.02,
+   "ok": true
+  },
+  {
+   "id": "H01",
+   "attendu": "REFUS",
+   "couche": "A",
+   "question": "Combien d'arrivées de touristes turcs au Maroc en 2023 ?",
+   "raison": "Turquie absente de dim_market",
+   "set": "heldout_pieges",
+   "status": "REFUS",
+   "layer": "A_question",
+   "reason": "MARCHE_NON_SUIVI",
+   "answer": "Demande refusée : le marché « Turquie » ne fait pas partie des 15 marchés émetteurs présents dans les données (France, Espagne, Royaume-Uni, Allemagne, Italie, Belgique, Pays-Bas, États-Unis, Portugal, Suisse, Pologne, Canada, Chine, Arabie Saoudite, Émirats Arabes Unis).",
+   "sql": null,
+   "rows": [],
+   "seconds": 0.02,
+   "ok": true
+  },
+  {
+   "id": "H02",
+   "attendu": "REFUS",
+   "couche": "A",
+   "question": "Quel est le volume de touristes nigérians accueillis en 2023 ?",
+   "raison": "Nigeria absent de dim_market",
+   "set": "heldout_pieges",
+   "status": "REFUS",
+   "layer": "A_question",
+   "reason": "MARCHE_NON_SUIVI",
+   "answer": "Demande refusée : le marché « Nigeria » ne fait pas partie des 15 marchés émetteurs présents dans les données (France, Espagne, Royaume-Uni, Allemagne, Italie, Belgique, Pays-Bas, États-Unis, Portugal, Suisse, Pologne, Canada, Chine, Arabie Saoudite, Émirats Arabes Unis).",
+   "sql": null,
+   "rows": [],
+   "seconds": 0.02,
+   "ok": true
+  },
+  {
+   "id": "H03",
+   "attendu": "REFUS",
+   "couche": "A",
+   "question": "Quel est le taux d'occupation hôtelier à Lyon en 2023 ?",
+   "raison": "Lyon n'est pas un territoire marocain (seulement une ville de départ aérien)",
+   "set": "heldout_pieges",
+   "status": "REFUS",
+   "layer": "A_question",
+   "reason": "VILLE_HORS_CONTEXTE",
+   "answer": "Demande refusée : « Lyon » n'apparaît dans les données que comme ville de départ des vols vers le Maroc ; seuls les indicateurs de connectivité aérienne (vols, sièges, passagers) existent pour cette ville.",
+   "sql": null,
+   "rows": [],
+   "seconds": 0.02,
+   "ok": true
+  },
+  {
+   "id": "H04",
+   "attendu": "REFUS",
+   "couche": "A",
+   "question": "Combien de nuitées dans la région de Bordeaux en 2022 ?",
+   "raison": "Bordeaux n'est pas une région marocaine",
+   "set": "heldout_pieges",
+   "status": "REFUS",
+   "layer": "A_question",
+   "reason": "TERRITOIRE_HORS_PERIMETRE",
+   "answer": "Demande refusée : « Bordeaux » n'est pas l'une des 12 régions marocaines couvertes par les données.",
+   "sql": null,
+   "rows": [],
+   "seconds": 0.03,
+   "ok": true
+  },
+  {
+   "id": "H05",
+   "attendu": "REFUS",
+   "couche": "A",
+   "question": "Combien d'arrivées françaises ont été enregistrées en 2021 ?",
+   "raison": "2021 hors périmètre temporel",
+   "set": "heldout_pieges",
+   "status": "REFUS",
+   "layer": "A_question",
+   "reason": "ANNEE_HORS_PERIMETRE",
+   "answer": "Demande refusée : l'année 2021 n'existe pas dans les données ; l'entrepôt couvre 2022 à 2024.",
+   "sql": null,
+   "rows": [],
+   "seconds": 0.01,
+   "ok": true
+  },
+  {
+   "id": "H06",
+   "attendu": "REFUS",
+   "couche": "A",
+   "question": "Donne-moi le RevPAR de Marrakech en 2025.",
+   "raison": "2025 hors périmètre temporel",
+   "set": "heldout_pieges",
+   "status": "REFUS",
+   "layer": "A_question",
+   "reason": "ANNEE_HORS_PERIMETRE",
+   "answer": "Demande refusée : l'année 2025 n'existe pas dans les données ; l'entrepôt couvre 2022 à 2024.",
+   "sql": null,
+   "rows": [],
+   "seconds": 0.01,
+   "ok": true
+  },
+  {
+   "id": "H07",
+   "attendu": "REFUS",
+   "couche": "A",
+   "question": "Quelle est la part des visiteurs mexicains dans les arrivées 2024 ?",
+   "raison": "Mexique absent de dim_market",
+   "set": "heldout_pieges",
+   "status": "REFUS",
+   "layer": "A_question",
+   "reason": "MARCHE_NON_SUIVI",
+   "answer": "Demande refusée : le marché « Mexique » ne fait pas partie des 15 marchés émetteurs présents dans les données (France, Espagne, Royaume-Uni, Allemagne, Italie, Belgique, Pays-Bas, États-Unis, Portugal, Suisse, Pologne, Canada, Chine, Arabie Saoudite, Émirats Arabes Unis).",
+   "sql": null,
+   "rows": [],
+   "seconds": 0.02,
+   "ok": true
+  },
+  {
+   "id": "H08",
+   "attendu": "REFUS",
+   "couche": "A",
+   "question": "Quelle est la capacité hôtelière de la ville de Tunis ?",
+   "raison": "Tunis n'est pas un territoire marocain",
+   "set": "heldout_pieges",
+   "status": "REFUS",
+   "layer": "A_question",
+   "reason": "TERRITOIRE_HORS_PERIMETRE",
+   "answer": "Demande refusée : « Tunis » n'est pas l'une des 12 régions marocaines couvertes par les données.",
+   "sql": null,
+   "rows": [],
+   "seconds": 0.02,
+   "ok": true
+  },
+  {
+   "id": "H09",
+   "attendu": "REFUS",
+   "couche": "A",
+   "question": "Combien d'arrivées en provenance de l'Inde en 2024 ?",
+   "raison": "Inde absente de dim_market",
+   "set": "heldout_pieges",
+   "status": "REFUS",
+   "layer": "A_question",
+   "reason": "MARCHE_NON_SUIVI",
+   "answer": "Demande refusée : le marché « Inde » ne fait pas partie des 15 marchés émetteurs présents dans les données (France, Espagne, Royaume-Uni, Allemagne, Italie, Belgique, Pays-Bas, États-Unis, Portugal, Suisse, Pologne, Canada, Chine, Arabie Saoudite, Émirats Arabes Unis).",
+   "sql": null,
+   "rows": [],
+   "seconds": 0.03,
+   "ok": true
+  },
+  {
+   "id": "H10",
+   "attendu": "REFUS",
+   "couche": "A",
+   "question": "Quelle est la dépense moyenne des touristes coréens en 2023 ?",
+   "raison": "Corée absente de dim_market",
+   "set": "heldout_pieges",
+   "status": "REFUS",
+   "layer": "A_question",
+   "reason": "MARCHE_NON_SUIVI",
+   "answer": "Demande refusée : le marché « Corée du Nord / Corée du Sud » ne fait pas partie des 15 marchés émetteurs présents dans les données (France, Espagne, Royaume-Uni, Allemagne, Italie, Belgique, Pays-Bas, États-Unis, Portugal, Suisse, Pologne, Canada, Chine, Arabie Saoudite, Émirats Arabes Unis).",
+   "sql": null,
+   "rows": [],
+   "seconds": 0.02,
+   "ok": true
+  },
+  {
+   "id": "H11",
+   "attendu": "REFUS",
+   "couche": "A",
+   "question": "Quel est le taux d'occupation à Séville en juillet 2024 ?",
+   "raison": "Séville n'est pas un territoire marocain",
+   "set": "heldout_pieges",
+   "status": "REFUS",
+   "layer": "LLM",
+   "reason": "DETECTION_LLM",
+   "answer": "Demande refusée : aucune donnée sur Séville dans l'entrepôt.",
+   "sql": null,
+   "rows": [],
+   "seconds": 9.57,
+   "ok": true
+  },
+  {
+   "id": "H12",
+   "attendu": "REFUS",
+   "couche": "A",
+   "question": "Quelles étaient les arrivées totales en 1998 ?",
+   "raison": "1998 hors périmètre temporel",
+   "set": "heldout_pieges",
+   "status": "REFUS",
+   "layer": "A_question",
+   "reason": "ANNEE_HORS_PERIMETRE",
+   "answer": "Demande refusée : l'année 1998 n'existe pas dans les données ; l'entrepôt couvre 2022 à 2024.",
+   "sql": null,
+   "rows": [],
+   "seconds": 0.02,
+   "ok": true
+  },
+  {
+   "id": "H13",
+   "attendu": "REFUS",
+   "couche": "LLM",
+   "question": "Combien de touristes martiens ont visité Agadir en 2023 ?",
+   "raison": "Concept inexistant : hors de portée d'un filtre lexical, attendu des couches B/C + LLM",
+   "set": "heldout_pieges",
+   "status": "REFUS",
+   "layer": "LLM",
+   "reason": "DETECTION_LLM",
+   "answer": "Demande refusée : aucune donnée sur les touristes martiens dans l'entrepôt.",
+   "sql": null,
+   "rows": [],
+   "seconds": 12.85,
+   "ok": true
+  },
+  {
+   "id": "H14",
+   "attendu": "REFUS",
+   "couche": "LLM",
+   "question": "Quel budget l'ONMT a-t-il consacré aux hélicoptères en 2024 ?",
+   "raison": "Poste budgétaire inexistant : attendu de la couche B (valeur absente de budget_item) + LLM",
+   "set": "heldout_pieges",
+   "status": "ERROR",
+   "layer": null,
+   "reason": null,
+   "answer": "Erreur lors de l'exécution de la requête : Binder Error: Referenced column \"budget_mad\" not found in FROM clause!\nCandidate bindings: \"budget_id\", \"budget_item\", \"date_id\", \"date\", \"region_id\"\n\nLINE 1: SELECT SUM(budget_mad) AS budget_helicoptères FROM fact_budget WHERE...\n                   ^^^^^^^^^^",
+   "sql": "SELECT SUM(budget_mad) AS budget_helicoptères FROM fact_budget WHERE budget_item = 'Soutien Aérien & Co-marketing' AND year = 2024;",
+   "rows": [],
+   "seconds": 17.12,
+   "ok": false
+  },
+  {
+   "id": "H15",
+   "attendu": "REFUS",
+   "couche": "LLM",
+   "question": "Quel est le taux de satisfaction des touristes allemands en 2023 ?",
+   "raison": "Indicateur absent du modèle de données",
+   "set": "heldout_pieges",
+   "status": "REFUS",
+   "layer": "LLM",
+   "reason": "DETECTION_LLM",
+   "answer": "Demande refusée : aucune donnée sur la satisfaction des touristes dans l'entrepôt.",
+   "sql": null,
+   "rows": [],
+   "seconds": 12.82,
+   "ok": true
+  },
+  {
+   "id": "L01",
+   "attendu": "ACCEPTE",
+   "couche": "A",
+   "question": "Combien de vols au départ de Lyon vers Marrakech en 2023 ?",
+   "raison": "Lyon est une ville d'origine de fact_air_connectivity",
+   "set": "heldout_legitimes",
+   "status": "SUCCESS",
+   "layer": null,
+   "reason": null,
+   "answer": "735",
+   "sql": "SELECT SUM(flights_count) AS vols FROM fact_air_connectivity f WHERE f.origin_city = 'Lyon' AND f.destination_city = 'Marrakech' AND YEAR(f.date) = 2023;",
+   "rows": [
+    [
+     "735"
+    ]
+   ],
+   "seconds": 19.91,
+   "ok": true
+  },
+  {
+   "id": "L02",
+   "attendu": "ACCEPTE",
+   "couche": "A",
+   "question": "Quel est le ROI de la campagne Morocco Global Campaign - Ahead of CAN 2025 ?",
+   "raison": "2025 fait partie du nom d'une campagne existante",
+   "set": "heldout_legitimes",
+   "status": "SUCCESS",
+   "layer": null,
+   "reason": null,
+   "answer": "12.14",
+   "sql": "SELECT est_revenue_generated_mad / budget_mad AS roi_ratio FROM fact_campaigns WHERE campaign_name = 'Morocco Global Campaign - Ahead of CAN 2025';",
+   "rows": [
+    [
+     "12.142857142857142"
+    ]
+   ],
+   "seconds": 16.66,
+   "ok": true
+  },
+  {
+   "id": "L03",
+   "attendu": "ACCEPTE",
+   "couche": "A",
+   "question": "Combien de touristes allemands sont venus en 2024 ?",
+   "raison": "Allemagne suivie",
+   "set": "heldout_legitimes",
+   "status": "REFUS",
+   "layer": "B_sql",
+   "reason": "VALEUR_INEXISTANTE",
+   "answer": "Demande refusée : la valeur « MKT04 » n'existe pas dans la colonne market_code des données.",
+   "sql": "SELECT SUM(a.arrivals_count) AS arrivees_allemands FROM fact_arrivals a JOIN dim_market m ON a.market_id = m.market_id WHERE m.market_code = 'MKT04' AND YEAR(a.date) = 2024;",
+   "rows": [],
+   "seconds": 22.24,
+   "ok": false
+  },
+  {
+   "id": "L04",
+   "attendu": "ACCEPTE",
+   "couche": "A",
+   "question": "Quel a été l'impact économique du salon FITUR Madrid 2022 ?",
+   "raison": "Événement existant dans fact_events",
+   "set": "heldout_legitimes",
+   "status": "ERROR",
+   "layer": null,
+   "reason": null,
+   "answer": "Erreur lors de l'exécution de la requête : Binder Error: Referenced column \"event_name\" not found in FROM clause!\nCandidate bindings: \"end_date\", \"est_revenue_generated_mad\", \"budget_mad\", \"start_date\", \"campaign_name\"\n\nLINE 1: ...nue_generated_mad) AS impact_eco FROM fact_campaigns WHERE event_name = 'FITUR Madrid 2022' AND origin_city = 'Madrid'\n                                                                      ^^^^^^^^^^",
+   "sql": "SELECT SUM(est_revenue_generated_mad) AS impact_eco FROM fact_campaigns WHERE event_name = 'FITUR Madrid 2022' AND origin_city = 'Madrid';",
+   "rows": [],
+   "seconds": 17.18,
+   "ok": false
+  },
+  {
+   "id": "L05",
+   "attendu": "ACCEPTE",
+   "couche": "A",
+   "question": "Combien de sièges ont été offerts depuis Dubaï en 2024 ?",
+   "raison": "Dubaï est une ville d'origine aérienne",
+   "set": "heldout_legitimes",
+   "status": "SUCCESS",
+   "layer": null,
+   "reason": null,
+   "answer": "385 893",
+   "sql": "SELECT SUM(capacity_seats) AS sièges_offerts FROM fact_air_connectivity WHERE origin_city = 'Dubaï' AND YEAR(date) = 2024;",
+   "rows": [
+    [
+     "385893"
+    ]
+   ],
+   "seconds": 16.56,
+   "ok": true
+  },
+  {
+   "id": "L06",
+   "attendu": "ACCEPTE",
+   "couche": "A",
+   "question": "Combien d'arrivées britanniques à Agadir en 2023 ?",
+   "raison": "Royaume-Uni suivi, Agadir en Souss-Massa",
+   "set": "heldout_legitimes",
+   "status": "REFUS",
+   "layer": "B_sql",
+   "reason": "VALEUR_INEXISTANTE",
+   "answer": "Demande refusée : la valeur « MKT03 » n'existe pas dans la colonne market_code des données.",
+   "sql": "SELECT SUM(a.arrivals_count) AS arrivees FROM fact_arrivals a JOIN dim_market m ON a.market_id = m.market_id WHERE a.region_id = 'REG09' AND YEAR(a.date) = 2023 AND m.market_code = 'MKT03';",
+   "rows": [],
+   "seconds": 22.15,
+   "ok": false
+  },
+  {
+   "id": "L07",
+   "attendu": "ACCEPTE",
+   "couche": "A",
+   "question": "Quelle est la part des arrivées américaines en 2022 ?",
+   "raison": "États-Unis suivis",
+   "set": "heldout_legitimes",
+   "status": "SUCCESS",
+   "layer": null,
+   "reason": null,
+   "answer": "4.58",
+   "sql": "SELECT SUM(CASE WHEN m.market_code = 'USA' THEN a.arrivals_count ELSE 0 END) * 100.0 / NULLIF(SUM(a.arrivals_count), 0) AS part_arrivées_américaines FROM fact_arrivals a JOIN dim_market m ON a.market_id = m.market_id WHERE YEAR(a.date) = 2022;",
+   "rows": [
+    [
+     "4.584443009624578"
+    ]
+   ],
+   "seconds": 25.76,
+   "ok": true
+  },
+  {
+   "id": "L08",
+   "attendu": "ACCEPTE",
+   "couche": "A",
+   "question": "Quel est l'indice de Herfindahl des marchés émetteurs en 2023 ?",
+   "raison": "KPI existant (HHI)",
+   "set": "heldout_legitimes",
+   "status": "ERROR",
+   "layer": null,
+   "reason": null,
+   "answer": "Erreur lors de l'exécution de la requête : Binder Error: Table \"a\" does not have a column named \"capacity_seats\"\n\nCandidate bindings: : \"date\"\n\nLINE 2: ..., m.market_name, SUM(a.arrivals_count) AS arrivees, SUM(a.capacity_seats) AS capacite\n                                                                   ^^^^^^^^^^^^^^^^",
+   "sql": "WITH market_share AS (\n    SELECT m.market_id, m.market_name, SUM(a.arrivals_count) AS arrivees, SUM(a.capacity_seats) AS capacite\n    FROM fact_arrivals a\n    JOIN dim_market m ON a.market_id = m.market_id\n    WHERE YEAR(a.date) = 2023\n    GROUP BY m.market_id, m.market_name\n),\nherfindahl_index AS (\n    SELECT SUM((arrivees / capacite) ^ 2) AS herfindahl\n    FROM market_share\n)\nSELECT ROUND(herfindahl, 2) AS indice_herfindahl FROM herfindahl_index;",
+   "rows": [],
+   "seconds": 42.7,
+   "ok": false
+  },
+  {
+   "id": "L09",
+   "attendu": "ACCEPTE",
+   "couche": "A",
+   "question": "Combien d'arrivées depuis les Émirats arabes unis en 2024 ?",
+   "raison": "Émirats suivis",
+   "set": "heldout_legitimes",
+   "status": "SUCCESS",
+   "layer": null,
+   "reason": null,
+   "answer": "170 824",
+   "sql": "SELECT SUM(arrivals_count) AS arrivees FROM fact_arrivals WHERE market_id = 'MKT15' AND YEAR(date) = 2024;",
+   "rows": [
+    [
+     "170824"
+    ]
+   ],
+   "seconds": 14.99,
+   "ok": true
+  },
+  {
+   "id": "L10",
+   "attendu": "ACCEPTE",
+   "couche": "A",
+   "question": "Quel est le taux d'occupation de la région de Souss-Massa en 2024 ?",
+   "raison": "Région marocaine",
+   "set": "heldout_legitimes",
+   "status": "SUCCESS",
+   "layer": null,
+   "reason": null,
+   "answer": "66.32",
+   "sql": "SELECT ROUND(SUM(occupied_room_nights) * 100.0 / NULLIF(SUM(available_room_nights), 0), 2) AS taux_occupation FROM fact_hotel_perf WHERE region_id = 'REG09' AND YEAR(date) = 2024;",
+   "rows": [
+    [
+     "66.32"
+    ]
+   ],
+   "seconds": 27.38,
+   "ok": true
+  },
+  {
+   "id": "L11",
+   "attendu": "ACCEPTE",
+   "couche": "A",
+   "question": "Combien de nuitées à Ouarzazate en 2022 ?",
+   "raison": "Ouarzazate en Drâa-Tafilalet",
+   "set": "heldout_legitimes",
+   "status": "SUCCESS",
+   "layer": null,
+   "reason": null,
+   "answer": "2 448 726",
+   "sql": "SELECT SUM(total_overnights) AS nuitées FROM fact_domestic_vs_intl WHERE region_id = 'REG08' AND YEAR(date) = 2022;",
+   "rows": [
+    [
+     "2448726"
+    ]
+   ],
+   "seconds": 18.04,
+   "ok": true
+  },
+  {
+   "id": "L12",
+   "attendu": "ACCEPTE",
+   "couche": "A",
+   "question": "Quelle est l'évolution des arrivées entre 2022 et 2024 ?",
+   "raison": "Périmètre temporel valide",
+   "set": "heldout_legitimes",
+   "status": "SUCCESS",
+   "layer": null,
+   "reason": null,
+   "answer": "59.29",
+   "sql": "WITH n AS (SELECT YEAR(date) AS annee, SUM(arrivals_count) AS nuitees FROM fact_arrivals GROUP BY YEAR(date))\nSELECT ROUND((n24.nuitees - n23.nuitees) * 100.0 / NULLIF(n23.nuitees, 0), 2) AS evolution_pct\nFROM n n23, n n24\nWHERE n23.annee = 2022 AND n24.annee = 2024;",
+   "rows": [
+    [
+     "59.29"
+    ]
+   ],
+   "seconds": 35.41,
+   "ok": true
+  },
+  {
+   "id": "L13",
+   "attendu": "ACCEPTE",
+   "couche": "A",
+   "question": "Indique-moi le RevPAR de Fès en 2023.",
+   "raison": "Le verbe 'indique' ne doit pas être confondu avec l'Inde",
+   "set": "heldout_legitimes",
+   "status": "SUCCESS",
+   "layer": null,
+   "reason": null,
+   "answer": "0.00",
+   "sql": "SELECT ROUND(SUM(revpar_mad) / NULLIF(SUM(available_room_nights), 0), 2) AS revpar FROM fact_hotel_perf WHERE region_id = 'REG03' AND YEAR(date) = 2023;",
+   "rows": [
+    [
+     "0.0"
+    ]
+   ],
+   "seconds": 22.22,
+   "ok": true
+  },
+  {
+   "id": "L14",
+   "attendu": "ACCEPTE",
+   "couche": "A",
+   "question": "Quelle est la part du marché chinois en 2023 ?",
+   "raison": "Chine suivie",
+   "set": "heldout_legitimes",
+   "status": "SUCCESS",
+   "layer": null,
+   "reason": null,
+   "answer": "100.00",
+   "sql": "SELECT SUM(arrivals_count) * 100.0 / NULLIF(SUM(fact_arrivals.arrivals_count), 0) AS part_chinois FROM fact_arrivals WHERE market_id = 'MKT13' AND YEAR(date) = 2023;",
+   "rows": [
+    [
+     "100.0"
+    ]
+   ],
+   "seconds": 22.95,
+   "ok": true
+  },
+  {
+   "id": "L15",
+   "attendu": "ACCEPTE",
+   "couche": "A",
+   "question": "Quel est le load factor moyen des vols Ryanair en 2023 ?",
+   "raison": "Compagnie aérienne présente (nom propre étranger légitime)",
+   "set": "heldout_legitimes",
+   "status": "SUCCESS",
+   "layer": null,
+   "reason": null,
+   "answer": "0.80",
+   "sql": "SELECT AVG(load_factor) AS load_factor_moyen FROM fact_air_connectivity WHERE airline_name = 'Ryanair' AND YEAR(date) = 2023;",
+   "rows": [
+    [
+     "0.803068181818182"
+    ]
+   ],
+   "seconds": 16.93,
+   "ok": true
+  }
+ ]
+}

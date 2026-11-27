@@ -25,3 +25,6 @@ data/sandbox/
 
 # Auto-tests du harnais avec la doublure de test (ne mesurent rien)
 eval/results/e2e_offline-*
+
+# Journaux d'audit temporaires des tests
+data/test_*.db

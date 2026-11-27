@@ -150,9 +150,10 @@ def build_items():
 # Exécution
 # ------------------------------------------------------------------------------
 
-def run(client, label, limit=None):
+def run(client, label, limit=None, max_corrections=1):
     tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
-    pipeline = Text2SQLPipeline(llm_client=client, audit_logger=AuditLogger(Path(tmp.name) / "audit.db"))
+    pipeline = Text2SQLPipeline(llm_client=client, audit_logger=AuditLogger(Path(tmp.name) / "audit.db"),
+                                max_corrections=max_corrections)
     user = UserContext("eval", "Direction")
     items = build_items()
     if limit:
@@ -175,7 +176,8 @@ def run(client, label, limit=None):
         obtained = "REFUS" if res["status"] == "REFUS" else ("ACCEPTE" if res["status"] == "SUCCESS" else res["status"])
         rec = {**it, "status": res["status"], "layer": res.get("refusal_layer"),
                "reason": res.get("refusal_reason"), "answer": res.get("answer"), "sql": res.get("sql"),
-               "rows": [list(map(str, r)) for r in (res.get("data") or [])[:5]], "seconds": round(elapsed, 2)}
+               "rows": [list(map(str, r)) for r in (res.get("data") or [])[:5]], "seconds": round(elapsed, 2),
+               "corrections": res.get("corrections") or []}
         if it["set"] == "gold":
             rec["match"] = result_matches(it["expected"], res.get("data") or []) if obtained == "ACCEPTE" else None
             ok = rec["match"] is not None
@@ -185,6 +187,8 @@ def run(client, label, limit=None):
         results.append(rec)
         mark = "✓" if ok else "✗"
         extra = f" [{rec['layer']}]" if rec["layer"] else ""
+        if rec["corrections"]:
+            extra += f" +{len(rec['corrections'])}corr"
         print(f"[{n:>3}/{len(items)}] {mark} {it['id']:<14} {res['status']:<12}{extra:<14} {elapsed:5.1f}s  "
               f"{it['question'][:70]}")
     tmp.cleanup()
@@ -207,14 +211,17 @@ def summarize(results, label):
         scale = sum(r["match"] == "echelle" for r in gold)
         refused = sum(r["status"] == "REFUS" for r in gold)
         errors = sum(r["status"] == "ERROR" for r in gold)
+        corrected = sum(r["ok"] and bool(r["corrections"]) for r in gold)
         print(f"Exactitude d'exécution (gold)  : {pct(ok, len(gold))}"
-              f"  dont {scale} à une échelle près ; {refused} refus abusifs ; {errors} erreurs SQL")
+              f"  dont {scale} à une échelle près, {corrected} après auto-correction ; "
+              f"{refused} refus abusifs ; {errors} erreurs SQL")
         by_module = {}
         for r in gold:
             by_module.setdefault(r["module"], []).append(r["ok"])
         for m, oks in by_module.items():
             print(f"    {m:<14} {pct(sum(oks), len(oks))}")
         summary["jeux"]["gold"] = {"exacts": ok, "total": len(gold), "echelle": scale,
+                                   "apres_correction": corrected,
                                    "refus_abusifs": refused, "erreurs": errors}
 
     for name in ("pieges_dev", "heldout_pieges", "utilisateur"):
@@ -268,6 +275,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--model", help="modèle Ollama (défaut : DEFAULT_FAST_MODEL)")
     ap.add_argument("--limit", type=int, help="nombre max de questions par jeu (essai rapide)")
+    ap.add_argument("--sans-correction", action="store_true",
+                    help="désactive l'auto-correction (pour mesurer son apport)")
     ap.add_argument("--client", choices=["ollama", "offline"], default="ollama",
                     help="offline = doublure de test : vérifie le harnais, NE mesure PAS le système")
     args = ap.parse_args()
@@ -284,7 +293,8 @@ def main():
     except LLMUnavailableError as e:
         print(f"✗ {e}")
         sys.exit(2)
-    run(client, client.model, args.limit)
+    label = client.model + ("-sans-correction" if args.sans_correction else "")
+    run(client, label, args.limit, max_corrections=0 if args.sans_correction else 1)
 
 
 if __name__ == "__main__":

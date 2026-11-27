@@ -27,7 +27,8 @@ class Text2SQLPipeline:
                  llm_client: Optional[BaseLLMClient] = None,
                  rbac_engine: Optional[RBACEngine] = None,
                  audit_logger: Optional[AuditLogger] = None,
-                 guardrail: Optional[ScopeGuardRail] = None):
+                 guardrail: Optional[ScopeGuardRail] = None,
+                 max_corrections: int = 1):
         self.db_path = db_path or DEFAULT_DB_PATH
         self.llm = llm_client or get_llm_client()
         # Le RBAC exécute chaque requête dans le bac à sable du profil (voir src/security/rbac.py)
@@ -35,6 +36,7 @@ class Text2SQLPipeline:
         self.audit = audit_logger or AuditLogger()
         self.guardrail = guardrail or ScopeGuardRail()
         self.grounding = SQLGroundingCheck(self.guardrail.catalog)
+        self.max_corrections = max_corrections   # 0 = pas d'auto-correction (mesure de référence)
 
     def _refusal(self, user: UserContext, question: str, check: GuardRailResult,
                  layer: str, sql: Optional[str] = None) -> Dict[str, Any]:
@@ -111,69 +113,91 @@ class Text2SQLPipeline:
                                        db_path=self.db_path)
 
         # =====================================================================
-        # ÉTAPE 3 : INFERENCE DU MODÈLE DE LANGAGE
+        # ÉTAPES 3 à 5 : LLM -> couche B -> RBAC -> couche C, avec AUTO-CORRECTION
         # =====================================================================
-        raw_response = self.llm.generate(prompt, temperature=0.0)
+        # Si le SQL est rejeté pour une erreur DU LLM (valeur dans la mauvaise colonne, SQL
+        # invalide), on lui renvoie l'erreur une fois pour qu'il corrige (CPS, exigence 11).
+        # Jamais de seconde tentative après un refus de sécurité (RBAC) ni après un refus pour
+        # donnée inexistante : ce ne sont pas des erreurs à « contourner ».
+        corrections: List[Dict[str, str]] = []
+        current_prompt = prompt
+        generated_sql = None
+        for attempt in range(1 + self.max_corrections):
+            raw_response = self.llm.generate(current_prompt, temperature=0.0)
 
-        # Le modèle a-t-il lui-même conclu à un refus ?
-        refusal = LLM_REFUSAL_RE.match(raw_response)
-        if refusal:
-            reason = refusal.group(1).strip().splitlines()[0] if refusal.group(1).strip() else ""
-            check = GuardRailResult(
-                is_allowed=False, refusal_reason="DETECTION_LLM",
-                refusal_message="Demande refusée : " + (
-                    reason or "les données demandées n'existent pas dans l'entrepôt ONMT."))
-            return self._refusal(user, user_question, check, layer="LLM")
+            # Le modèle a-t-il lui-même conclu à un refus ?
+            refusal = LLM_REFUSAL_RE.match(raw_response)
+            if refusal:
+                reason = refusal.group(1).strip().splitlines()[0] if refusal.group(1).strip() else ""
+                check = GuardRailResult(
+                    is_allowed=False, refusal_reason="DETECTION_LLM",
+                    refusal_message="Demande refusée : " + (
+                        reason or "les données demandées n'existent pas dans l'entrepôt ONMT."))
+                return self._with_corrections(
+                    self._refusal(user, user_question, check, layer="LLM", sql=generated_sql), corrections)
 
-        generated_sql = extract_sql_from_response(raw_response)
+            generated_sql = extract_sql_from_response(raw_response)
+            can_retry = attempt < self.max_corrections
 
-        # Couche B : chaque valeur filtrée par le SQL doit exister dans les données
-        grounding = self.grounding.check_sql(generated_sql)
-        if not grounding.is_allowed:
-            return self._refusal(user, user_question, grounding, layer="B_sql", sql=generated_sql)
+            # Couche B : chaque valeur filtrée par le SQL doit exister dans les données
+            grounding = self.grounding.check_sql(generated_sql)
+            if not grounding.is_allowed:
+                correctable = bool((grounding.detected_entities or {}).get("correctable"))
+                if correctable and can_retry:
+                    corrections.append({"sql": generated_sql, "erreur": grounding.refusal_message})
+                    current_prompt = self._correction_prompt(prompt, generated_sql, grounding.refusal_message)
+                    continue
+                return self._with_corrections(
+                    self._refusal(user, user_question, grounding, layer="B_sql", sql=generated_sql), corrections)
 
-        # =====================================================================
-        # ÉTAPE 4 & 5 : INTERCEPTION RBAC BACKEND & EXÉCUTION DUCKDB SÉCURISÉE
-        # =====================================================================
-        try:
-            results = self.rbac.execute_query(
-                sql=generated_sql,
-                user=user,
-                prompt_text=user_question,
-                audit_logger=self.audit
-            )
+            try:
+                results = self.rbac.execute_query(
+                    sql=generated_sql, user=user, prompt_text=user_question, audit_logger=self.audit)
+            except SecurityException as sec_err:
+                return self._with_corrections({
+                    "status": "BLOCKED_RBAC",
+                    "question": user_question,
+                    "sql": generated_sql,
+                    "violation_type": type(sec_err).__name__,
+                    "answer": f"Accès refusé par le contrôle de sécurité backend : {str(sec_err)}",
+                    "data": []
+                }, corrections)
+            except Exception as err:
+                if can_retry:
+                    corrections.append({"sql": generated_sql, "erreur": str(err)})
+                    current_prompt = self._correction_prompt(prompt, generated_sql, f"DuckDB : {err}")
+                    continue
+                return self._with_corrections({
+                    "status": "ERROR",
+                    "question": user_question,
+                    "sql": generated_sql,
+                    "error": str(err),
+                    "answer": f"Erreur lors de l'exécution de la requête : {str(err)}",
+                    "data": []
+                }, corrections)
 
             # Couche C : pas de ligne ou que des NULL -> « pas de donnée », jamais « 0 »
             result_check = check_result(results)
             if not result_check.is_allowed:
-                return self._refusal(user, user_question, result_check, layer="C_resultat", sql=generated_sql)
+                return self._with_corrections(
+                    self._refusal(user, user_question, result_check, layer="C_resultat", sql=generated_sql),
+                    corrections)
 
-            formatted_answer = self._format_result_text(results, generated_sql)
-
-            return {
+            return self._with_corrections({
                 "status": "SUCCESS",
                 "question": user_question,
                 "sql": generated_sql,
                 "data": results,
-                "answer": formatted_answer
-            }
+                "answer": self._format_result_text(results, generated_sql)
+            }, corrections)
 
-        except SecurityException as sec_err:
-            return {
-                "status": "BLOCKED_RBAC",
-                "question": user_question,
-                "sql": generated_sql,
-                "violation_type": type(sec_err).__name__,
-                "answer": f"Accès refusé par le contrôle de sécurité backend : {str(sec_err)}",
-                "data": []
-            }
+    @staticmethod
+    def _correction_prompt(prompt: str, bad_sql: str, error: str) -> str:
+        """Même début de prompt (réutilisé par le cache d'Ollama) + la tentative rejetée et l'erreur."""
+        return (f"{prompt} {bad_sql}\n\n### CETTE REQUÊTE A ÉTÉ REJETÉE\nErreur : {error}\n"
+                f"Corrige-la. Réponds uniquement par la requête SQL corrigée.\nSQL :")
 
-        except Exception as err:
-            return {
-                "status": "ERROR",
-                "question": user_question,
-                "sql": generated_sql,
-                "error": str(err),
-                "answer": f"Erreur lors de l'exécution de la requête : {str(err)}",
-                "data": []
-            }
+    @staticmethod
+    def _with_corrections(response: Dict[str, Any], corrections: List[Dict[str, str]]) -> Dict[str, Any]:
+        response["corrections"] = corrections
+        return response

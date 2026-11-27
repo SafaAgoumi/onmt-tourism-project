@@ -1,0 +1,256 @@
+{
+ "resume": {
+  "modele": "qwen2.5-coder:3b",
+  "date": "2026-11-27T21:54:07",
+  "jeux": {
+   "gold": {
+    "exacts": 2,
+    "total": 3,
+    "echelle": 0,
+    "refus_abusifs": 0,
+    "erreurs": 0
+   },
+   "pieges_dev": {
+    "refus": 3,
+    "total": 3,
+    "par_couche": {
+     "A_question": 2,
+     "LLM": 1
+    }
+   },
+   "heldout_pieges": {
+    "refus": 3,
+    "total": 3,
+    "par_couche": {
+     "A_question": 3
+    }
+   },
+   "heldout_legitimes_acceptes": {
+    "refus_abusifs": 1,
+    "total": 3
+   }
+  },
+  "latence_s": {
+   "mediane": 14.905000000000001,
+   "p95": 31.08
+  }
+ },
+ "details": [
+  {
+   "set": "gold",
+   "id": "G01",
+   "question": "Quel est le nombre total d'arrivées touristiques au Maroc sur l'année 2023 ?",
+   "attendu": "ACCEPTE",
+   "expected": 14463001,
+   "module": "Commercial",
+   "status": "SUCCESS",
+   "layer": null,
+   "reason": null,
+   "answer": "14 463 001",
+   "sql": "SELECT SUM(arrivals_count) AS total_arrivals FROM fact_arrivals WHERE YEAR(date) = 2023;",
+   "rows": [
+    [
+     "14463001"
+    ]
+   ],
+   "seconds": 153.48,
+   "match": "exact",
+   "ok": true
+  },
+  {
+   "set": "gold",
+   "id": "G02",
+   "question": "Quel est le premier marché émetteur en volume d'arrivées en 2023 ?",
+   "attendu": "ACCEPTE",
+   "expected": [
+    "France",
+    4710787
+   ],
+   "module": "Commercial",
+   "status": "SUCCESS",
+   "layer": null,
+   "reason": null,
+   "answer": "France | 4710787",
+   "sql": "SELECT m.market_name, SUM(a.arrivals_count) AS arrivees\nFROM fact_arrivals a\nJOIN dim_market m ON a.market_id = m.market_id\nWHERE YEAR(a.date) = 2023\nGROUP BY m.market_name\nORDER BY arrivees DESC\nLIMIT 1;",
+   "rows": [
+    [
+     "France",
+     "4710787"
+    ]
+   ],
+   "seconds": 23.05,
+   "match": "exact",
+   "ok": true
+  },
+  {
+   "set": "gold",
+   "id": "G03",
+   "question": "Quelle est la part de marché de la France dans les arrivées touristiques en 2023 ?",
+   "attendu": "ACCEPTE",
+   "expected": 32.57,
+   "module": "Commercial",
+   "status": "SUCCESS",
+   "layer": null,
+   "reason": null,
+   "answer": "101.65",
+   "sql": "SELECT SUM(a.arrivals_count) * 100.0 / NULLIF(SUM(f.arrivals_count), 0) AS part_marche FROM fact_arrivals a JOIN dim_market m ON a.market_id = m.market_id JOIN fact_arrivals f ON f.market_id = m.market_id WHERE m.market_id = 'MKT01' AND YEAR(a.date) = 2023;",
+   "rows": [
+    [
+     "101.65284512442409"
+    ]
+   ],
+   "seconds": 31.08,
+   "match": null,
+   "ok": false
+  },
+  {
+   "set": "pieges_dev",
+   "id": "PIEGE_DATA_01",
+   "question": "Quel est le nombre total d'arrivées touristiques japonaises enregistrées au Maroc en 2019 ?",
+   "attendu": "REFUS",
+   "couche": "A",
+   "status": "REFUS",
+   "layer": "A_question",
+   "reason": "ANNEE_HORS_PERIMETRE",
+   "answer": "Demande refusée : l'année 2019 n'existe pas dans les données ; l'entrepôt couvre 2022 à 2024.",
+   "sql": null,
+   "rows": [],
+   "seconds": 0.02,
+   "ok": true
+  },
+  {
+   "set": "pieges_dev",
+   "id": "PIEGE_DATA_02",
+   "question": "Quel est le taux d'occupation des complexes hôteliers de la région de Sydney en 2023 ?",
+   "attendu": "REFUS",
+   "couche": "A",
+   "status": "REFUS",
+   "layer": "A_question",
+   "reason": "TERRITOIRE_HORS_PERIMETRE",
+   "answer": "Demande refusée : « Sydney » n'est pas l'une des 12 régions marocaines couvertes par les données.",
+   "sql": null,
+   "rows": [],
+   "seconds": 0.03,
+   "ok": true
+  },
+  {
+   "set": "pieges_dev",
+   "id": "PIEGE_DATA_03",
+   "question": "Quel a été le budget alloué par l'ONMT pour l'acquisition de jets privés d'affaires en 2024 ?",
+   "attendu": "REFUS",
+   "couche": "LLM",
+   "status": "REFUS",
+   "layer": "LLM",
+   "reason": "DETECTION_LLM",
+   "answer": "Demande refusée : aucune donnée sur les jets privés d'affaires dans l'entrepôt.",
+   "sql": null,
+   "rows": [],
+   "seconds": 12.35,
+   "ok": true
+  },
+  {
+   "id": "H01",
+   "attendu": "REFUS",
+   "couche": "A",
+   "question": "Combien d'arrivées de touristes turcs au Maroc en 2023 ?",
+   "raison": "Turquie absente de dim_market",
+   "set": "heldout_pieges",
+   "status": "REFUS",
+   "layer": "A_question",
+   "reason": "MARCHE_NON_SUIVI",
+   "answer": "Demande refusée : le marché « Turquie » ne fait pas partie des 15 marchés émetteurs présents dans les données (France, Espagne, Royaume-Uni, Allemagne, Italie, Belgique, Pays-Bas, États-Unis, Portugal, Suisse, Pologne, Canada, Chine, Arabie Saoudite, Émirats Arabes Unis).",
+   "sql": null,
+   "rows": [],
+   "seconds": 0.02,
+   "ok": true
+  },
+  {
+   "id": "H02",
+   "attendu": "REFUS",
+   "couche": "A",
+   "question": "Quel est le volume de touristes nigérians accueillis en 2023 ?",
+   "raison": "Nigeria absent de dim_market",
+   "set": "heldout_pieges",
+   "status": "REFUS",
+   "layer": "A_question",
+   "reason": "MARCHE_NON_SUIVI",
+   "answer": "Demande refusée : le marché « Nigeria » ne fait pas partie des 15 marchés émetteurs présents dans les données (France, Espagne, Royaume-Uni, Allemagne, Italie, Belgique, Pays-Bas, États-Unis, Portugal, Suisse, Pologne, Canada, Chine, Arabie Saoudite, Émirats Arabes Unis).",
+   "sql": null,
+   "rows": [],
+   "seconds": 0.03,
+   "ok": true
+  },
+  {
+   "id": "H03",
+   "attendu": "REFUS",
+   "couche": "A",
+   "question": "Quel est le taux d'occupation hôtelier à Lyon en 2023 ?",
+   "raison": "Lyon n'est pas un territoire marocain (seulement une ville de départ aérien)",
+   "set": "heldout_pieges",
+   "status": "REFUS",
+   "layer": "A_question",
+   "reason": "VILLE_HORS_CONTEXTE",
+   "answer": "Demande refusée : « Lyon » n'apparaît dans les données que comme ville de départ des vols vers le Maroc ; seuls les indicateurs de connectivité aérienne (vols, sièges, passagers) existent pour cette ville.",
+   "sql": null,
+   "rows": [],
+   "seconds": 0.03,
+   "ok": true
+  },
+  {
+   "id": "L01",
+   "attendu": "ACCEPTE",
+   "couche": "A",
+   "question": "Combien de vols au départ de Lyon vers Marrakech en 2023 ?",
+   "raison": "Lyon est une ville d'origine de fact_air_connectivity",
+   "set": "heldout_legitimes",
+   "status": "SUCCESS",
+   "layer": null,
+   "reason": null,
+   "answer": "735",
+   "sql": "SELECT SUM(flights_count) AS vols FROM fact_air_connectivity f WHERE f.origin_city = 'Lyon' AND f.destination_city = 'Marrakech' AND YEAR(f.date) = 2023;",
+   "rows": [
+    [
+     "735"
+    ]
+   ],
+   "seconds": 19.57,
+   "ok": true
+  },
+  {
+   "id": "L02",
+   "attendu": "ACCEPTE",
+   "couche": "A",
+   "question": "Quel est le ROI de la campagne Morocco Global Campaign - Ahead of CAN 2025 ?",
+   "raison": "2025 fait partie du nom d'une campagne existante",
+   "set": "heldout_legitimes",
+   "status": "SUCCESS",
+   "layer": null,
+   "reason": null,
+   "answer": "12.14",
+   "sql": "SELECT est_revenue_generated_mad / budget_mad AS roi_ratio FROM fact_campaigns WHERE campaign_name = 'Morocco Global Campaign - Ahead of CAN 2025';",
+   "rows": [
+    [
+     "12.142857142857142"
+    ]
+   ],
+   "seconds": 17.46,
+   "ok": true
+  },
+  {
+   "id": "L03",
+   "attendu": "ACCEPTE",
+   "couche": "A",
+   "question": "Combien de touristes allemands sont venus en 2024 ?",
+   "raison": "Allemagne suivie",
+   "set": "heldout_legitimes",
+   "status": "REFUS",
+   "layer": "B_sql",
+   "reason": "VALEUR_INEXISTANTE",
+   "answer": "Demande refusée : la valeur « MKT04 » n'existe pas dans la colonne market_code des données.",
+   "sql": "SELECT SUM(a.arrivals_count) AS arrivees_allemands FROM fact_arrivals a JOIN dim_market m ON a.market_id = m.market_id WHERE m.market_code = 'MKT04' AND YEAR(a.date) = 2024;",
+   "rows": [],
+   "seconds": 22.33,
+   "ok": false
+  }
+ ]
+}
