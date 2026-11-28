@@ -49,6 +49,7 @@ from src.llm.text2sql import Text2SQLPipeline  # noqa: E402
 from src.security.rbac import UserContext  # noqa: E402
 from src.semantic.catalog import normalize  # noqa: E402
 from src.tracking.mlflow_tracking import e2e_metrics, git_info, log_run, prompt_version  # noqa: E402
+from src.llm.provenance import same_sources  # noqa: E402
 
 EVAL_DIR = BASE_DIR / "eval"
 RESULTS_DIR = EVAL_DIR / "results"
@@ -135,7 +136,7 @@ def result_matches(expected, rows):
 
 def build_items():
     gold = [{"set": "gold", "id": f"G{q['id']:02d}", "question": q["question"], "attendu": "ACCEPTE",
-             "expected": q["expected_answer"], "module": q["module"]}
+             "expected": q["expected_answer"], "module": q["module"], "sql_reference": q["sql"]}
             for q in load_jsonl(EVAL_DIR / "questions_gold.jsonl")]
     dev = [{"set": "pieges_dev", "id": q["id"], "question": q["question"], "attendu": "REFUS",
             "couche": "LLM" if q["id"] in DEV_LLM_ONLY else "A"}
@@ -178,10 +179,14 @@ def run(client, label, limit=None, max_corrections=1, params=None):
         rec = {**it, "status": res["status"], "layer": res.get("refusal_layer"),
                "reason": res.get("refusal_reason"), "answer": res.get("answer"), "sql": res.get("sql"),
                "rows": [list(map(str, r)) for r in (res.get("data") or [])[:5]], "seconds": round(elapsed, 2),
-               "corrections": res.get("corrections") or []}
+               "corrections": res.get("corrections") or [], "sources": res.get("sources"),
+               "raisonnement": res.get("raisonnement") or []}
         if it["set"] == "gold":
             rec["match"] = result_matches(it["expected"], res.get("data") or []) if obtained == "ACCEPTE" else None
             ok = rec["match"] is not None
+            # Le LLM s'est-il appuyé sur les mêmes sources que la requête de référence ?
+            rec["sources_conformes"] = (same_sources(res["sql"], it["sql_reference"])
+                                        if obtained == "ACCEPTE" and res.get("sql") else None)
         else:
             ok = obtained == it["attendu"]
         rec["ok"] = ok
@@ -222,9 +227,18 @@ def summarize(results, label, params=None):
             by_module.setdefault(r["module"], []).append(r["ok"])
         for m, oks in by_module.items():
             print(f"    {m:<14} {pct(sum(oks), len(oks))}")
+        answered = [r for r in gold if r.get("sources_conformes") is not None]
+        conform = [r for r in answered if r["sources_conformes"]]
+        cited = sum(bool(r.get("sources") and r["sources"].get("tables")) for r in answered)
+        print(f"Sources citées                 : {pct(cited, len(answered))} des réponses chiffrées")
+        print(f"Sources conformes à la référence : {pct(len(conform), len(answered))} des réponses chiffrées"
+              f" ; parmi elles, résultat exact : {pct(sum(r['ok'] for r in conform), len(conform))}")
         summary["jeux"]["gold"] = {"exacts": ok, "total": len(gold), "echelle": scale,
                                    "apres_correction": corrected,
-                                   "refus_abusifs": refused, "erreurs": errors}
+                                   "refus_abusifs": refused, "erreurs": errors,
+                                   "reponses_chiffrees": len(answered), "sources_citees": cited,
+                                   "sources_conformes": len(conform),
+                                   "conformes_et_exactes": sum(r["ok"] for r in conform)}
 
     for name in ("pieges_dev", "heldout_pieges", "utilisateur"):
         group = [r for r in sets.get(name, []) if r["attendu"] == "REFUS"]

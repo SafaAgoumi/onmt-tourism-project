@@ -142,6 +142,23 @@ entities:
       "Événements": "Événements Culturels & Sportifs"
       "Festivals": "Événements Culturels & Sportifs"
 
+# Rattachement de chaque table (équivalent pédagogique d'un fichier QVD) à son module Qlik Sense.
+# NB : le CPS se contredit sur ce point (§3 range arrivées et nuitées dans « Performance »,
+# §5.1 dans « Commercial ») ; on garde la répartition utilisée par le jeu d'évaluation gold.
+modules:
+  dim_region: "Référentiel"
+  dim_market: "Référentiel"
+  dim_date: "Référentiel"
+  fact_arrivals: "Commercial"
+  fact_air_connectivity: "Commercial"
+  fact_partnerships: "Commercial"
+  fact_hotel_perf: "Performance"
+  fact_capacity: "Performance"
+  fact_domestic_vs_intl: "Performance"
+  fact_budget: "Finance"
+  fact_campaigns: "Finance"
+  fact_events: "Finance"
+
 tables_columns_summary:
   dim_region: ["region_id", "region_code", "region_name", "destination_type", "pole_touristique", "base_rooms"]
   dim_market: ["market_id", "market_code", "market_name", "zone", "tier", "weight"]

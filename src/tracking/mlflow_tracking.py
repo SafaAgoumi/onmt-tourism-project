@@ -136,6 +136,10 @@ def e2e_metrics(summary: Dict[str, Any]) -> Dict[str, float]:
                                      jeux.get("pieges_dev", {}).get("total", 0)),
         "refus_pieges_inedits_pct": rate(jeux.get("heldout_pieges", {}).get("refus", 0),
                                          jeux.get("heldout_pieges", {}).get("total", 0)),
+        "sources_conformes_pct": rate(jeux.get("gold", {}).get("sources_conformes", 0),
+                                      jeux.get("gold", {}).get("reponses_chiffrees", 0)),
+        "sources_citees_pct": rate(jeux.get("gold", {}).get("sources_citees", 0),
+                                   jeux.get("gold", {}).get("reponses_chiffrees", 0)),
         "refus_abusifs_pct": rate(jeux.get("heldout_legitimes_acceptes", {}).get("refus_abusifs", 0),
                                   jeux.get("heldout_legitimes_acceptes", {}).get("total", 0)),
     }

@@ -13,6 +13,7 @@ from src.llm.guardrails import ScopeGuardRail, GuardRailResult, SQLGroundingChec
 from src.llm.prompts import build_text2sql_prompt, build_synthesis_prompt
 from src.llm.client import BaseLLMClient, get_llm_client, extract_sql_from_response
 from src.semantic.entity_linker import link_entities
+from src.llm.provenance import explain_sql
 import re
 
 # Le LLM refuse en commençant sa réponse par « REFUS » (éventuellement dans un bloc ```).
@@ -95,22 +96,52 @@ class Text2SQLPipeline:
         """
         Point d'entrée principal pour traiter une question en langage naturel.
         Garantit le refus déterministe, le contrôle RBAC et la traçabilité.
+
+        Toute réponse contient « raisonnement » : la liste des étapes traversées et leur
+        résultat (fenêtre de raisonnement du CPS, module A). Une réponse chiffrée contient en
+        plus « sources » : fichiers, champs, filtres et formules, extraits du SQL exécuté
+        (CPS §7.3 : chaque réponse référence sa source).
         """
+        trace: List[Dict[str, str]] = []
+        response = self._ask(user_question, user, trace)
+        response["raisonnement"] = trace
+        if response["status"] == "SUCCESS":
+            provenance = explain_sql(response["sql"], self.guardrail.catalog, self.db_path)
+            response["sources"] = provenance.as_dict()
+            response["answer_detail"] = f"{response['answer']}\n\n{provenance.as_text()}"
+            self.audit.log_event(
+                user_id=user.user_id, role=user.role, region_id=user.region_id,
+                action_type="REPONSE_SOURCEE", status="SUCCESS", prompt_text=user_question,
+                sql_query=response["sql"],
+                details={"tables": [t["table"] for t in provenance.tables], "filtres": provenance.filters,
+                         "formules": provenance.formulas, "etapes": [s["etape"] for s in trace]})
+        return response
+
+    def _ask(self, user_question: str, user: UserContext, trace: List[Dict[str, str]]) -> Dict[str, Any]:
+        def step(name: str, outcome: str, detail: str = ""):
+            trace.append({"etape": name, "resultat": outcome, "detail": detail})
+
         # =====================================================================
         # ÉTAPE 1 : GUARD-RAIL DE PÉRIMÈTRE & DÉTECTION DES DONNÉES INEXISTANTES
         # =====================================================================
         guard_check: GuardRailResult = self.guardrail.inspect_query(user_question)
         if not guard_check.is_allowed:
+            step("Périmètre de la question (couche A)", "REFUS", guard_check.refusal_message)
             return self._refusal(user, user_question, guard_check, layer="A_question")
+        step("Périmètre de la question (couche A)", "OK",
+             "années, marchés et territoires cités présents dans les données")
 
         # =====================================================================
         # ÉTAPE 2 : INJECTION DU SCHÉMA & GÉNÉRATION DU PROMPT TEXT-TO-SQL
         # =====================================================================
         # Entités reconnues (Agadir -> REG09...) et schéma limité aux tables du profil
         hints = link_entities(user_question, self.guardrail.catalog)
+        step("Entités reconnues", "OK" if hints else "aucune",
+             " ; ".join(f"{h.mention} -> {h.column} = {h.value} ({h.label})" for h in hints))
+        allowed = self.rbac.allowed_tables(user)
         prompt = build_text2sql_prompt(user_question, entity_hints=hints,
-                                       allowed_tables=self.rbac.allowed_tables(user),
-                                       db_path=self.db_path)
+                                       allowed_tables=allowed, db_path=self.db_path)
+        step("Schéma fourni au LLM", "OK", f"{len(allowed)} tables accessibles au profil {user.role}")
 
         # =====================================================================
         # ÉTAPES 3 à 5 : LLM -> couche B -> RBAC -> couche C, avec AUTO-CORRECTION
@@ -124,6 +155,7 @@ class Text2SQLPipeline:
         generated_sql = None
         for attempt in range(1 + self.max_corrections):
             raw_response = self.llm.generate(current_prompt, temperature=0.0)
+            attempt_label = f"Génération SQL par le LLM (tentative {attempt + 1})"
 
             # Le modèle a-t-il lui-même conclu à un refus ?
             refusal = LLM_REFUSAL_RE.match(raw_response)
@@ -133,27 +165,35 @@ class Text2SQLPipeline:
                     is_allowed=False, refusal_reason="DETECTION_LLM",
                     refusal_message="Demande refusée : " + (
                         reason or "les données demandées n'existent pas dans l'entrepôt ONMT."))
+                step(attempt_label, "REFUS", check.refusal_message)
                 return self._with_corrections(
                     self._refusal(user, user_question, check, layer="LLM", sql=generated_sql), corrections)
 
             generated_sql = extract_sql_from_response(raw_response)
             can_retry = attempt < self.max_corrections
+            step(attempt_label, "OK", generated_sql)
 
             # Couche B : chaque valeur filtrée par le SQL doit exister dans les données
             grounding = self.grounding.check_sql(generated_sql)
             if not grounding.is_allowed:
                 correctable = bool((grounding.detected_entities or {}).get("correctable"))
                 if correctable and can_retry:
+                    step("Vérification des valeurs (couche B)", "À CORRIGER", grounding.refusal_message)
                     corrections.append({"sql": generated_sql, "erreur": grounding.refusal_message})
                     current_prompt = self._correction_prompt(prompt, generated_sql, grounding.refusal_message)
                     continue
+                step("Vérification des valeurs (couche B)", "REFUS", grounding.refusal_message)
                 return self._with_corrections(
                     self._refusal(user, user_question, grounding, layer="B_sql", sql=generated_sql), corrections)
+            step("Vérification des valeurs (couche B)", "OK", "chaque valeur filtrée existe dans les données")
 
+            sandbox = self.rbac.sandbox_path(user).name
             try:
                 results = self.rbac.execute_query(
                     sql=generated_sql, user=user, prompt_text=user_question, audit_logger=self.audit)
+                step("Contrôle d'accès et exécution (RBAC)", "OK", f"bac à sable {sandbox} : {len(results)} ligne(s)")
             except SecurityException as sec_err:
+                step("Contrôle d'accès et exécution (RBAC)", "BLOQUÉ", str(sec_err))
                 return self._with_corrections({
                     "status": "BLOCKED_RBAC",
                     "question": user_question,
@@ -163,6 +203,8 @@ class Text2SQLPipeline:
                     "data": []
                 }, corrections)
             except Exception as err:
+                step("Contrôle d'accès et exécution (RBAC)", "ERREUR SQL" + (" (à corriger)" if can_retry else ""),
+                     str(err).splitlines()[0])
                 if can_retry:
                     corrections.append({"sql": generated_sql, "erreur": str(err)})
                     current_prompt = self._correction_prompt(prompt, generated_sql, f"DuckDB : {err}")
@@ -179,10 +221,12 @@ class Text2SQLPipeline:
             # Couche C : pas de ligne ou que des NULL -> « pas de donnée », jamais « 0 »
             result_check = check_result(results)
             if not result_check.is_allowed:
+                step("Vérification du résultat (couche C)", "REFUS", result_check.refusal_message)
                 return self._with_corrections(
                     self._refusal(user, user_question, result_check, layer="C_resultat", sql=generated_sql),
                     corrections)
 
+            step("Vérification du résultat (couche C)", "OK", "résultat non vide")
             return self._with_corrections({
                 "status": "SUCCESS",
                 "question": user_question,
