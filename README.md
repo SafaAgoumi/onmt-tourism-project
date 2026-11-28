@@ -80,6 +80,19 @@ python eval/run_guardrail_eval.py
 python eval/run_rbac_attacks.py
 ```
 
+## Suivi des évaluations avec MLflow
+
+Chaque évaluation (`run_e2e_eval.py`, `run_guardrail_eval.py`, `run_rbac_attacks.py`) est
+enregistrée dans MLflow, en local (`mlruns/`) : paramètres (modèle, auto-correction,
+version du prompt, commit git), métriques (exactitude, refus, latence) et rapport JSON.
+
+```bash
+python eval/import_results_mlflow.py   # importer les évaluations faites avant MLflow
+mlflow ui                              # puis ouvrir http://localhost:5000
+```
+
+Sans MLflow installé, les évaluations fonctionnent normalement (rapport JSON seul).
+
 ## Évaluation de bout en bout avec un LLM local
 
 1. Installer Ollama (https://ollama.com), puis télécharger le modèle :

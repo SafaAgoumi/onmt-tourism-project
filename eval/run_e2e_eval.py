@@ -48,6 +48,7 @@ from src.llm.client import OfflineGoldBenchmarkClient, LLMUnavailableError, get_
 from src.llm.text2sql import Text2SQLPipeline  # noqa: E402
 from src.security.rbac import UserContext  # noqa: E402
 from src.semantic.catalog import normalize  # noqa: E402
+from src.tracking.mlflow_tracking import e2e_metrics, git_info, log_run, prompt_version  # noqa: E402
 
 EVAL_DIR = BASE_DIR / "eval"
 RESULTS_DIR = EVAL_DIR / "results"
@@ -150,7 +151,7 @@ def build_items():
 # Exécution
 # ------------------------------------------------------------------------------
 
-def run(client, label, limit=None, max_corrections=1):
+def run(client, label, limit=None, max_corrections=1, params=None):
     tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
     pipeline = Text2SQLPipeline(llm_client=client, audit_logger=AuditLogger(Path(tmp.name) / "audit.db"),
                                 max_corrections=max_corrections)
@@ -192,17 +193,18 @@ def run(client, label, limit=None, max_corrections=1):
         print(f"[{n:>3}/{len(items)}] {mark} {it['id']:<14} {res['status']:<12}{extra:<14} {elapsed:5.1f}s  "
               f"{it['question'][:70]}")
     tmp.cleanup()
-    return summarize(results, label)
+    return summarize(results, label, params)
 
 
-def summarize(results, label):
+def summarize(results, label, params=None):
     def pct(a, b):
         return f"{a}/{b} ({100 * a / b:.0f} %)" if b else "—"
 
     sets = {}
     for r in results:
         sets.setdefault(r["set"], []).append(r)
-    summary = {"modele": label, "date": dt.datetime.now().isoformat(timespec="seconds"), "jeux": {}}
+    summary = {"modele": label, "date": dt.datetime.now().isoformat(timespec="seconds"),
+               "parametres": params or {}, "jeux": {}}
     print("\n" + "=" * 78 + f"\nBILAN — {label}\n" + "=" * 78)
 
     gold = sets.get("gold", [])
@@ -268,7 +270,7 @@ def summarize(results, label):
     out.write_text(json.dumps({"resume": summary, "details": results}, ensure_ascii=False, indent=1,
                               default=str), encoding="utf-8")
     print(f"\nRapport détaillé : {out.relative_to(BASE_DIR)}")
-    return summary
+    return summary, out
 
 
 def main():
@@ -294,7 +296,18 @@ def main():
         print(f"✗ {e}")
         sys.exit(2)
     label = client.model + ("-sans-correction" if args.sans_correction else "")
-    run(client, label, args.limit, max_corrections=0 if args.sans_correction else 1)
+    params = {
+        "modele": client.model,
+        "auto_correction": not args.sans_correction,
+        "perimetre": f"{args.limit} questions par jeu" if args.limit else "complet",
+        "num_ctx": client.num_ctx,
+        "prompt_version": prompt_version(),
+        **git_info(),
+    }
+    summary, report = run(client, label, args.limit,
+                          max_corrections=0 if args.sans_correction else 1, params=params)
+    log_run("e2e", label, params, e2e_metrics(summary), artifact=report,
+            tags={"source": "eval/run_e2e_eval.py", "rapport": report.name})
 
 
 if __name__ == "__main__":

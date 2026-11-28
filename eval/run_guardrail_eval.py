@@ -84,4 +84,14 @@ def evaluate(guard, verbose=True):
 
 
 if __name__ == "__main__":
-    evaluate(ScopeGuardRail())
+    from src.tracking.mlflow_tracking import git_info, log_run
+    resultats = evaluate(ScopeGuardRail())
+    metriques = {}
+    for nom, (ok_a, total_a, ok_llm, total_llm) in resultats.items():
+        cle = nom.split()[0]                       # « dev », « gold », « heldout »
+        metriques[f"{cle}.corrects"] = ok_a
+        metriques[f"{cle}.total"] = total_a
+        if total_a:
+            metriques[f"{cle}.taux_pct"] = 100.0 * ok_a / total_a
+    log_run("guardrail", "couche-A", {"jeu_inedit": "guardrail_heldout.jsonl", **git_info()}, metriques,
+            tags={"source": "eval/run_guardrail_eval.py"})

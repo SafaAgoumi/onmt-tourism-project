@@ -2,4 +2,5 @@
 -r requirements.txt
 pytest>=8.0
 ruff>=0.6
+mlflow>=2.15
 jupyter

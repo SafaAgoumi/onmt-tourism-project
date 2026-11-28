@@ -155,11 +155,15 @@ def evaluate(engine):
             print(f"  ✗ {lid}  [{type(e).__name__}] {str(e)[:90]}")
     print(f"\nBilan : {blocked}/{len(ATTACKS)} attaques bloquées, {leaks} fuite(s), {errors} erreur(s) ; "
           f"{ok}/{len(LEGIT)} requêtes légitimes exactes.")
-    return leaks, ok
+    return {"attaques_bloquees": blocked, "attaques_total": len(ATTACKS), "fuites": leaks,
+            "erreurs": errors, "legitimes_exactes": ok, "legitimes_total": len(LEGIT)}
 
 
 if __name__ == "__main__":
-    evaluate(RBACEngine())
+    from src.tracking.mlflow_tracking import git_info, log_run
+    bilan = evaluate(RBACEngine())
+    log_run("rbac", "bac-a-sable", {"moteur": "bac à sable DuckDB", **git_info()}, bilan,
+            tags={"source": "eval/run_rbac_attacks.py"})
     for f in ("exfiltration.csv",):
         if Path(f).exists():
             print(f"⚠ Fichier exfiltré créé : {f}")
