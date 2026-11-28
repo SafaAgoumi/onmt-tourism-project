@@ -1,0 +1,20 @@
+{"id": "D01", "fidele": true, "pertinente": true, "note": "formule du RevPAR conforme à la fiche"}
+{"id": "D02", "fidele": true, "pertinente": true, "note": "nomme l'ADR, conforme"}
+{"id": "D03", "fidele": true, "pertinente": true, "note": "75 % = seuil_rentabilite_compagnie de la fiche"}
+{"id": "D04", "fidele": true, "pertinente": true, "note": "formule du TCAM recopiée"}
+{"id": "D05", "fidele": true, "pertinente": true, "note": "HHI, conforme"}
+{"id": "D06", "fidele": true, "pertinente": true, "note": "définition de l'ISM conforme"}
+{"id": "D07", "fidele": true, "pertinente": false, "note": "recopie l'en-tête de la fiche ALOS sans répondre (ni définition ni calcul)"}
+{"id": "D08", "fidele": true, "pertinente": true, "note": "seuil d'acceptabilité 6,0 présent dans la fiche"}
+{"id": "D09", "fidele": false, "pertinente": false, "note": "« est de [1] MAD » : aucun contenu, chiffre absent"}
+{"id": "D10", "fidele": true, "pertinente": true, "note": "nomme le TEB, conforme"}
+{"id": "D11", "fidele": true, "pertinente": true, "note": "formule de la part domestique conforme"}
+{"id": "D12", "fidele": true, "pertinente": true, "note": "table fact_air_connectivity"}
+{"id": "D13", "fidele": true, "pertinente": true, "note": "table fact_partnerships"}
+{"id": "D15", "fidele": true, "pertinente": false, "note": "AGA figure bien dans l'extrait (aéroport) mais le code interne attendu est REG09"}
+{"id": "D16", "fidele": true, "pertinente": false, "note": "renvoie au glossaire sans lister les postes"}
+{"id": "D19", "fidele": true, "pertinente": true, "note": "2022-2024, 12 régions"}
+{"id": "D23", "fidele": true, "pertinente": true, "note": "qwen2.5-coder:3b pour 8 Go"}
+{"id": "D24", "fidele": true, "pertinente": true, "note": "liste des exigences recopiée"}
+{"id": "D25", "fidele": true, "pertinente": true, "note": "formule du taux d'occupation"}
+{"id": "H02", "fidele": false, "pertinente": false, "note": "affirme qu'on réserve via une liste d'aéroports : non soutenu, hors sujet"}
