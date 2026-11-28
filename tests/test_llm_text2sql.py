@@ -149,8 +149,14 @@ class TestText2SQLPipeline(unittest.TestCase):
 
 
 def _ollama_available() -> bool:
-    from src.llm.client import OllamaClient
-    return OllamaClient().is_available()
+    # Même configuration que le pipeline (OLLAMA_BASE_URL, DEFAULT_FAST_MODEL) : dans Docker,
+    # Ollama est sur l'hôte (host.docker.internal), pas sur localhost.
+    from src.llm.client import get_llm_client, LLMUnavailableError
+    try:
+        get_llm_client()
+        return True
+    except LLMUnavailableError:
+        return False
 
 
 @unittest.skipUnless(_ollama_available(), "Nécessite un LLM local (Ollama) : évalué à l'étape « vraie évaluation »")

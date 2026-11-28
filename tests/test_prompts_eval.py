@@ -27,7 +27,7 @@ class TestPrompt(unittest.TestCase):
     def test_exemples_differents_des_questions_gold(self):
         """Sinon l'évaluation mesurerait la mémoire du modèle, pas sa compréhension."""
         examples = [normalize(q) for q in re.findall(r"^Question : (.*)$", FEW_SHOT_EXAMPLES, re.M)]
-        gold = [normalize(json.loads(l)["question"]) for l in open(GOLD, encoding="utf-8")]
+        gold = [normalize(json.loads(l)["question"]) for l in GOLD.read_text(encoding="utf-8").splitlines()]
 
         def jaccard(a, b):
             a, b = set(a.split()), set(b.split())
@@ -111,7 +111,7 @@ class TestComparateur(unittest.TestCase):
 class TestQuestionsGold(unittest.TestCase):
     def test_tableau_de_bord_sans_duplication(self):
         """Q50 : la somme des arrivées régionales doit égaler le total national 2023 (Q1)."""
-        gold = {q["id"]: q for q in map(json.loads, open(GOLD, encoding="utf-8"))}
+        gold = {q["id"]: q for q in map(json.loads, GOLD.read_text(encoding="utf-8").splitlines())}
         regional_sum = sum(row[1] for row in gold[50]["expected_answer"])
         self.assertEqual(regional_sum, gold[1]["expected_answer"])
 
