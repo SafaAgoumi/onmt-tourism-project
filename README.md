@@ -199,5 +199,5 @@ pays CLDR en français, villes OpenFlights) sont versionnés. Pour les reconstru
 | Text-to-SQL de bout en bout, `qwen2.5-coder:3b` local (`eval/run_e2e_eval.py`) | 🟨 gold 25-26/50, pièges 10/10 et 14/15, 4/15 refus abusifs |
 | Réponses sourcées et raisonnement affiché | ✅ sources citées sur 100 % des réponses chiffrées |
 | Alertes proactives (`src/monitoring/alerts.py`) | ✅ 6/6 anomalies injectées retrouvées, 0 fausse alerte |
-| Assistant documentaire RAG (`src/rag/`) | 🟨 BM25 mesuré : succès@3 81 %, tables gold@5 96 % ; embeddings à mesurer |
+| Assistant documentaire RAG (`src/rag/`) | 🟨 recherche embeddings succès@3 100 % (BM25 81 %), hybride tables gold@5 100 % ; réponses bien sourcées 21/26, hors corpus refusées 3/4 ; fidélité du contenu à mesurer (RAGAS) |
 | Multi-agents, rapports, interface | ⬜ à faire |

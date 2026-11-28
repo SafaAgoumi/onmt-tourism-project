@@ -129,6 +129,7 @@ class ChromaRetriever:
             raise EmbeddingUnavailableError("ChromaDB non installé : python -m pip install chromadb") from exc
         self.chunks = {c.id: c for c in chunks}
         self.embed = embed
+        self._query_cache: Dict[str, List[List[float]]] = {}
         model = getattr(embed, "model_name", "inconnu")
         self.client = chromadb.PersistentClient(path=str(index_dir))
         collection_name = "onmt_" + "".join(ch if ch.isalnum() else "_" for ch in model)[:50]
@@ -152,7 +153,9 @@ class ChromaRetriever:
 
     def search(self, query: str, k: int = 5, kinds: Optional[Sequence[str]] = None) -> List[Hit]:
         where = {"kind": {"$in": list(kinds)}} if kinds else None
-        res = self.collection.query(query_embeddings=self.embed([query], True), n_results=k, where=where)
+        if query not in self._query_cache:              # une question = un seul calcul de vecteur
+            self._query_cache[query] = self.embed([query], True)
+        res = self.collection.query(query_embeddings=self._query_cache[query], n_results=k, where=where)
         ids, dists = res["ids"][0], res["distances"][0]
         return [Hit(self.chunks[i], 1.0 - d, r) for r, (i, d) in enumerate(zip(ids, dists), 1)]
 

@@ -100,7 +100,7 @@ def main():
         sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser()
     parser.add_argument("--generation", action="store_true", help="évaluer aussi les réponses du LLM")
-    parser.add_argument("--mode-generation", default="hybride")
+    parser.add_argument("--mode-generation", default="embeddings")
     args = parser.parse_args()
 
     chunks = build_corpus()

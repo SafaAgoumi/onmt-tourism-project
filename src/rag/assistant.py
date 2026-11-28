@@ -44,7 +44,7 @@ class DocAssistant:
     def __init__(self, retriever=None, llm_client=None, k: int = 4):
         if retriever is None:
             from src.rag.retrievers import get_retriever
-            retriever = get_retriever("hybride")
+            retriever = get_retriever("embeddings")      # meilleure méthode mesurée sur la documentation
         if llm_client is None:
             from src.llm.client import get_llm_client
             llm_client = get_llm_client()
@@ -86,7 +86,7 @@ def main(argv=None):
         sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description="Poser une question à la documentation du copilote.")
     parser.add_argument("question")
-    parser.add_argument("--mode", default="hybride", choices=["bm25", "embeddings", "hybride"])
+    parser.add_argument("--mode", default="embeddings", choices=["bm25", "embeddings", "hybride"])
     args = parser.parse_args(argv)
 
     from src.rag.retrievers import get_retriever
