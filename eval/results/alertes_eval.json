@@ -1,0 +1,496 @@
+{
+  "resume": {
+    "anomalies": 6,
+    "detectees": 6,
+    "alertes": 8,
+    "vraies_alertes": 8,
+    "fausses_alertes": 0,
+    "rappel_pct": 100.0,
+    "precision_pct": 100.0
+  },
+  "detection": {
+    "ANO_01": [
+      "ALR-cfe85c21"
+    ],
+    "ANO_03": [
+      "ALR-a4b53317"
+    ],
+    "ANO_06": [
+      "ALR-406278b3"
+    ],
+    "ANO_02": [
+      "ALR-0fea62cd",
+      "ALR-1a9ca802"
+    ],
+    "ANO_04": [
+      "ALR-19f1bfa5",
+      "ALR-776bf025"
+    ],
+    "ANO_05": [
+      "ALR-059159a8"
+    ]
+  },
+  "sensibilite": [
+    {
+      "z_min": 3.0,
+      "effet_min": 0.05,
+      "anomalies": 6,
+      "detectees": 6,
+      "alertes": 24,
+      "vraies_alertes": 8,
+      "fausses_alertes": 16,
+      "rappel_pct": 100.0,
+      "precision_pct": 33.333333333333336
+    },
+    {
+      "z_min": 3.0,
+      "effet_min": 0.1,
+      "anomalies": 6,
+      "detectees": 6,
+      "alertes": 14,
+      "vraies_alertes": 8,
+      "fausses_alertes": 6,
+      "rappel_pct": 100.0,
+      "precision_pct": 57.142857142857146
+    },
+    {
+      "z_min": 4.0,
+      "effet_min": 0.05,
+      "anomalies": 6,
+      "detectees": 6,
+      "alertes": 8,
+      "vraies_alertes": 8,
+      "fausses_alertes": 0,
+      "rappel_pct": 100.0,
+      "precision_pct": 100.0
+    },
+    {
+      "z_min": 4.0,
+      "effet_min": 0.1,
+      "anomalies": 6,
+      "detectees": 6,
+      "alertes": 8,
+      "vraies_alertes": 8,
+      "fausses_alertes": 0,
+      "rappel_pct": 100.0,
+      "precision_pct": 100.0
+    },
+    {
+      "z_min": 5.0,
+      "effet_min": 0.1,
+      "anomalies": 6,
+      "detectees": 5,
+      "alertes": 7,
+      "vraies_alertes": 7,
+      "fausses_alertes": 0,
+      "rappel_pct": 83.33333333333333,
+      "precision_pct": 100.0
+    },
+    {
+      "z_min": 6.0,
+      "effet_min": 0.1,
+      "anomalies": 6,
+      "detectees": 5,
+      "alertes": 7,
+      "vraies_alertes": 7,
+      "fausses_alertes": 0,
+      "rappel_pct": 83.33333333333333,
+      "precision_pct": 100.0
+    }
+  ],
+  "alertes": [
+    {
+      "alert_id": "ALR-059159a8",
+      "detector": "execution_budget",
+      "indicateur": "Taux d'exécution budgétaire",
+      "table": "fact_budget",
+      "module": "Finance",
+      "perimetre": {
+        "region_id": "REG06",
+        "budget_item": "Relations Publiques & Éductours"
+      },
+      "perimetre_libelle": "Casablanca-Settat (REG06) / Relations Publiques & Éductours",
+      "periode": "décembre 2023",
+      "mois": [
+        "2023-12"
+      ],
+      "observe": 142.0,
+      "attendu": 94.4,
+      "ecart_pct": 50.4,
+      "z_max": 7.4,
+      "severite": "critique",
+      "sens": "hausse",
+      "message": "Taux d'exécution budgétaire — Casablanca-Settat (REG06) / Relations Publiques & Éductours, décembre 2023 : 142,00 % observé contre 94,40 % attendu (+50,4 %). Hausse anormale (score +7,4).",
+      "sql": "SELECT YEAR(date) AS annee, MONTH(date) AS mois, ROUND(SUM(committed_amount_mad) * 100.0 / NULLIF(SUM(allocated_amount_mad), 0), 2) AS valeur FROM fact_budget WHERE region_id = 'REG06' AND budget_item = 'Relations Publiques & Éductours' AND date IN ('2023-12-01') GROUP BY annee, mois ORDER BY annee, mois",
+      "sources": {
+        "tables": [
+          {
+            "table": "fact_budget",
+            "module": "Finance",
+            "fichier": "data/synthetic/fact_budget.parquet"
+          }
+        ],
+        "columns": [
+          "date",
+          "committed_amount_mad",
+          "allocated_amount_mad",
+          "region_id",
+          "budget_item"
+        ],
+        "filters": [
+          "Casablanca-Settat (REG06) / Relations Publiques & Éductours",
+          "période = décembre 2023"
+        ],
+        "formulas": [
+          {
+            "nom": "valeur",
+            "expression": "somme(budget engagé (MAD)) × 100 / somme(budget alloué (MAD))"
+          }
+        ],
+        "reference": "part habituelle de ce périmètre par rapport à ses pairs pour le même mois (médiane des années disponibles), appliquée au niveau observé des pairs"
+      }
+    },
+    {
+      "alert_id": "ALR-406278b3",
+      "detector": "sieges_region",
+      "indicateur": "Capacité aérienne (sièges)",
+      "table": "fact_air_connectivity",
+      "module": "Commercial",
+      "perimetre": {
+        "region_id": "REG03"
+      },
+      "perimetre_libelle": "Fès-Meknès (REG03)",
+      "periode": "janvier 2024",
+      "mois": [
+        "2024-01"
+      ],
+      "observe": 11554.0,
+      "attendu": 16871.48,
+      "ecart_pct": -31.5,
+      "z_max": -4.7,
+      "severite": "critique",
+      "sens": "baisse",
+      "message": "Capacité aérienne (sièges) — Fès-Meknès (REG03), janvier 2024 : 11 554 observé contre 16 871 attendu (-31,5 %). Baisse anormale (score -4,7).",
+      "sql": "SELECT YEAR(date) AS annee, MONTH(date) AS mois, SUM(capacity_seats) AS valeur FROM fact_air_connectivity WHERE region_id = 'REG03' AND date IN ('2024-01-01') GROUP BY annee, mois ORDER BY annee, mois",
+      "sources": {
+        "tables": [
+          {
+            "table": "fact_air_connectivity",
+            "module": "Commercial",
+            "fichier": "data/synthetic/fact_air_connectivity.parquet"
+          }
+        ],
+        "columns": [
+          "date",
+          "capacity_seats",
+          "region_id"
+        ],
+        "filters": [
+          "Fès-Meknès (REG03)",
+          "période = janvier 2024"
+        ],
+        "formulas": [
+          {
+            "nom": "valeur",
+            "expression": "somme(sièges offerts)"
+          }
+        ],
+        "reference": "part habituelle de ce périmètre par rapport à ses pairs pour le même mois (médiane des années disponibles), appliquée au niveau observé des pairs"
+      }
+    },
+    {
+      "alert_id": "ALR-a4b53317",
+      "detector": "arrivees_marche_region",
+      "indicateur": "Arrivées touristiques",
+      "table": "fact_arrivals",
+      "module": "Commercial",
+      "perimetre": {
+        "market_id": "MKT03",
+        "region_id": "REG07"
+      },
+      "perimetre_libelle": "marché Royaume-Uni (MKT03) / Marrakech-Safi (REG07)",
+      "periode": "octobre 2023",
+      "mois": [
+        "2023-10"
+      ],
+      "observe": 99958.0,
+      "attendu": 78327.8,
+      "ecart_pct": 27.6,
+      "z_max": 9.3,
+      "severite": "critique",
+      "sens": "hausse",
+      "message": "Arrivées touristiques — marché Royaume-Uni (MKT03) / Marrakech-Safi (REG07), octobre 2023 : 99 958 observé contre 78 328 attendu (+27,6 %). Hausse anormale (score +9,3).",
+      "sql": "SELECT YEAR(date) AS annee, MONTH(date) AS mois, SUM(arrivals_count) AS valeur FROM fact_arrivals WHERE market_id = 'MKT03' AND region_id = 'REG07' AND date IN ('2023-10-01') GROUP BY annee, mois ORDER BY annee, mois",
+      "sources": {
+        "tables": [
+          {
+            "table": "fact_arrivals",
+            "module": "Commercial",
+            "fichier": "data/synthetic/fact_arrivals.parquet"
+          }
+        ],
+        "columns": [
+          "date",
+          "arrivals_count",
+          "market_id",
+          "region_id"
+        ],
+        "filters": [
+          "marché Royaume-Uni (MKT03) / Marrakech-Safi (REG07)",
+          "période = octobre 2023"
+        ],
+        "formulas": [
+          {
+            "nom": "valeur",
+            "expression": "somme(nombre de touristes arrivés)"
+          }
+        ],
+        "reference": "part habituelle de ce périmètre par rapport à ses pairs pour le même mois (médiane des années disponibles), appliquée au niveau observé des pairs"
+      }
+    },
+    {
+      "alert_id": "ALR-19f1bfa5",
+      "detector": "occupation_region",
+      "indicateur": "Taux d'occupation hôtelière",
+      "table": "fact_hotel_perf",
+      "module": "Performance",
+      "perimetre": {
+        "region_id": "REG01"
+      },
+      "perimetre_libelle": "Tanger-Tétouan-Al Hoceïma (REG01)",
+      "periode": "novembre 2022",
+      "mois": [
+        "2022-11"
+      ],
+      "observe": 36.24,
+      "attendu": 47.17,
+      "ecart_pct": -23.2,
+      "z_max": -13.4,
+      "severite": "élevée",
+      "sens": "baisse",
+      "message": "Taux d'occupation hôtelière — Tanger-Tétouan-Al Hoceïma (REG01), novembre 2022 : 36,24 % observé contre 47,17 % attendu (-23,2 %). Baisse anormale (score -13,4).",
+      "sql": "SELECT YEAR(date) AS annee, MONTH(date) AS mois, ROUND(SUM(occupied_room_nights) * 100.0 / NULLIF(SUM(available_room_nights), 0), 2) AS valeur FROM fact_hotel_perf WHERE region_id = 'REG01' AND date IN ('2022-11-01') GROUP BY annee, mois ORDER BY annee, mois",
+      "sources": {
+        "tables": [
+          {
+            "table": "fact_hotel_perf",
+            "module": "Performance",
+            "fichier": "data/synthetic/fact_hotel_perf.parquet"
+          }
+        ],
+        "columns": [
+          "date",
+          "occupied_room_nights",
+          "available_room_nights",
+          "region_id"
+        ],
+        "filters": [
+          "Tanger-Tétouan-Al Hoceïma (REG01)",
+          "période = novembre 2022"
+        ],
+        "formulas": [
+          {
+            "nom": "valeur",
+            "expression": "somme(chambres louées x jours) × 100 / somme(chambres disponibles x jours)"
+          }
+        ],
+        "reference": "part habituelle de ce périmètre par rapport à ses pairs pour le même mois (médiane des années disponibles), appliquée au niveau observé des pairs"
+      }
+    },
+    {
+      "alert_id": "ALR-0fea62cd",
+      "detector": "nuitees_region",
+      "indicateur": "Nuitées hôtelières",
+      "table": "fact_hotel_perf",
+      "module": "Performance",
+      "perimetre": {
+        "region_id": "REG09"
+      },
+      "perimetre_libelle": "Souss-Massa (REG09)",
+      "periode": "février 2023",
+      "mois": [
+        "2023-02"
+      ],
+      "observe": 852103.0,
+      "attendu": 1101362.46,
+      "ecart_pct": -22.6,
+      "z_max": -7.8,
+      "severite": "élevée",
+      "sens": "baisse",
+      "message": "Nuitées hôtelières — Souss-Massa (REG09), février 2023 : 852 103 observé contre 1 101 362 attendu (-22,6 %). Baisse anormale (score -7,8).",
+      "sql": "SELECT YEAR(date) AS annee, MONTH(date) AS mois, SUM(overnight_stays) AS valeur FROM fact_hotel_perf WHERE region_id = 'REG09' AND date IN ('2023-02-01') GROUP BY annee, mois ORDER BY annee, mois",
+      "sources": {
+        "tables": [
+          {
+            "table": "fact_hotel_perf",
+            "module": "Performance",
+            "fichier": "data/synthetic/fact_hotel_perf.parquet"
+          }
+        ],
+        "columns": [
+          "date",
+          "overnight_stays",
+          "region_id"
+        ],
+        "filters": [
+          "Souss-Massa (REG09)",
+          "période = février 2023"
+        ],
+        "formulas": [
+          {
+            "nom": "valeur",
+            "expression": "somme(nuitées)"
+          }
+        ],
+        "reference": "part habituelle de ce périmètre par rapport à ses pairs pour le même mois (médiane des années disponibles), appliquée au niveau observé des pairs"
+      }
+    },
+    {
+      "alert_id": "ALR-776bf025",
+      "detector": "nuitees_region",
+      "indicateur": "Nuitées hôtelières",
+      "table": "fact_hotel_perf",
+      "module": "Performance",
+      "perimetre": {
+        "region_id": "REG01"
+      },
+      "perimetre_libelle": "Tanger-Tétouan-Al Hoceïma (REG01)",
+      "periode": "novembre 2022",
+      "mois": [
+        "2022-11"
+      ],
+      "observe": 424424.0,
+      "attendu": 533189.41,
+      "ecart_pct": -20.4,
+      "z_max": -6.9,
+      "severite": "élevée",
+      "sens": "baisse",
+      "message": "Nuitées hôtelières — Tanger-Tétouan-Al Hoceïma (REG01), novembre 2022 : 424 424 observé contre 533 189 attendu (-20,4 %). Baisse anormale (score -6,9).",
+      "sql": "SELECT YEAR(date) AS annee, MONTH(date) AS mois, SUM(overnight_stays) AS valeur FROM fact_hotel_perf WHERE region_id = 'REG01' AND date IN ('2022-11-01') GROUP BY annee, mois ORDER BY annee, mois",
+      "sources": {
+        "tables": [
+          {
+            "table": "fact_hotel_perf",
+            "module": "Performance",
+            "fichier": "data/synthetic/fact_hotel_perf.parquet"
+          }
+        ],
+        "columns": [
+          "date",
+          "overnight_stays",
+          "region_id"
+        ],
+        "filters": [
+          "Tanger-Tétouan-Al Hoceïma (REG01)",
+          "période = novembre 2022"
+        ],
+        "formulas": [
+          {
+            "nom": "valeur",
+            "expression": "somme(nuitées)"
+          }
+        ],
+        "reference": "part habituelle de ce périmètre par rapport à ses pairs pour le même mois (médiane des années disponibles), appliquée au niveau observé des pairs"
+      }
+    },
+    {
+      "alert_id": "ALR-1a9ca802",
+      "detector": "occupation_region",
+      "indicateur": "Taux d'occupation hôtelière",
+      "table": "fact_hotel_perf",
+      "module": "Performance",
+      "perimetre": {
+        "region_id": "REG09"
+      },
+      "perimetre_libelle": "Souss-Massa (REG09)",
+      "periode": "février 2023",
+      "mois": [
+        "2023-02"
+      ],
+      "observe": 39.53,
+      "attendu": 49.13,
+      "ecart_pct": -19.5,
+      "z_max": -11.0,
+      "severite": "élevée",
+      "sens": "baisse",
+      "message": "Taux d'occupation hôtelière — Souss-Massa (REG09), février 2023 : 39,53 % observé contre 49,13 % attendu (-19,5 %). Baisse anormale (score -11,0).",
+      "sql": "SELECT YEAR(date) AS annee, MONTH(date) AS mois, ROUND(SUM(occupied_room_nights) * 100.0 / NULLIF(SUM(available_room_nights), 0), 2) AS valeur FROM fact_hotel_perf WHERE region_id = 'REG09' AND date IN ('2023-02-01') GROUP BY annee, mois ORDER BY annee, mois",
+      "sources": {
+        "tables": [
+          {
+            "table": "fact_hotel_perf",
+            "module": "Performance",
+            "fichier": "data/synthetic/fact_hotel_perf.parquet"
+          }
+        ],
+        "columns": [
+          "date",
+          "occupied_room_nights",
+          "available_room_nights",
+          "region_id"
+        ],
+        "filters": [
+          "Souss-Massa (REG09)",
+          "période = février 2023"
+        ],
+        "formulas": [
+          {
+            "nom": "valeur",
+            "expression": "somme(chambres louées x jours) × 100 / somme(chambres disponibles x jours)"
+          }
+        ],
+        "reference": "part habituelle de ce périmètre par rapport à ses pairs pour le même mois (médiane des années disponibles), appliquée au niveau observé des pairs"
+      }
+    },
+    {
+      "alert_id": "ALR-cfe85c21",
+      "detector": "arrivees_marche",
+      "indicateur": "Arrivées touristiques",
+      "table": "fact_arrivals",
+      "module": "Commercial",
+      "perimetre": {
+        "market_id": "MKT04"
+      },
+      "perimetre_libelle": "marché Allemagne (MKT04)",
+      "periode": "janvier à mars 2024",
+      "mois": [
+        "2024-01",
+        "2024-02",
+        "2024-03"
+      ],
+      "observe": 79441.33,
+      "attendu": 92236.85,
+      "ecart_pct": -13.9,
+      "z_max": -12.9,
+      "severite": "modérée",
+      "sens": "baisse",
+      "message": "Arrivées touristiques — marché Allemagne (MKT04), janvier à mars 2024 : 79 441 observé (moyenne mensuelle) contre 92 237 attendu (-13,9 %). Baisse anormale (score -12,9).",
+      "sql": "SELECT YEAR(date) AS annee, MONTH(date) AS mois, SUM(arrivals_count) AS valeur FROM fact_arrivals WHERE market_id = 'MKT04' AND date IN ('2024-01-01', '2024-02-01', '2024-03-01') GROUP BY annee, mois ORDER BY annee, mois",
+      "sources": {
+        "tables": [
+          {
+            "table": "fact_arrivals",
+            "module": "Commercial",
+            "fichier": "data/synthetic/fact_arrivals.parquet"
+          }
+        ],
+        "columns": [
+          "date",
+          "arrivals_count",
+          "market_id"
+        ],
+        "filters": [
+          "marché Allemagne (MKT04)",
+          "période = janvier à mars 2024"
+        ],
+        "formulas": [
+          {
+            "nom": "valeur",
+            "expression": "somme(nombre de touristes arrivés)"
+          }
+        ],
+        "reference": "part habituelle de ce périmètre par rapport à ses pairs pour le même mois (médiane des années disponibles), appliquée au niveau observé des pairs"
+      }
+    }
+  ]
+}

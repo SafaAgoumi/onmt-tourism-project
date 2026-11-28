@@ -35,6 +35,7 @@ EXPERIMENTS = {
     "e2e": "text2sql_bout_en_bout",
     "guardrail": "guardrail_couche_A",
     "rbac": "rbac_attaques",
+    "alertes": "alertes_proactives",
 }
 
 

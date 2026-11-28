@@ -28,7 +28,7 @@ onmpt_pedagogique/
 │   ├── security/      # RBAC backend
 │   ├── audit/         # journal d'audit chaîné SHA-256
 │   ├── agents/        # (à faire) orchestration multi-agents
-│   ├── monitoring/    # (à faire) alertes proactives
+│   ├── monitoring/    # alertes proactives (détection d'anomalies, diffusion par profil)
 │   ├── reports/       # (à faire) génération de notes / PDF
 │   └── api/           # (à faire) API FastAPI
 ├── app/               # (à faire) interface conversationnelle
@@ -78,11 +78,48 @@ python eval/run_guardrail_eval.py
 
 # 6. Rejouer la batterie d'attaques contre le RBAC
 python eval/run_rbac_attacks.py
+
+# 7. Alertes proactives : bulletin d'un profil, puis mesure contre les anomalies injectées
+python -m src.monitoring.alerts --role Regional --region REG09
+python eval/run_alert_eval.py
 ```
+
+## Alertes proactives
+
+Le moteur (`src/monitoring/alerts.py`) applique les mêmes règles génériques à
+7 indicateurs : arrivées par marché, par région et par marché × région ; sièges
+aériens ; taux d'occupation ; nuitées ; exécution budgétaire. Il ne lit jamais
+`eval/anomalies.json`, qui sert uniquement à l'évaluer après coup.
+
+Pour chaque cellule (par exemple Allemagne × mars 2024) :
+
+1. On compare sa valeur à celle de ses pairs le même mois (les autres marchés,
+   par exemple). Cela neutralise la saison et la croissance générale.
+2. La part habituelle est la médiane des années disponibles.
+3. L'écart à cette part donne une valeur attendue.
+
+Une alerte est émise si l'écart est à la fois statistiquement anormal (score robuste
+≥ 4) et significatif pour le métier (≥ 10 %). Le moteur garde ensuite le niveau le
+plus explicatif : national si tout le marché baisse, marché × région si un seul
+couple l'explique. Il regroupe aussi les mois consécutifs en un seul épisode.
+
+Chaque alerte donne :
+
+- sa source (fichier Parquet, module) ;
+- le SQL qui permet de vérifier le chiffre ;
+- sa sévérité.
+
+Elle n'est diffusée qu'aux profils autorisés (un délégué régional ne voit que sa
+région, l'analyste ne voit pas le budget), et chaque diffusion est tracée dans
+l'audit.
+
+Limite : avec 3 années de données, la référence utilise toutes les années
+(analyse rétrospective). En production, elle n'utiliserait que l'historique passé.
 
 ## Suivi des évaluations avec MLflow
 
-Chaque évaluation (`run_e2e_eval.py`, `run_guardrail_eval.py`, `run_rbac_attacks.py`) est
+Chaque évaluation (`run_e2e_eval.py`, `run_guardrail_eval.py`, `run_rbac_attacks.py`,
+`run_alert_eval.py`) est
 enregistrée dans MLflow, en local (`mlruns/`) : paramètres (modèle, auto-correction,
 version du prompt, commit git), métriques (exactitude, refus, latence) et rapport JSON.
 
@@ -129,5 +166,7 @@ pays CLDR en français, villes OpenFlights) sont versionnés. Pour les reconstru
 | Journal d'audit chaîné | ✅ |
 | Guard-rails de refus (3 couches pilotées par le catalogue de données) | ✅ couche A : 26/27 sur pièges inédits, 0 refus abusif sur 50 gold ; concepts absurdes laissés au LLM |
 | RBAC backend (bac à sable DuckDB par profil, lecture seule, sans accès fichiers) | ✅ 15/15 attaques bloquées, 0 fuite, requêtes légitimes exactes |
-| Évaluation Text-to-SQL de bout en bout (`eval/run_e2e_eval.py`) | ⏳ prête ; à lancer une fois Ollama installé |
-| Multi-agents, alertes, rapports, interface | ⬜ à faire |
+| Text-to-SQL de bout en bout, `qwen2.5-coder:3b` local (`eval/run_e2e_eval.py`) | 🟨 gold 25-26/50, pièges 10/10 et 14/15, 4/15 refus abusifs |
+| Réponses sourcées et raisonnement affiché | ✅ sources citées sur 100 % des réponses chiffrées |
+| Alertes proactives (`src/monitoring/alerts.py`) | ✅ 6/6 anomalies injectées retrouvées, 0 fausse alerte |
+| Multi-agents, RAG documentaire, rapports, interface | ⬜ à faire |
