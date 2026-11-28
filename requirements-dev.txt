@@ -3,4 +3,5 @@
 pytest>=8.0
 ruff>=0.6
 mlflow>=2.15
+chromadb>=0.5
 jupyter

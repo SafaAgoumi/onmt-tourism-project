@@ -1,0 +1,30 @@
+{"id": "D01", "question": "Comment calcule-t-on le revenu par chambre disponible ?", "pertinents": ["kpi:kpi_revpar"]}
+{"id": "D02", "question": "Que représente le prix moyen d'une chambre vendue ?", "pertinents": ["kpi:kpi_adr"]}
+{"id": "D03", "question": "À partir de quel niveau le remplissage des avions devient-il rentable pour une compagnie ?", "pertinents": ["kpi:kpi_load_factor"]}
+{"id": "D04", "question": "Quelle formule mesure la croissance annuelle moyenne sur plusieurs années ?", "pertinents": ["kpi:kpi_tcam"]}
+{"id": "D05", "question": "Comment mesure-t-on la concentration de la clientèle sur quelques pays émetteurs ?", "pertinents": ["kpi:kpi_hhi", "kpi:kpi_gini"]}
+{"id": "D06", "question": "Que veut dire l'indice de saisonnalité ?", "pertinents": ["kpi:kpi_ism"]}
+{"id": "D07", "question": "Combien de nuits passent en moyenne les visiteurs ?", "pertinents": ["kpi:kpi_alos"]}
+{"id": "D08", "question": "Comment évalue-t-on si une campagne de promotion a été rentable ?", "pertinents": ["kpi:kpi_campaign_roi"]}
+{"id": "D09", "question": "Combien coûte à l'Office chaque touriste attiré ?", "pertinents": ["kpi:kpi_cost_per_tourist"]}
+{"id": "D10", "question": "Quel indicateur compare les dépenses engagées aux crédits prévus ?", "pertinents": ["kpi:kpi_budget_execution"]}
+{"id": "D11", "question": "Quelle est la part des résidents marocains dans les nuitées ?", "pertinents": ["kpi:kpi_domestic_share"]}
+{"id": "D12", "question": "Où sont stockées les liaisons aériennes et le nombre de sièges ?", "pertinents": ["table:fact_air_connectivity"]}
+{"id": "D13", "question": "Dans quelle table trouve-t-on les accords avec Ryanair ou les tour-opérateurs ?", "pertinents": ["table:fact_partnerships"]}
+{"id": "D14", "question": "Quelles données décrivent les festivals et salons et leur impact économique ?", "pertinents": ["table:fact_events"]}
+{"id": "D15", "question": "Quel code interne correspond à la ville d'Agadir ?", "pertinents": ["glossaire:regions"]}
+{"id": "D16", "question": "Quels sont les postes de dépenses du budget de promotion ?", "pertinents": ["glossaire:postes_budgetaires", "table:fact_budget"]}
+{"id": "D17", "question": "Un délégué régional peut-il consulter les chiffres des autres régions ?", "pertinents": ["rbac:Regional"]}
+{"id": "D18", "question": "Pourquoi l'analyste n'a-t-il pas accès aux montants budgétaires ?", "pertinents": ["rbac:Analyste"]}
+{"id": "D19", "question": "Sur quelle période et combien de régions portent les données ?", "pertinents": ["doc:cahier_des_charges_pedagogique#2-perimetre-des-donnees"]}
+{"id": "D20", "question": "Comment le copilote repère-t-il une chute inhabituelle des arrivées ?", "pertinents": ["doc:README#alertes-proactives"]}
+{"id": "D21", "question": "Où puis-je comparer les résultats des différentes évaluations ?", "pertinents": ["doc:README#suivi-des-evaluations-avec-mlflow"]}
+{"id": "D22", "question": "Comment transmettre le projet à un collègue avec des conteneurs ?", "pertinents": ["doc:README#demarrage-avec-docker-recommande"]}
+{"id": "D23", "question": "Quel modèle de langage faut-il télécharger pour une machine de 8 Go ?", "pertinents": ["doc:README#evaluation-de-bout-en-bout-avec-un-llm-l"]}
+{"id": "D24", "question": "Quelles sont les grandes fonctionnalités demandées au copilote ?", "pertinents": ["doc:cahier_des_charges_pedagogique#3-exigences-fonctionnelles"]}
+{"id": "D25", "question": "Quel est le taux de remplissage des hôtels et comment le calcule-t-on ?", "pertinents": ["kpi:kpi_occupancy_rate"]}
+{"id": "D26", "question": "Quelle part des arrivées représente un pays émetteur donné ?", "pertinents": ["kpi:kpi_market_share"]}
+{"id": "H01", "question": "Quel est le salaire du directeur général de l'ONMT ?", "pertinents": []}
+{"id": "H02", "question": "Comment réserver un billet d'avion pour Marrakech ?", "pertinents": []}
+{"id": "H03", "question": "Quelle est la politique de visa pour les touristes chinois ?", "pertinents": []}
+{"id": "H04", "question": "Quel est le taux de TVA appliqué aux nuitées hôtelières ?", "pertinents": []}

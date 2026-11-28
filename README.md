@@ -116,6 +116,36 @@ l'audit.
 Limite : avec 3 années de données, la référence utilise toutes les années
 (analyse rétrospective). En production, elle n'utiliserait que l'historique passé.
 
+## Assistant documentaire (RAG)
+
+L'assistant répond aux questions sur les définitions et les règles du copilote, par
+exemple « comment calcule-t-on le RevPAR ? » ou « que voit un délégué régional ? ».
+Il cite toujours ses sources.
+
+1. **Corpus** (`src/rag/corpus.py`) : environ 46 fiches, chacune une unité de sens
+   citable :
+   - une fiche par KPI ;
+   - une fiche par table ;
+   - les référentiels du glossaire ;
+   - les droits de chaque profil ;
+   - une fiche par section de la documentation.
+2. **Recherche** (`src/rag/retrievers.py`), trois méthodes :
+   - **BM25** : mots communs, sans modèle ;
+   - **embeddings** : un modèle local Ollama, avec index ChromaDB dans `data/rag_index/` ;
+   - **hybride** : fusion des deux classements.
+3. **Réponse** (`src/rag/assistant.py`) : le LLM local ne reçoit que les extraits
+   trouvés et doit citer `[1]`, `[2]`… Une réponse sans citation, ou qui cite un
+   extrait inexistant, est remplacée par « information non trouvée ».
+
+```bash
+python -m pip install chromadb && ollama pull embeddinggemma   # une fois
+python -m src.rag.assistant "Comment calcule-t-on le RevPAR ?"
+python eval/run_rag_eval.py                # qualité de la recherche (sans LLM)
+python eval/run_rag_eval.py --generation   # + réponses du LLM
+```
+
+Sans ChromaDB ni modèle d'embeddings, `--mode bm25` fonctionne.
+
 ## Suivi des évaluations avec MLflow
 
 Chaque évaluation (`run_e2e_eval.py`, `run_guardrail_eval.py`, `run_rbac_attacks.py`,
@@ -169,4 +199,5 @@ pays CLDR en français, villes OpenFlights) sont versionnés. Pour les reconstru
 | Text-to-SQL de bout en bout, `qwen2.5-coder:3b` local (`eval/run_e2e_eval.py`) | 🟨 gold 25-26/50, pièges 10/10 et 14/15, 4/15 refus abusifs |
 | Réponses sourcées et raisonnement affiché | ✅ sources citées sur 100 % des réponses chiffrées |
 | Alertes proactives (`src/monitoring/alerts.py`) | ✅ 6/6 anomalies injectées retrouvées, 0 fausse alerte |
-| Multi-agents, RAG documentaire, rapports, interface | ⬜ à faire |
+| Assistant documentaire RAG (`src/rag/`) | 🟨 BM25 mesuré : succès@3 81 %, tables gold@5 96 % ; embeddings à mesurer |
+| Multi-agents, rapports, interface | ⬜ à faire |

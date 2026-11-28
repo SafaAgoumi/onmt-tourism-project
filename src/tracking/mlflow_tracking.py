@@ -36,6 +36,7 @@ EXPERIMENTS = {
     "guardrail": "guardrail_couche_A",
     "rbac": "rbac_attaques",
     "alertes": "alertes_proactives",
+    "rag": "rag_documentaire",
 }
 
 

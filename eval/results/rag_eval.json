@@ -1,0 +1,257 @@
+{
+  "corpus": 46,
+  "modele_embeddings": "embeddinggemma",
+  "methodes": {
+    "bm25": {
+      "succes_at1_pct": 57.69230769230769,
+      "succes_at3_pct": 80.76923076923077,
+      "mrr": 0.6955128205128205,
+      "tables_completes_at3_pct": 86.0,
+      "tables_completes_at5_pct": 96.0,
+      "detail": [
+        {
+          "id": "D01",
+          "rang": 1,
+          "top": [
+            "kpi:kpi_revpar",
+            "table:fact_hotel_perf",
+            "kpi:kpi_adr"
+          ]
+        },
+        {
+          "id": "D02",
+          "rang": 1,
+          "top": [
+            "kpi:kpi_adr",
+            "table:fact_hotel_perf",
+            "kpi:kpi_revpar"
+          ]
+        },
+        {
+          "id": "D03",
+          "rang": 1,
+          "top": [
+            "kpi:kpi_load_factor",
+            "table:fact_air_connectivity",
+            "doc:README#alertes-proactives"
+          ]
+        },
+        {
+          "id": "D04",
+          "rang": 1,
+          "top": [
+            "kpi:kpi_tcam",
+            "kpi:kpi_ism",
+            "doc:README#alertes-proactives"
+          ]
+        },
+        {
+          "id": "D05",
+          "rang": 1,
+          "top": [
+            "kpi:kpi_hhi",
+            "kpi:kpi_gini",
+            "glossaire:marches"
+          ]
+        },
+        {
+          "id": "D06",
+          "rang": 1,
+          "top": [
+            "kpi:kpi_ism",
+            "kpi:kpi_hhi",
+            "kpi:kpi_gini"
+          ]
+        },
+        {
+          "id": "D07",
+          "rang": 2,
+          "top": [
+            "kpi:kpi_ism",
+            "kpi:kpi_alos",
+            "table:fact_arrivals"
+          ]
+        },
+        {
+          "id": "D08",
+          "rang": 1,
+          "top": [
+            "kpi:kpi_campaign_roi",
+            "doc:README#alertes-proactives",
+            "kpi:kpi_budget_execution"
+          ]
+        },
+        {
+          "id": "D09",
+          "rang": 1,
+          "top": [
+            "kpi:kpi_cost_per_tourist",
+            "doc:cahier_des_charges_pedagogique#1-contexte-objectif",
+            "kpi:kpi_alos"
+          ]
+        },
+        {
+          "id": "D10",
+          "rang": 2,
+          "top": [
+            "kpi:kpi_revpar",
+            "kpi:kpi_budget_execution",
+            "doc:README#alertes-proactives"
+          ]
+        },
+        {
+          "id": "D11",
+          "rang": 2,
+          "top": [
+            "table:fact_domestic_vs_intl",
+            "kpi:kpi_domestic_share",
+            "doc:README#alertes-proactives"
+          ]
+        },
+        {
+          "id": "D12",
+          "rang": 3,
+          "top": [
+            "kpi:kpi_load_factor",
+            "table:fact_partnerships",
+            "table:fact_air_connectivity"
+          ]
+        },
+        {
+          "id": "D13",
+          "rang": 1,
+          "top": [
+            "table:fact_partnerships",
+            "table:dim_market",
+            "table:dim_region"
+          ]
+        },
+        {
+          "id": "D14",
+          "rang": 1,
+          "top": [
+            "table:fact_events",
+            "glossaire:postes_budgetaires",
+            "doc:cahier_des_charges_pedagogique#2-perimetre-des-donnees"
+          ]
+        },
+        {
+          "id": "D15",
+          "rang": 4,
+          "top": [
+            "kpi:kpi_domestic_share",
+            "table:fact_air_connectivity",
+            "glossaire:aeroports"
+          ]
+        },
+        {
+          "id": "D16",
+          "rang": 2,
+          "top": [
+            "kpi:kpi_budget_execution",
+            "glossaire:postes_budgetaires",
+            "table:fact_budget"
+          ]
+        },
+        {
+          "id": "D17",
+          "rang": 1,
+          "top": [
+            "rbac:Regional",
+            "doc:README#alertes-proactives",
+            "glossaire:regions"
+          ]
+        },
+        {
+          "id": "D18",
+          "rang": 1,
+          "top": [
+            "rbac:Analyste",
+            "glossaire:postes_budgetaires",
+            "rbac:Regional"
+          ]
+        },
+        {
+          "id": "D19",
+          "rang": 1,
+          "top": [
+            "doc:cahier_des_charges_pedagogique#2-perimetre-des-donnees",
+            "glossaire:regions",
+            "table:dim_region"
+          ]
+        },
+        {
+          "id": "D20",
+          "rang": null,
+          "top": [
+            "table:fact_arrivals",
+            "kpi:kpi_market_share",
+            "kpi:kpi_tcam"
+          ]
+        },
+        {
+          "id": "D21",
+          "rang": 1,
+          "top": [
+            "doc:README#suivi-des-evaluations-avec-mlflow",
+            "doc:README#demarrage-sans-docker",
+            "doc:README#evaluation-de-bout-en-bout-avec-un-llm-l"
+          ]
+        },
+        {
+          "id": "D22",
+          "rang": null,
+          "top": [
+            "doc:cahier_des_charges_pedagogique#1-contexte-objectif"
+          ]
+        },
+        {
+          "id": "D23",
+          "rang": 2,
+          "top": [
+            "doc:README#demarrage-avec-docker-recommande",
+            "doc:README#evaluation-de-bout-en-bout-avec-un-llm-l",
+            "doc:README#suivi-des-evaluations-avec-mlflow"
+          ]
+        },
+        {
+          "id": "D24",
+          "rang": null,
+          "top": []
+        },
+        {
+          "id": "D25",
+          "rang": null,
+          "top": [
+            "kpi:kpi_load_factor",
+            "table:fact_air_connectivity",
+            "table:fact_capacity"
+          ]
+        },
+        {
+          "id": "D26",
+          "rang": 1,
+          "top": [
+            "kpi:kpi_market_share",
+            "doc:README#alertes-proactives",
+            "kpi:kpi_domestic_share"
+          ]
+        }
+      ],
+      "schema_manques": [
+        {
+          "id": 15,
+          "manque": [
+            "fact_air_connectivity"
+          ]
+        },
+        {
+          "id": 42,
+          "manque": [
+            "fact_arrivals"
+          ]
+        }
+      ]
+    }
+  }
+}
