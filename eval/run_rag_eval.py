@@ -144,7 +144,7 @@ def main():
               f"latence médiane {g['latence_mediane_s']:.1f} s")
 
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
-    out = RESULTS_DIR / "rag_eval.json"
+    out = RESULTS_DIR / ("rag_eval_generation.json" if args.generation else "rag_eval.json")
     out.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"\nRapport détaillé : {out.relative_to(BASE_DIR)}")
 

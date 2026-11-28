@@ -126,7 +126,10 @@ def doc_chunks() -> List[Chunk]:
         if not path.exists():
             continue
         text = path.read_text(encoding="utf-8")
-        # découpe sur les titres « ## » (hors blocs de code)
+        # Les blocs de code (commandes, schémas ASCII) ne sont pas des connaissances métier et
+        # leurs exemples de questions parasitent la recherche : on les retire.
+        text = re.sub(r"(?ms)^```.*?^```[ \t]*$", "", text)
+        # découpe sur les titres « ## »
         parts = re.split(r"(?m)^## ", text)
         for part in parts[1:]:
             title, _, body = part.partition("\n")

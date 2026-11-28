@@ -118,9 +118,8 @@ Limite : avec 3 années de données, la référence utilise toutes les années
 
 ## Assistant documentaire (RAG)
 
-L'assistant répond aux questions sur les définitions et les règles du copilote, par
-exemple « comment calcule-t-on le RevPAR ? » ou « que voit un délégué régional ? ».
-Il cite toujours ses sources.
+L'assistant répond aux questions sur les définitions des indicateurs, les droits des
+profils et le fonctionnement du copilote. Il cite toujours ses sources.
 
 1. **Corpus** (`src/rag/corpus.py`) : environ 46 fiches, chacune une unité de sens
    citable :
@@ -199,5 +198,5 @@ pays CLDR en français, villes OpenFlights) sont versionnés. Pour les reconstru
 | Text-to-SQL de bout en bout, `qwen2.5-coder:3b` local (`eval/run_e2e_eval.py`) | 🟨 gold 25-26/50, pièges 10/10 et 14/15, 4/15 refus abusifs |
 | Réponses sourcées et raisonnement affiché | ✅ sources citées sur 100 % des réponses chiffrées |
 | Alertes proactives (`src/monitoring/alerts.py`) | ✅ 6/6 anomalies injectées retrouvées, 0 fausse alerte |
-| Assistant documentaire RAG (`src/rag/`) | 🟨 recherche embeddings succès@3 100 % (BM25 81 %), hybride tables gold@5 100 % ; réponses bien sourcées 21/26, hors corpus refusées 3/4 ; fidélité du contenu à mesurer (RAGAS) |
+| Assistant documentaire RAG (`src/rag/`) | 🟨 recherche embeddings succès@1 77 % / @3 100 % (BM25 62 % / 81 %), hybride tables gold@5 100 % ; réponses bien sourcées 21/26, hors corpus refusées 3/4 ; fidélité du contenu à mesurer (RAGAS) |
 | Multi-agents, rapports, interface | ⬜ à faire |

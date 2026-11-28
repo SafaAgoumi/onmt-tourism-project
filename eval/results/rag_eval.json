@@ -1,11 +1,11 @@
 {
-  "corpus": 47,
+  "corpus": 44,
   "modele_embeddings": "embeddinggemma",
   "methodes": {
     "bm25": {
-      "succes_at1_pct": 57.69230769230769,
+      "succes_at1_pct": 61.53846153846154,
       "succes_at3_pct": 80.76923076923077,
-      "mrr": 0.6955128205128205,
+      "mrr": 0.7147435897435896,
       "tables_completes_at3_pct": 86.0,
       "tables_completes_at5_pct": 96.0,
       "detail": [
@@ -159,7 +159,7 @@
           "top": [
             "rbac:Regional",
             "doc:README#alertes-proactives",
-            "doc:README#assistant-documentaire-rag"
+            "glossaire:regions"
           ]
         },
         {
@@ -184,9 +184,9 @@
           "id": "D20",
           "rang": null,
           "top": [
+            "doc:README#assistant-documentaire-rag",
             "table:fact_arrivals",
-            "kpi:kpi_market_share",
-            "doc:README#assistant-documentaire-rag"
+            "kpi:kpi_market_share"
           ]
         },
         {
@@ -194,7 +194,6 @@
           "rang": 1,
           "top": [
             "doc:README#suivi-des-evaluations-avec-mlflow",
-            "doc:README#demarrage-sans-docker",
             "doc:README#evaluation-de-bout-en-bout-avec-un-llm-l"
           ]
         },
@@ -207,10 +206,10 @@
         },
         {
           "id": "D23",
-          "rang": 2,
+          "rang": 1,
           "top": [
-            "doc:README#demarrage-avec-docker-recommande",
             "doc:README#evaluation-de-bout-en-bout-avec-un-llm-l",
+            "doc:README#demarrage-avec-docker-recommande",
             "doc:README#assistant-documentaire-rag"
           ]
         },
@@ -227,7 +226,7 @@
           "top": [
             "kpi:kpi_load_factor",
             "table:fact_air_connectivity",
-            "doc:README#assistant-documentaire-rag"
+            "table:fact_capacity"
           ]
         },
         {
@@ -256,9 +255,9 @@
       ]
     },
     "embeddings": {
-      "succes_at1_pct": 80.76923076923077,
+      "succes_at1_pct": 76.92307692307692,
       "succes_at3_pct": 100.0,
-      "mrr": 0.8910256410256411,
+      "mrr": 0.8717948717948718,
       "tables_completes_at3_pct": 82.0,
       "tables_completes_at5_pct": 96.0,
       "detail": [
@@ -456,17 +455,17 @@
           "rang": 1,
           "top": [
             "doc:README#demarrage-avec-docker-recommande",
-            "doc:README#structure",
-            "doc:cahier_des_charges_pedagogique#1-contexte-objectif"
+            "doc:cahier_des_charges_pedagogique#1-contexte-objectif",
+            "doc:architecture#2-correspondance-cahier-des-charges-onmt"
           ]
         },
         {
           "id": "D23",
-          "rang": 1,
+          "rang": 2,
           "top": [
-            "doc:README#evaluation-de-bout-en-bout-avec-un-llm-l",
             "doc:README#demarrage-avec-docker-recommande",
-            "doc:README#demarrage-sans-docker"
+            "doc:README#evaluation-de-bout-en-bout-avec-un-llm-l",
+            "doc:README#assistant-documentaire-rag"
           ]
         },
         {
@@ -513,9 +512,9 @@
       ]
     },
     "hybride": {
-      "succes_at1_pct": 65.38461538461539,
+      "succes_at1_pct": 69.23076923076923,
       "succes_at3_pct": 96.15384615384616,
-      "mrr": 0.8025641025641026,
+      "mrr": 0.8237179487179488,
       "tables_completes_at3_pct": 88.0,
       "tables_completes_at5_pct": 100.0,
       "detail": [
@@ -692,11 +691,11 @@
         },
         {
           "id": "D20",
-          "rang": 5,
+          "rang": 4,
           "top": [
-            "doc:README#assistant-documentaire-rag",
             "table:fact_arrivals",
-            "kpi:kpi_tcam"
+            "kpi:kpi_tcam",
+            "kpi:kpi_market_share"
           ]
         },
         {
@@ -705,7 +704,7 @@
           "top": [
             "doc:README#suivi-des-evaluations-avec-mlflow",
             "doc:README#evaluation-de-bout-en-bout-avec-un-llm-l",
-            "doc:README#demarrage-sans-docker"
+            "doc:architecture#2-correspondance-cahier-des-charges-onmt"
           ]
         },
         {
@@ -714,15 +713,15 @@
           "top": [
             "doc:cahier_des_charges_pedagogique#1-contexte-objectif",
             "doc:README#demarrage-avec-docker-recommande",
-            "doc:README#structure"
+            "doc:architecture#2-correspondance-cahier-des-charges-onmt"
           ]
         },
         {
           "id": "D23",
-          "rang": 2,
+          "rang": 1,
           "top": [
-            "doc:README#demarrage-avec-docker-recommande",
             "doc:README#evaluation-de-bout-en-bout-avec-un-llm-l",
+            "doc:README#demarrage-avec-docker-recommande",
             "doc:README#assistant-documentaire-rag"
           ]
         },
@@ -756,564 +755,5 @@
       ],
       "schema_manques": []
     }
-  },
-  "generation": {
-    "reponses_sourcees_correctes_pct": 80.76923076923077,
-    "hors_corpus_refuses_pct": 75.0,
-    "latence_mediane_s": 41.07706234999932,
-    "mode": "embeddings",
-    "detail": [
-      {
-        "id": "D01",
-        "question": "Comment calcule-t-on le revenu par chambre disponible ?",
-        "pertinents": [
-          "kpi:kpi_revpar"
-        ],
-        "ok": true,
-        "status": "SUCCESS",
-        "reponse": "Le revenu par chambre disponible (RevPAR) est calculé en multipliant le prix moyen par chambre (ADR) par le taux d'occupation (TO) divisé par 100. [1]",
-        "sources": [
-          "kpi:kpi_revpar"
-        ],
-        "contexts": [
-          "KPI RevPAR (Revenue Per Available Room) (code REVPAR), catégorie Performance, unité MAD.\nDéfinition : Revenu généré par chambre disponible. Indicateur roi de la rentabilité hôtelière.\nFormule : ADR * (Taux d'occupation / 100)\nCalcul SQL : SELECT ROUND(AVG(revpar_mad), 2) as revpar FROM fact_hotel_perf WHERE 1=1 {filters};\nSeuils de référence : critique = 400, vigilance = 600, satisfaisant = 750",
-          "KPI ADR (Average Daily Rate / Prix Moyen Chambre) (code ADR), catégorie Performance, unité MAD.\nDéfinition : Prix moyen hors taxes facturé par chambre occupée et par nuit.\nFormule : Revenus hébergement / Chambres occupées\nCalcul SQL : SELECT ROUND(AVG(adr_mad), 2) as adr FROM fact_hotel_perf WHERE 1=1 {filters};\nSeuils de référence : economique = 600, standard = 900, luxe = 1400",
-          "KPI Taux d'Occupation Hôtelier (TO) (code TO), catégorie Performance, unité %.\nDéfinition : Pourcentage des chambres physiques louées par rapport aux chambres disponibles.\nFormule : (Chambres occupées / Chambres disponibles) * 100\nCalcul SQL : SELECT ROUND(SUM(occupied_room_nights) * 100.0 / SUM(available_room_nights), 2) as occupancy_rate_pct FROM fact_hotel_perf WHERE 1=1 {filters};\nSeuils de référence : faible = 45.0, moyen = 60.0, optimal = 70.0",
-          "KPI Pression Touristique & Utilisation des Lits (code PTR), catégorie Performance, unité %.\nDéfinition : Taux d'occupation effectif des lits disponibles par an dans une région.\nFormule : (Nuitées / (Lits disponibles * 365)) * 100\nCalcul SQL : WITH cap AS ( SELECT SUM(total_beds) as b FROM fact_capacity WHERE 1=1 {filters_cap} ), nit AS ( SELECT SUM(overnight_stays) as n FROM fact_hotel_perf WHERE 1=1 {filters_perf} ) SELECT ROUND(nit.n * 100.0 / NULLIF(cap.b * 365, 0), 2) as bed_occupancy_pct FROM cap, nit;"
-        ]
-      },
-      {
-        "id": "D02",
-        "question": "Que représente le prix moyen d'une chambre vendue ?",
-        "pertinents": [
-          "kpi:kpi_adr"
-        ],
-        "ok": true,
-        "status": "SUCCESS",
-        "reponse": "Le prix moyen d'une chambre vendue est représenté par le KPI ADR (Average Daily Rate / Prix Moyen Chambre). [1]",
-        "sources": [
-          "kpi:kpi_adr"
-        ],
-        "contexts": [
-          "KPI ADR (Average Daily Rate / Prix Moyen Chambre) (code ADR), catégorie Performance, unité MAD.\nDéfinition : Prix moyen hors taxes facturé par chambre occupée et par nuit.\nFormule : Revenus hébergement / Chambres occupées\nCalcul SQL : SELECT ROUND(AVG(adr_mad), 2) as adr FROM fact_hotel_perf WHERE 1=1 {filters};\nSeuils de référence : economique = 600, standard = 900, luxe = 1400",
-          "KPI RevPAR (Revenue Per Available Room) (code REVPAR), catégorie Performance, unité MAD.\nDéfinition : Revenu généré par chambre disponible. Indicateur roi de la rentabilité hôtelière.\nFormule : ADR * (Taux d'occupation / 100)\nCalcul SQL : SELECT ROUND(AVG(revpar_mad), 2) as revpar FROM fact_hotel_perf WHERE 1=1 {filters};\nSeuils de référence : critique = 400, vigilance = 600, satisfaisant = 750",
-          "KPI Taux d'Occupation Hôtelier (TO) (code TO), catégorie Performance, unité %.\nDéfinition : Pourcentage des chambres physiques louées par rapport aux chambres disponibles.\nFormule : (Chambres occupées / Chambres disponibles) * 100\nCalcul SQL : SELECT ROUND(SUM(occupied_room_nights) * 100.0 / SUM(available_room_nights), 2) as occupancy_rate_pct FROM fact_hotel_perf WHERE 1=1 {filters};\nSeuils de référence : faible = 45.0, moyen = 60.0, optimal = 70.0",
-          "KPI Pression Touristique & Utilisation des Lits (code PTR), catégorie Performance, unité %.\nDéfinition : Taux d'occupation effectif des lits disponibles par an dans une région.\nFormule : (Nuitées / (Lits disponibles * 365)) * 100\nCalcul SQL : WITH cap AS ( SELECT SUM(total_beds) as b FROM fact_capacity WHERE 1=1 {filters_cap} ), nit AS ( SELECT SUM(overnight_stays) as n FROM fact_hotel_perf WHERE 1=1 {filters_perf} ) SELECT ROUND(nit.n * 100.0 / NULLIF(cap.b * 365, 0), 2) as bed_occupancy_pct FROM cap, nit;"
-        ]
-      },
-      {
-        "id": "D03",
-        "question": "À partir de quel niveau le remplissage des avions devient-il rentable pour une compagnie ?",
-        "pertinents": [
-          "kpi:kpi_load_factor"
-        ],
-        "ok": true,
-        "status": "SUCCESS",
-        "reponse": "Le remplissage des avions devient rentable pour une compagnie lorsque le coefficient de remplissage aérien (Load Factor / ATI) atteint 75.0%. [1]",
-        "sources": [
-          "kpi:kpi_load_factor"
-        ],
-        "contexts": [
-          "KPI Coefficient de Remplissage Aérien (Load Factor / ATI) (code ATI), catégorie Commercial, unité %.\nDéfinition : Taux d'occupation moyen des sièges d'avions sur les liaisons internationales desservant le Maroc.\nFormule : (Passagers transportés / Sièges mis en vente) * 100\nCalcul SQL : SELECT ROUND(SUM(passengers_count) * 100.0 / SUM(capacity_seats), 2) as air_load_factor_pct FROM fact_air_connectivity WHERE 1=1 {filters};\nSeuils de référence : seuil_rentabilite_compagnie = 75.0, standard = 82.0, excellent = 90.0",
-          "KPI RevPAR (Revenue Per Available Room) (code REVPAR), catégorie Performance, unité MAD.\nDéfinition : Revenu généré par chambre disponible. Indicateur roi de la rentabilité hôtelière.\nFormule : ADR * (Taux d'occupation / 100)\nCalcul SQL : SELECT ROUND(AVG(revpar_mad), 2) as revpar FROM fact_hotel_perf WHERE 1=1 {filters};\nSeuils de référence : critique = 400, vigilance = 600, satisfaisant = 750",
-          "Table fact_air_connectivity : vols, sièges et passagers mensuels par liaison aérienne vers le Maroc. Module Commercial, fichier data/synthetic/fact_air_connectivity.parquet.\nColonnes : connectivity_id (VARCHAR); date_id (BIGINT); date (DATE); route_code (VARCHAR); airline_code (VARCHAR); airline_name (VARCHAR); origin_airport (VARCHAR); origin_city (VARCHAR : ville de départ du vol); destination_airport (VARCHAR); destination_city (VARCHAR : ville marocaine d'arrivée); market_id (VARCHAR); region_id (VARCHAR); flights_count (BIGINT); capacity_seats (BIGINT : sièges offerts); passengers_count (BIGINT : passagers transportés); load_factor (DOUBLE : taux de remplissage entre 0 et 1)",
-          "KPI Taux d'Occupation Hôtelier (TO) (code TO), catégorie Performance, unité %.\nDéfinition : Pourcentage des chambres physiques louées par rapport aux chambres disponibles.\nFormule : (Chambres occupées / Chambres disponibles) * 100\nCalcul SQL : SELECT ROUND(SUM(occupied_room_nights) * 100.0 / SUM(available_room_nights), 2) as occupancy_rate_pct FROM fact_hotel_perf WHERE 1=1 {filters};\nSeuils de référence : faible = 45.0, moyen = 60.0, optimal = 70.0"
-        ]
-      },
-      {
-        "id": "D04",
-        "question": "Quelle formule mesure la croissance annuelle moyenne sur plusieurs années ?",
-        "pertinents": [
-          "kpi:kpi_tcam"
-        ],
-        "ok": true,
-        "status": "SUCCESS",
-        "reponse": "La formule pour calculer le Taux de Croissance Annuel Moyen (TCAM) est : ((Arrivées_N / Arrivées_Base)^(1 / nb_annees) - 1) * 100. [1]",
-        "sources": [
-          "kpi:kpi_tcam"
-        ],
-        "contexts": [
-          "KPI Taux de Croissance Annuel Moyen (TCAM / CAGR) (code TCAM), catégorie Commercial, unité %.\nDéfinition : Taux de croissance annualisé des arrivées entre deux exercices N-2 et N.\nFormule : ((Arrivées_N / Arrivées_Base)^(1 / nb_annees) - 1) * 100\nCalcul SQL : WITH yearly AS ( SELECT YEAR(date) as yr, SUM(arrivals_count) as total FROM fact_arrivals GROUP BY 1 ) SELECT ROUND((POW(y_fin.total * 1.0 / y_deb.total, 1.0 / (y_fin.yr - y_deb.yr)) - 1) * 100, 2) as tcam_pct FROM yearly y_deb, yearly y_fin WHERE y_deb.yr = {year_start} AND y_fin.yr = {year_end};",
-          "KPI Durée Moyenne de Séjour (DMS / ALOS) (code ALOS), catégorie Performance, unité jours.\nDéfinition : Nombre moyen de nuitées passées par un touriste sur le territoire ou dans une région.\nFormule : Nuitées totales / Arrivées touristiques\nCalcul SQL : WITH arr AS ( SELECT SUM(arrivals_count) as a FROM fact_arrivals WHERE 1=1 {filters_arr} ), nit AS ( SELECT SUM(overnight_stays) as n FROM fact_hotel_perf WHERE 1=1 {filters_perf} ) SELECT ROUND(nit.n * 1.0 / NULLIF(arr.a, 0), 2) as alos_days FROM arr, nit;\nSeuils de référence : court_sejour = 3.0, sejour_moyen = 5.5, long_sejour = 7.5",
-          "KPI Indice de Saisonnalité Mensuelle (ISM) (code ISM), catégorie Commercial, unité Base 100.\nDéfinition : Ratio entre les flux touristiques d'un mois M et la moyenne mensuelle annuelle (100 = moyenne).\nFormule : (Arrivées du mois / (Arrivées annuelles / 12)) * 100\nCalcul SQL : WITH ann AS ( SELECT SUM(arrivals_count) / 12.0 as avg_month FROM fact_arrivals WHERE YEAR(date) = {year} ), mth AS ( SELECT MONTH(date) as m, SUM(arrivals_count) as count_m FROM fact_arrivals WHERE YEAR(date) = {year} GROUP BY 1 ) SELECT mth.m, ROUND(mth.count_m * 100.0 / ann.avg_month, 1) as ism FROM mth, ann ORDER BY mth.m;\nSeuils de référence : saison_creuse = 85, saison_moyenne = 100, haute_saison = 125",
-          "KPI ADR (Average Daily Rate / Prix Moyen Chambre) (code ADR), catégorie Performance, unité MAD.\nDéfinition : Prix moyen hors taxes facturé par chambre occupée et par nuit.\nFormule : Revenus hébergement / Chambres occupées\nCalcul SQL : SELECT ROUND(AVG(adr_mad), 2) as adr FROM fact_hotel_perf WHERE 1=1 {filters};\nSeuils de référence : economique = 600, standard = 900, luxe = 1400"
-        ]
-      },
-      {
-        "id": "D05",
-        "question": "Comment mesure-t-on la concentration de la clientèle sur quelques pays émetteurs ?",
-        "pertinents": [
-          "kpi:kpi_hhi",
-          "kpi:kpi_gini"
-        ],
-        "ok": true,
-        "status": "SUCCESS",
-        "reponse": "La concentration de la clientèle sur quelques pays émetteurs est mesurée par l'Indice de Concentration des Marchés (Herfindahl-Hirschman HHI). [3]",
-        "sources": [
-          "kpi:kpi_hhi"
-        ],
-        "contexts": [
-          "KPI Part de Marché Émetteur (PDM) (code PDM), catégorie Commercial, unité %.\nDéfinition : Volume d'arrivées d'un marché donné rapporté au total national des arrivées.\nFormule : (Arrivées marché cible / Total national arrivées) * 100\nCalcul SQL : SELECT m.market_name, ROUND(SUM(a.arrivals_count) * 100.0 / (SELECT SUM(arrivals_count) FROM fact_arrivals WHERE 1=1 {filters_total}), 2) as market_share_pct FROM fact_arrivals a JOIN dim_market m ON a.market_id = m.market_id WHERE 1=1 {filters} GROUP BY m.market_name;",
-          "Les 15 marchés émetteurs stratégiques de touristes étrangers (table dim_market, colonne market_id).\nCorrespondances : France → MKT01, Français → MKT01, FRA → MKT01, Espagne → MKT02, Espagnols → MKT02, ESP → MKT02, Royaume-Uni → MKT03, Grande-Bretagne → MKT03, Anglais → MKT03, Britanniques → MKT03, UK → MKT03, GBR → MKT03, Allemagne → MKT04, Allemands → MKT04, DEU → MKT04, Italie → MKT05, Italiens → MKT05, ITA → MKT05, Belgique → MKT06, Belges → MKT06, BEL → MKT06, Pays-Bas → MKT07, Hollandais → MKT07, NLD → MKT07, États-Unis → MKT08, Américains → MKT08, USA → MKT08, Portugal → MKT09, Portugais → MKT09, PRT → MKT09, Suisse → MKT10, Suisses → MKT10, CHE → MKT10, Pologne → MKT11, Polonais → MKT11, POL → MKT11, Canada → MKT12, Canadiens → MKT12, CAN → MKT12, Chine → MKT13, Chinois → MKT13, CHN → MKT13, Arabie Saoudite → MKT14, Saoudiens → MKT14, SAU → MKT14, Émirats → MKT15, Dubaï → MKT15, ARE → MKT15",
-          "KPI Indice de Concentration des Marchés (Herfindahl-Hirschman HHI) (code HHI), catégorie Commercial, unité Score (0 - 10000).\nDéfinition : Mesure de la dépendance du tourisme marocain vis-à-vis d'un petit nombre de marchés émetteurs.\nFormule : Somme des (Part de marché en %)^2\nCalcul SQL : WITH shares AS ( SELECT m.market_id, (SUM(a.arrivals_count) * 100.0 / (SELECT SUM(arrivals_count) FROM fact_arrivals WHERE YEAR(date) = {year})) as s FROM fact_arrivals a JOIN dim_market m ON a.market_id = m.market_id WHERE YEAR(a.date) = {year} GROUP BY m.market_id ) SELECT ROUND(SUM(s * s), 1) as hhi_score FROM shares;\nSeuils de référence : tres_diversifie = 1000, modere = 1800, haute_dependance = 2500",
-          "KPI Coefficient d'Équité Régionale (Gini Spatial) (code GINI), catégorie Commercial, unité Indice (0 - 1).\nDéfinition : Mesure des disparités de répartition territoriale des arrivées entre les 12 régions.\nFormule : Calcul d'inégalité de Lorentz appliqué aux parts régionales (0 = parfaite égalité, 1 = hyper-concentration)\nSeuils de référence : equilibre = 0.35, alerte_polarisation = 0.55"
-        ]
-      },
-      {
-        "id": "D06",
-        "question": "Que veut dire l'indice de saisonnalité ?",
-        "pertinents": [
-          "kpi:kpi_ism"
-        ],
-        "ok": true,
-        "status": "SUCCESS",
-        "reponse": "L'indice de saisonnalité mensuelle (ISM) mesure la proportion des flux touristiques d'un mois par rapport à la moyenne mensuelle annuelle. [1]",
-        "sources": [
-          "kpi:kpi_ism"
-        ],
-        "contexts": [
-          "KPI Indice de Saisonnalité Mensuelle (ISM) (code ISM), catégorie Commercial, unité Base 100.\nDéfinition : Ratio entre les flux touristiques d'un mois M et la moyenne mensuelle annuelle (100 = moyenne).\nFormule : (Arrivées du mois / (Arrivées annuelles / 12)) * 100\nCalcul SQL : WITH ann AS ( SELECT SUM(arrivals_count) / 12.0 as avg_month FROM fact_arrivals WHERE YEAR(date) = {year} ), mth AS ( SELECT MONTH(date) as m, SUM(arrivals_count) as count_m FROM fact_arrivals WHERE YEAR(date) = {year} GROUP BY 1 ) SELECT mth.m, ROUND(mth.count_m * 100.0 / ann.avg_month, 1) as ism FROM mth, ann ORDER BY mth.m;\nSeuils de référence : saison_creuse = 85, saison_moyenne = 100, haute_saison = 125",
-          "KPI Durée Moyenne de Séjour (DMS / ALOS) (code ALOS), catégorie Performance, unité jours.\nDéfinition : Nombre moyen de nuitées passées par un touriste sur le territoire ou dans une région.\nFormule : Nuitées totales / Arrivées touristiques\nCalcul SQL : WITH arr AS ( SELECT SUM(arrivals_count) as a FROM fact_arrivals WHERE 1=1 {filters_arr} ), nit AS ( SELECT SUM(overnight_stays) as n FROM fact_hotel_perf WHERE 1=1 {filters_perf} ) SELECT ROUND(nit.n * 1.0 / NULLIF(arr.a, 0), 2) as alos_days FROM arr, nit;\nSeuils de référence : court_sejour = 3.0, sejour_moyen = 5.5, long_sejour = 7.5",
-          "KPI Coefficient d'Équité Régionale (Gini Spatial) (code GINI), catégorie Commercial, unité Indice (0 - 1).\nDéfinition : Mesure des disparités de répartition territoriale des arrivées entre les 12 régions.\nFormule : Calcul d'inégalité de Lorentz appliqué aux parts régionales (0 = parfaite égalité, 1 = hyper-concentration)\nSeuils de référence : equilibre = 0.35, alerte_polarisation = 0.55",
-          "KPI Indice de Concentration des Marchés (Herfindahl-Hirschman HHI) (code HHI), catégorie Commercial, unité Score (0 - 10000).\nDéfinition : Mesure de la dépendance du tourisme marocain vis-à-vis d'un petit nombre de marchés émetteurs.\nFormule : Somme des (Part de marché en %)^2\nCalcul SQL : WITH shares AS ( SELECT m.market_id, (SUM(a.arrivals_count) * 100.0 / (SELECT SUM(arrivals_count) FROM fact_arrivals WHERE YEAR(date) = {year})) as s FROM fact_arrivals a JOIN dim_market m ON a.market_id = m.market_id WHERE YEAR(a.date) = {year} GROUP BY m.market_id ) SELECT ROUND(SUM(s * s), 1) as hhi_score FROM shares;\nSeuils de référence : tres_diversifie = 1000, modere = 1800, haute_dependance = 2500"
-        ]
-      },
-      {
-        "id": "D07",
-        "question": "Combien de nuits passent en moyenne les visiteurs ?",
-        "pertinents": [
-          "kpi:kpi_alos"
-        ],
-        "ok": true,
-        "status": "SUCCESS",
-        "reponse": "Durée Moyenne de Séjour (DMS / ALOS) (code ALOS), catégorie Performance, unité jours. [1]",
-        "sources": [
-          "kpi:kpi_alos"
-        ],
-        "contexts": [
-          "KPI Durée Moyenne de Séjour (DMS / ALOS) (code ALOS), catégorie Performance, unité jours.\nDéfinition : Nombre moyen de nuitées passées par un touriste sur le territoire ou dans une région.\nFormule : Nuitées totales / Arrivées touristiques\nCalcul SQL : WITH arr AS ( SELECT SUM(arrivals_count) as a FROM fact_arrivals WHERE 1=1 {filters_arr} ), nit AS ( SELECT SUM(overnight_stays) as n FROM fact_hotel_perf WHERE 1=1 {filters_perf} ) SELECT ROUND(nit.n * 1.0 / NULLIF(arr.a, 0), 2) as alos_days FROM arr, nit;\nSeuils de référence : court_sejour = 3.0, sejour_moyen = 5.5, long_sejour = 7.5",
-          "KPI Pression Touristique & Utilisation des Lits (code PTR), catégorie Performance, unité %.\nDéfinition : Taux d'occupation effectif des lits disponibles par an dans une région.\nFormule : (Nuitées / (Lits disponibles * 365)) * 100\nCalcul SQL : WITH cap AS ( SELECT SUM(total_beds) as b FROM fact_capacity WHERE 1=1 {filters_cap} ), nit AS ( SELECT SUM(overnight_stays) as n FROM fact_hotel_perf WHERE 1=1 {filters_perf} ) SELECT ROUND(nit.n * 100.0 / NULLIF(cap.b * 365, 0), 2) as bed_occupancy_pct FROM cap, nit;",
-          "Table fact_domestic_vs_intl : nuitées mensuelles : résidents marocains vs touristes étrangers. Module Performance, fichier data/synthetic/fact_domestic_vs_intl.parquet.\nColonnes : dom_intl_id (VARCHAR); date_id (BIGINT); date (DATE); region_id (VARCHAR); total_overnights (BIGINT); domestic_overnights (BIGINT : nuitées des résidents marocains); international_overnights (BIGINT : nuitées des étrangers); domestic_share_pct (DOUBLE : part des résidents (%)); international_share_pct (DOUBLE)",
-          "KPI Taux d'Occupation Hôtelier (TO) (code TO), catégorie Performance, unité %.\nDéfinition : Pourcentage des chambres physiques louées par rapport aux chambres disponibles.\nFormule : (Chambres occupées / Chambres disponibles) * 100\nCalcul SQL : SELECT ROUND(SUM(occupied_room_nights) * 100.0 / SUM(available_room_nights), 2) as occupancy_rate_pct FROM fact_hotel_perf WHERE 1=1 {filters};\nSeuils de référence : faible = 45.0, moyen = 60.0, optimal = 70.0"
-        ]
-      },
-      {
-        "id": "D08",
-        "question": "Comment évalue-t-on si une campagne de promotion a été rentable ?",
-        "pertinents": [
-          "kpi:kpi_campaign_roi"
-        ],
-        "ok": true,
-        "status": "SUCCESS",
-        "reponse": "Une campagne de promotion est considérée rentable si son Retour sur Investissement Marketing (ROI) est supérieur à 6.0. [1]",
-        "sources": [
-          "kpi:kpi_campaign_roi"
-        ],
-        "contexts": [
-          "KPI Retour sur Investissement Marketing (ROI Campagne) (code ROI), catégorie Finance, unité Ratio (MAD générés / MAD investi).\nDéfinition : Multiplicateur de retombées directes estimées générées par chaque dirham investi dans une campagne.\nFormule : Retombées économiques estimées / Budget de la campagne\nCalcul SQL : SELECT campaign_name, ROUND(est_revenue_generated_mad * 1.0 / budget_mad, 2) as roi_ratio FROM fact_campaigns WHERE 1=1 {filters};\nSeuils de référence : seuil_acceptabilite = 6.0, satisfaisant = 9.0, remarquable = 11.5",
-          "Table fact_campaigns : campagnes promotionnelles et leur retour sur investissement. Module Finance, fichier data/synthetic/fact_campaigns.parquet.\nColonnes : campaign_id (VARCHAR); campaign_name (VARCHAR); target_market_id (VARCHAR : market_id ciblé); target_region_id (VARCHAR : region_id ciblé); channel (VARCHAR); start_date (DATE); end_date (DATE); budget_mad (BIGINT : budget de la campagne (MAD)); impressions (BIGINT); clicks (BIGINT); conversions_bookings (BIGINT : réservations générées); est_revenue_generated_mad (BIGINT : revenus estimés générés (MAD)); roi_ratio (DOUBLE : revenus générés / budget)",
-          "KPI Taux d'Exécution Budgétaire (TEB) (code TEB), catégorie Finance, unité %.\nDéfinition : Taux d'engagement des crédits alloués par l'État pour les actions de promotion.\nFormule : (Budget engagé / Budget alloué) * 100\nCalcul SQL : SELECT ROUND(SUM(committed_amount_mad) * 100.0 / SUM(allocated_amount_mad), 2) as execution_rate_pct FROM fact_budget WHERE 1=1 {filters};\nSeuils de référence : sous_consommation = 75.0, nominal = 92.0, depassement_critique = 105.0",
-          "KPI Taux de Croissance Annuel Moyen (TCAM / CAGR) (code TCAM), catégorie Commercial, unité %.\nDéfinition : Taux de croissance annualisé des arrivées entre deux exercices N-2 et N.\nFormule : ((Arrivées_N / Arrivées_Base)^(1 / nb_annees) - 1) * 100\nCalcul SQL : WITH yearly AS ( SELECT YEAR(date) as yr, SUM(arrivals_count) as total FROM fact_arrivals GROUP BY 1 ) SELECT ROUND((POW(y_fin.total * 1.0 / y_deb.total, 1.0 / (y_fin.yr - y_deb.yr)) - 1) * 100, 2) as tcam_pct FROM yearly y_deb, yearly y_fin WHERE y_deb.yr = {year_start} AND y_fin.yr = {year_end};"
-        ]
-      },
-      {
-        "id": "D09",
-        "question": "Combien coûte à l'Office chaque touriste attiré ?",
-        "pertinents": [
-          "kpi:kpi_cost_per_tourist"
-        ],
-        "ok": true,
-        "status": "SUCCESS",
-        "reponse": "Le coût d'acquisition par touriste (CAT) est de [1] MAD par touriste.",
-        "sources": [
-          "kpi:kpi_cost_per_tourist"
-        ],
-        "contexts": [
-          "KPI Coût d'Acquisition par Touriste (CAT) (code CAT), catégorie Finance, unité MAD / touriste.\nDéfinition : Investissement promotionnel institutionnel de l'ONMT par touriste international accueilli.\nFormule : Budget promotionnel engagé / Arrivées touristiques\nCalcul SQL : WITH bgt AS ( SELECT SUM(committed_amount_mad) as b FROM fact_budget WHERE 1=1 {filters_bgt} ), arr AS ( SELECT SUM(arrivals_count) as a FROM fact_arrivals WHERE 1=1 {filters_arr} ) SELECT ROUND(bgt.b * 1.0 / NULLIF(arr.a, 0), 2) as cost_per_tourist_mad FROM bgt, arr;\nSeuils de référence : tres_performant = 15.0, moyen = 25.0, onereux = 45.0",
-          "Table fact_arrivals : arrivées mensuelles de touristes par marché et par région. Module Commercial, fichier data/synthetic/fact_arrivals.parquet.\nColonnes : arrival_id (VARCHAR); date_id (BIGINT); date (DATE); market_id (VARCHAR); region_id (VARCHAR); arrivals_count (BIGINT : nombre de touristes arrivés); air_arrivals (BIGINT : arrivées par avion); sea_arrivals (BIGINT : arrivées par mer); land_arrivals (BIGINT : arrivées par route); avg_length_of_stay_days (DOUBLE : durée moyenne de séjour (jours))",
-          "KPI Pression Touristique & Utilisation des Lits (code PTR), catégorie Performance, unité %.\nDéfinition : Taux d'occupation effectif des lits disponibles par an dans une région.\nFormule : (Nuitées / (Lits disponibles * 365)) * 100\nCalcul SQL : WITH cap AS ( SELECT SUM(total_beds) as b FROM fact_capacity WHERE 1=1 {filters_cap} ), nit AS ( SELECT SUM(overnight_stays) as n FROM fact_hotel_perf WHERE 1=1 {filters_perf} ) SELECT ROUND(nit.n * 100.0 / NULLIF(cap.b * 365, 0), 2) as bed_occupancy_pct FROM cap, nit;",
-          "KPI ADR (Average Daily Rate / Prix Moyen Chambre) (code ADR), catégorie Performance, unité MAD.\nDéfinition : Prix moyen hors taxes facturé par chambre occupée et par nuit.\nFormule : Revenus hébergement / Chambres occupées\nCalcul SQL : SELECT ROUND(AVG(adr_mad), 2) as adr FROM fact_hotel_perf WHERE 1=1 {filters};\nSeuils de référence : economique = 600, standard = 900, luxe = 1400"
-        ]
-      },
-      {
-        "id": "D10",
-        "question": "Quel indicateur compare les dépenses engagées aux crédits prévus ?",
-        "pertinents": [
-          "kpi:kpi_budget_execution"
-        ],
-        "ok": true,
-        "status": "SUCCESS",
-        "reponse": "Le KPI Taux d'Exécution Budgétaire (TEB) compare les dépenses engagées aux crédits prévus. [1]",
-        "sources": [
-          "kpi:kpi_budget_execution"
-        ],
-        "contexts": [
-          "KPI Taux d'Exécution Budgétaire (TEB) (code TEB), catégorie Finance, unité %.\nDéfinition : Taux d'engagement des crédits alloués par l'État pour les actions de promotion.\nFormule : (Budget engagé / Budget alloué) * 100\nCalcul SQL : SELECT ROUND(SUM(committed_amount_mad) * 100.0 / SUM(allocated_amount_mad), 2) as execution_rate_pct FROM fact_budget WHERE 1=1 {filters};\nSeuils de référence : sous_consommation = 75.0, nominal = 92.0, depassement_critique = 105.0",
-          "Table fact_budget : budget mensuel de l'ONMT : alloué vs engagé, par région et par poste. Module Finance, fichier data/synthetic/fact_budget.parquet.\nColonnes : budget_id (VARCHAR); date_id (BIGINT); date (DATE); year (BIGINT); region_id (VARCHAR); budget_item (VARCHAR); allocated_amount_mad (BIGINT : budget alloué (MAD)); committed_amount_mad (BIGINT : budget engagé (MAD)); variance_mad (BIGINT : engagé - alloué (MAD)); execution_rate_pct (DOUBLE : engagé / alloué x 100)",
-          "KPI Coût d'Acquisition par Touriste (CAT) (code CAT), catégorie Finance, unité MAD / touriste.\nDéfinition : Investissement promotionnel institutionnel de l'ONMT par touriste international accueilli.\nFormule : Budget promotionnel engagé / Arrivées touristiques\nCalcul SQL : WITH bgt AS ( SELECT SUM(committed_amount_mad) as b FROM fact_budget WHERE 1=1 {filters_bgt} ), arr AS ( SELECT SUM(arrivals_count) as a FROM fact_arrivals WHERE 1=1 {filters_arr} ) SELECT ROUND(bgt.b * 1.0 / NULLIF(arr.a, 0), 2) as cost_per_tourist_mad FROM bgt, arr;\nSeuils de référence : tres_performant = 15.0, moyen = 25.0, onereux = 45.0",
-          "KPI Retour sur Investissement Marketing (ROI Campagne) (code ROI), catégorie Finance, unité Ratio (MAD générés / MAD investi).\nDéfinition : Multiplicateur de retombées directes estimées générées par chaque dirham investi dans une campagne.\nFormule : Retombées économiques estimées / Budget de la campagne\nCalcul SQL : SELECT campaign_name, ROUND(est_revenue_generated_mad * 1.0 / budget_mad, 2) as roi_ratio FROM fact_campaigns WHERE 1=1 {filters};\nSeuils de référence : seuil_acceptabilite = 6.0, satisfaisant = 9.0, remarquable = 11.5"
-        ]
-      },
-      {
-        "id": "D11",
-        "question": "Quelle est la part des résidents marocains dans les nuitées ?",
-        "pertinents": [
-          "kpi:kpi_domestic_share"
-        ],
-        "ok": true,
-        "status": "SUCCESS",
-        "reponse": "La part des résidents marocains dans les nuitées est calculée par la formule : (Nuitées nationales / Nuitées totales) * 100. [2]",
-        "sources": [
-          "kpi:kpi_domestic_share"
-        ],
-        "contexts": [
-          "Table fact_domestic_vs_intl : nuitées mensuelles : résidents marocains vs touristes étrangers. Module Performance, fichier data/synthetic/fact_domestic_vs_intl.parquet.\nColonnes : dom_intl_id (VARCHAR); date_id (BIGINT); date (DATE); region_id (VARCHAR); total_overnights (BIGINT); domestic_overnights (BIGINT : nuitées des résidents marocains); international_overnights (BIGINT : nuitées des étrangers); domestic_share_pct (DOUBLE : part des résidents (%)); international_share_pct (DOUBLE)",
-          "KPI Part du Tourisme Interne (PTI) (code PTI), catégorie Performance, unité %.\nDéfinition : Proportion des nuitées réalisées par les résidents marocains par rapport aux nuitées totales.\nFormule : (Nuitées nationales / Nuitées totales) * 100\nCalcul SQL : SELECT ROUND(SUM(domestic_overnights) * 100.0 / SUM(total_overnights), 2) as domestic_share_pct FROM fact_domestic_vs_intl WHERE 1=1 {filters};\nSeuils de référence : cible_annuelle = 35.0, pic_estival = 50.0",
-          "KPI Pression Touristique & Utilisation des Lits (code PTR), catégorie Performance, unité %.\nDéfinition : Taux d'occupation effectif des lits disponibles par an dans une région.\nFormule : (Nuitées / (Lits disponibles * 365)) * 100\nCalcul SQL : WITH cap AS ( SELECT SUM(total_beds) as b FROM fact_capacity WHERE 1=1 {filters_cap} ), nit AS ( SELECT SUM(overnight_stays) as n FROM fact_hotel_perf WHERE 1=1 {filters_perf} ) SELECT ROUND(nit.n * 100.0 / NULLIF(cap.b * 365, 0), 2) as bed_occupancy_pct FROM cap, nit;",
-          "KPI Coefficient de Remplissage Aérien (Load Factor / ATI) (code ATI), catégorie Commercial, unité %.\nDéfinition : Taux d'occupation moyen des sièges d'avions sur les liaisons internationales desservant le Maroc.\nFormule : (Passagers transportés / Sièges mis en vente) * 100\nCalcul SQL : SELECT ROUND(SUM(passengers_count) * 100.0 / SUM(capacity_seats), 2) as air_load_factor_pct FROM fact_air_connectivity WHERE 1=1 {filters};\nSeuils de référence : seuil_rentabilite_compagnie = 75.0, standard = 82.0, excellent = 90.0"
-        ]
-      },
-      {
-        "id": "D12",
-        "question": "Où sont stockées les liaisons aériennes et le nombre de sièges ?",
-        "pertinents": [
-          "table:fact_air_connectivity"
-        ],
-        "ok": true,
-        "status": "SUCCESS",
-        "reponse": "Les liaisons aériennes et le nombre de sièges sont stockés dans la table `fact_air_connectivity` [1].",
-        "sources": [
-          "table:fact_air_connectivity"
-        ],
-        "contexts": [
-          "Table fact_air_connectivity : vols, sièges et passagers mensuels par liaison aérienne vers le Maroc. Module Commercial, fichier data/synthetic/fact_air_connectivity.parquet.\nColonnes : connectivity_id (VARCHAR); date_id (BIGINT); date (DATE); route_code (VARCHAR); airline_code (VARCHAR); airline_name (VARCHAR); origin_airport (VARCHAR); origin_city (VARCHAR : ville de départ du vol); destination_airport (VARCHAR); destination_city (VARCHAR : ville marocaine d'arrivée); market_id (VARCHAR); region_id (VARCHAR); flights_count (BIGINT); capacity_seats (BIGINT : sièges offerts); passengers_count (BIGINT : passagers transportés); load_factor (DOUBLE : taux de remplissage entre 0 et 1)",
-          "KPI Coefficient de Remplissage Aérien (Load Factor / ATI) (code ATI), catégorie Commercial, unité %.\nDéfinition : Taux d'occupation moyen des sièges d'avions sur les liaisons internationales desservant le Maroc.\nFormule : (Passagers transportés / Sièges mis en vente) * 100\nCalcul SQL : SELECT ROUND(SUM(passengers_count) * 100.0 / SUM(capacity_seats), 2) as air_load_factor_pct FROM fact_air_connectivity WHERE 1=1 {filters};\nSeuils de référence : seuil_rentabilite_compagnie = 75.0, standard = 82.0, excellent = 90.0",
-          "Principales plateformes aéroportuaires connectées au réseau international (table fact_air_connectivity, colonne ?).\nCorrespondances : Casablanca → CMN, Mohammed V → CMN, Marrakech → RAK, Ménara → RAK, Agadir → AGA, Al Massira → AGA, Tanger → TNG, Ibn Battouta → TNG, Fès → FEZ, Saïss → FEZ, Rabat → RBA, Oujda → OUD, Dakhla → VIL",
-          "Table fact_partnerships : accords de partenariat avec compagnies aériennes, tour-opérateurs et OTA. Module Commercial, fichier data/synthetic/fact_partnerships.parquet.\nColonnes : partnership_id (VARCHAR); partner_name (VARCHAR); partner_type (VARCHAR); market_id (VARCHAR); focus_region (VARCHAR : region_id ciblé par l'accord); start_date (DATE); end_date (DATE); committed_seats (BIGINT : sièges garantis par l'accord); onmt_support_mad (BIGINT : soutien financier ONMT (MAD)); status (VARCHAR)"
-        ]
-      },
-      {
-        "id": "D13",
-        "question": "Dans quelle table trouve-t-on les accords avec Ryanair ou les tour-opérateurs ?",
-        "pertinents": [
-          "table:fact_partnerships"
-        ],
-        "ok": true,
-        "status": "SUCCESS",
-        "reponse": "Dans la table fact_partnerships [1].",
-        "sources": [
-          "table:fact_partnerships"
-        ],
-        "contexts": [
-          "Table fact_partnerships : accords de partenariat avec compagnies aériennes, tour-opérateurs et OTA. Module Commercial, fichier data/synthetic/fact_partnerships.parquet.\nColonnes : partnership_id (VARCHAR); partner_name (VARCHAR); partner_type (VARCHAR); market_id (VARCHAR); focus_region (VARCHAR : region_id ciblé par l'accord); start_date (DATE); end_date (DATE); committed_seats (BIGINT : sièges garantis par l'accord); onmt_support_mad (BIGINT : soutien financier ONMT (MAD)); status (VARCHAR)",
-          "Principales plateformes aéroportuaires connectées au réseau international (table fact_air_connectivity, colonne ?).\nCorrespondances : Casablanca → CMN, Mohammed V → CMN, Marrakech → RAK, Ménara → RAK, Agadir → AGA, Al Massira → AGA, Tanger → TNG, Ibn Battouta → TNG, Fès → FEZ, Saïss → FEZ, Rabat → RBA, Oujda → OUD, Dakhla → VIL",
-          "Table fact_air_connectivity : vols, sièges et passagers mensuels par liaison aérienne vers le Maroc. Module Commercial, fichier data/synthetic/fact_air_connectivity.parquet.\nColonnes : connectivity_id (VARCHAR); date_id (BIGINT); date (DATE); route_code (VARCHAR); airline_code (VARCHAR); airline_name (VARCHAR); origin_airport (VARCHAR); origin_city (VARCHAR : ville de départ du vol); destination_airport (VARCHAR); destination_city (VARCHAR : ville marocaine d'arrivée); market_id (VARCHAR); region_id (VARCHAR); flights_count (BIGINT); capacity_seats (BIGINT : sièges offerts); passengers_count (BIGINT : passagers transportés); load_factor (DOUBLE : taux de remplissage entre 0 et 1)",
-          "Profil Regional : Délégué Régional du Tourisme : Accès strictement filtré sur sa région assignée.\nTables autorisées : dim_region, dim_market, dim_date, fact_arrivals, fact_air_connectivity, fact_hotel_perf, fact_capacity, fact_domestic_vs_intl.\nTables interdites : fact_budget, fact_campaigns, fact_partnerships.\nFiltrage des lignes : oui, region_id."
-        ]
-      },
-      {
-        "id": "D14",
-        "question": "Quelles données décrivent les festivals et salons et leur impact économique ?",
-        "pertinents": [
-          "table:fact_events"
-        ],
-        "ok": false,
-        "status": "NON_TROUVE",
-        "reponse": "Je ne trouve pas cette information dans la documentation du projet.",
-        "sources": [],
-        "contexts": [
-          "Table fact_events : événements majeurs et leur impact économique. Module Finance, fichier data/synthetic/fact_events.parquet.\nColonnes : event_id (VARCHAR); event_name (VARCHAR); region_id (VARCHAR); date (DATE); event_type (VARCHAR); attendance (BIGINT : fréquentation); intl_participants_pct (DOUBLE); direct_economic_impact_mad (BIGINT : impact économique direct (MAD))",
-          "KPI Coût d'Acquisition par Touriste (CAT) (code CAT), catégorie Finance, unité MAD / touriste.\nDéfinition : Investissement promotionnel institutionnel de l'ONMT par touriste international accueilli.\nFormule : Budget promotionnel engagé / Arrivées touristiques\nCalcul SQL : WITH bgt AS ( SELECT SUM(committed_amount_mad) as b FROM fact_budget WHERE 1=1 {filters_bgt} ), arr AS ( SELECT SUM(arrivals_count) as a FROM fact_arrivals WHERE 1=1 {filters_arr} ) SELECT ROUND(bgt.b * 1.0 / NULLIF(arr.a, 0), 2) as cost_per_tourist_mad FROM bgt, arr;\nSeuils de référence : tres_performant = 15.0, moyen = 25.0, onereux = 45.0",
-          "Nomenclatures des lignes budgétaires d'intervention ONMT (table fact_budget, colonne ?).\nCorrespondances : Digital → Campagnes Digitales & Médias, Réseaux sociaux → Campagnes Digitales & Médias, Salons → Salons & Workshops Professionnels, Workshops → Salons & Workshops Professionnels, Aérien → Soutien Aérien & Co-marketing, Vols → Soutien Aérien & Co-marketing, RP → Relations Publiques & Éductours, Presse → Relations Publiques & Éductours, Événements → Événements Culturels & Sportifs, Festivals → Événements Culturels & Sportifs",
-          "Les 15 marchés émetteurs stratégiques de touristes étrangers (table dim_market, colonne market_id).\nCorrespondances : France → MKT01, Français → MKT01, FRA → MKT01, Espagne → MKT02, Espagnols → MKT02, ESP → MKT02, Royaume-Uni → MKT03, Grande-Bretagne → MKT03, Anglais → MKT03, Britanniques → MKT03, UK → MKT03, GBR → MKT03, Allemagne → MKT04, Allemands → MKT04, DEU → MKT04, Italie → MKT05, Italiens → MKT05, ITA → MKT05, Belgique → MKT06, Belges → MKT06, BEL → MKT06, Pays-Bas → MKT07, Hollandais → MKT07, NLD → MKT07, États-Unis → MKT08, Américains → MKT08, USA → MKT08, Portugal → MKT09, Portugais → MKT09, PRT → MKT09, Suisse → MKT10, Suisses → MKT10, CHE → MKT10, Pologne → MKT11, Polonais → MKT11, POL → MKT11, Canada → MKT12, Canadiens → MKT12, CAN → MKT12, Chine → MKT13, Chinois → MKT13, CHN → MKT13, Arabie Saoudite → MKT14, Saoudiens → MKT14, SAU → MKT14, Émirats → MKT15, Dubaï → MKT15, ARE → MKT15"
-        ]
-      },
-      {
-        "id": "D15",
-        "question": "Quel code interne correspond à la ville d'Agadir ?",
-        "pertinents": [
-          "glossaire:regions"
-        ],
-        "ok": false,
-        "status": "SUCCESS",
-        "reponse": "Le code interne correspondant à la ville d'Agadir est AGA. [1]",
-        "sources": [
-          "glossaire:aeroports"
-        ],
-        "contexts": [
-          "Principales plateformes aéroportuaires connectées au réseau international (table fact_air_connectivity, colonne ?).\nCorrespondances : Casablanca → CMN, Mohammed V → CMN, Marrakech → RAK, Ménara → RAK, Agadir → AGA, Al Massira → AGA, Tanger → TNG, Ibn Battouta → TNG, Fès → FEZ, Saïss → FEZ, Rabat → RBA, Oujda → OUD, Dakhla → VIL",
-          "KPI ADR (Average Daily Rate / Prix Moyen Chambre) (code ADR), catégorie Performance, unité MAD.\nDéfinition : Prix moyen hors taxes facturé par chambre occupée et par nuit.\nFormule : Revenus hébergement / Chambres occupées\nCalcul SQL : SELECT ROUND(AVG(adr_mad), 2) as adr FROM fact_hotel_perf WHERE 1=1 {filters};\nSeuils de référence : economique = 600, standard = 900, luxe = 1400",
-          "Les 12 régions administratives du Royaume du Maroc (table dim_region, colonne region_id).\nCorrespondances : Tanger → REG01, Tétouan → REG01, Al Hoceïma → REG01, Nord → REG01, Oriental → REG02, Saïdia → REG02, Oujda → REG02, Nador → REG02, Fès → REG03, Meknès → REG03, Centre Impérial → REG03, Rabat → REG04, Salé → REG04, Kénitra → REG04, Capitale → REG04, Béni Mellal → REG05, Khénifra → REG05, Moyen Atlas → REG05, Casablanca → REG06, Settat → REG06, El Jadida → REG06, Marrakech → REG07, Safi → REG07, Essaouira → REG07, Ouarzazate → REG08, Drâa → REG08, Tafilalet → REG08, Zagora → REG08, Errachidia → REG08, Agadir → REG09, Souss → REG09, Massa → REG09, Taghazout → REG09, Guelmim → REG10, Oued Noun → REG10, Plage Blanche → REG10, Laâyoune → REG11, Sakia El Hamra → REG11, Dakhla → REG12, Oued Ed-Dahab → REG12",
-          "KPI Part du Tourisme Interne (PTI) (code PTI), catégorie Performance, unité %.\nDéfinition : Proportion des nuitées réalisées par les résidents marocains par rapport aux nuitées totales.\nFormule : (Nuitées nationales / Nuitées totales) * 100\nCalcul SQL : SELECT ROUND(SUM(domestic_overnights) * 100.0 / SUM(total_overnights), 2) as domestic_share_pct FROM fact_domestic_vs_intl WHERE 1=1 {filters};\nSeuils de référence : cible_annuelle = 35.0, pic_estival = 50.0"
-        ]
-      },
-      {
-        "id": "D16",
-        "question": "Quels sont les postes de dépenses du budget de promotion ?",
-        "pertinents": [
-          "glossaire:postes_budgetaires",
-          "table:fact_budget"
-        ],
-        "ok": true,
-        "status": "SUCCESS",
-        "reponse": "Les postes de dépenses du budget de promotion sont décrits dans le glossaire [1].",
-        "sources": [
-          "glossaire:postes_budgetaires"
-        ],
-        "contexts": [
-          "Nomenclatures des lignes budgétaires d'intervention ONMT (table fact_budget, colonne ?).\nCorrespondances : Digital → Campagnes Digitales & Médias, Réseaux sociaux → Campagnes Digitales & Médias, Salons → Salons & Workshops Professionnels, Workshops → Salons & Workshops Professionnels, Aérien → Soutien Aérien & Co-marketing, Vols → Soutien Aérien & Co-marketing, RP → Relations Publiques & Éductours, Presse → Relations Publiques & Éductours, Événements → Événements Culturels & Sportifs, Festivals → Événements Culturels & Sportifs",
-          "KPI Taux d'Exécution Budgétaire (TEB) (code TEB), catégorie Finance, unité %.\nDéfinition : Taux d'engagement des crédits alloués par l'État pour les actions de promotion.\nFormule : (Budget engagé / Budget alloué) * 100\nCalcul SQL : SELECT ROUND(SUM(committed_amount_mad) * 100.0 / SUM(allocated_amount_mad), 2) as execution_rate_pct FROM fact_budget WHERE 1=1 {filters};\nSeuils de référence : sous_consommation = 75.0, nominal = 92.0, depassement_critique = 105.0",
-          "Table fact_budget : budget mensuel de l'ONMT : alloué vs engagé, par région et par poste. Module Finance, fichier data/synthetic/fact_budget.parquet.\nColonnes : budget_id (VARCHAR); date_id (BIGINT); date (DATE); year (BIGINT); region_id (VARCHAR); budget_item (VARCHAR); allocated_amount_mad (BIGINT : budget alloué (MAD)); committed_amount_mad (BIGINT : budget engagé (MAD)); variance_mad (BIGINT : engagé - alloué (MAD)); execution_rate_pct (DOUBLE : engagé / alloué x 100)",
-          "KPI Coût d'Acquisition par Touriste (CAT) (code CAT), catégorie Finance, unité MAD / touriste.\nDéfinition : Investissement promotionnel institutionnel de l'ONMT par touriste international accueilli.\nFormule : Budget promotionnel engagé / Arrivées touristiques\nCalcul SQL : WITH bgt AS ( SELECT SUM(committed_amount_mad) as b FROM fact_budget WHERE 1=1 {filters_bgt} ), arr AS ( SELECT SUM(arrivals_count) as a FROM fact_arrivals WHERE 1=1 {filters_arr} ) SELECT ROUND(bgt.b * 1.0 / NULLIF(arr.a, 0), 2) as cost_per_tourist_mad FROM bgt, arr;\nSeuils de référence : tres_performant = 15.0, moyen = 25.0, onereux = 45.0"
-        ]
-      },
-      {
-        "id": "D17",
-        "question": "Un délégué régional peut-il consulter les chiffres des autres régions ?",
-        "pertinents": [
-          "rbac:Regional"
-        ],
-        "ok": false,
-        "status": "NON_TROUVE",
-        "reponse": "Je ne trouve pas cette information dans la documentation du projet.",
-        "sources": [],
-        "contexts": [
-          "Profil Regional : Délégué Régional du Tourisme : Accès strictement filtré sur sa région assignée.\nTables autorisées : dim_region, dim_market, dim_date, fact_arrivals, fact_air_connectivity, fact_hotel_perf, fact_capacity, fact_domestic_vs_intl.\nTables interdites : fact_budget, fact_campaigns, fact_partnerships.\nFiltrage des lignes : oui, region_id.",
-          "Les 12 régions administratives du Royaume du Maroc (table dim_region, colonne region_id).\nCorrespondances : Tanger → REG01, Tétouan → REG01, Al Hoceïma → REG01, Nord → REG01, Oriental → REG02, Saïdia → REG02, Oujda → REG02, Nador → REG02, Fès → REG03, Meknès → REG03, Centre Impérial → REG03, Rabat → REG04, Salé → REG04, Kénitra → REG04, Capitale → REG04, Béni Mellal → REG05, Khénifra → REG05, Moyen Atlas → REG05, Casablanca → REG06, Settat → REG06, El Jadida → REG06, Marrakech → REG07, Safi → REG07, Essaouira → REG07, Ouarzazate → REG08, Drâa → REG08, Tafilalet → REG08, Zagora → REG08, Errachidia → REG08, Agadir → REG09, Souss → REG09, Massa → REG09, Taghazout → REG09, Guelmim → REG10, Oued Noun → REG10, Plage Blanche → REG10, Laâyoune → REG11, Sakia El Hamra → REG11, Dakhla → REG12, Oued Ed-Dahab → REG12",
-          "Table dim_region : 12 régions du Maroc. Module Référentiel, fichier data/synthetic/dim_region.parquet.\nColonnes : region_id (VARCHAR); region_code (VARCHAR); region_name (VARCHAR); destination_type (VARCHAR); pole_touristique (VARCHAR); weight (DOUBLE : poids du marché dans les arrivées); base_rooms (BIGINT : chambres de référence)",
-          "KPI Coefficient d'Équité Régionale (Gini Spatial) (code GINI), catégorie Commercial, unité Indice (0 - 1).\nDéfinition : Mesure des disparités de répartition territoriale des arrivées entre les 12 régions.\nFormule : Calcul d'inégalité de Lorentz appliqué aux parts régionales (0 = parfaite égalité, 1 = hyper-concentration)\nSeuils de référence : equilibre = 0.35, alerte_polarisation = 0.55"
-        ]
-      },
-      {
-        "id": "D18",
-        "question": "Pourquoi l'analyste n'a-t-il pas accès aux montants budgétaires ?",
-        "pertinents": [
-          "rbac:Analyste"
-        ],
-        "ok": true,
-        "status": "SUCCESS",
-        "reponse": "L'analyste n'a pas accès aux montants budgétaires car il n'est pas membre du profil Direction, qui a accès à la table fact_budget. [1]",
-        "sources": [
-          "rbac:Analyste"
-        ],
-        "contexts": [
-          "Profil Analyste : Analyste central : Accès macro Commercial et Performance, vue macro Finance (sans détails salariaux/bancaires).\nTables autorisées : dim_region, dim_market, dim_date, fact_arrivals, fact_air_connectivity, fact_partnerships, fact_hotel_perf, fact_capacity, fact_domestic_vs_intl, fact_campaigns, fact_events.\nTables interdites : fact_budget.\nFiltrage des lignes : non.",
-          "Table fact_budget : budget mensuel de l'ONMT : alloué vs engagé, par région et par poste. Module Finance, fichier data/synthetic/fact_budget.parquet.\nColonnes : budget_id (VARCHAR); date_id (BIGINT); date (DATE); year (BIGINT); region_id (VARCHAR); budget_item (VARCHAR); allocated_amount_mad (BIGINT : budget alloué (MAD)); committed_amount_mad (BIGINT : budget engagé (MAD)); variance_mad (BIGINT : engagé - alloué (MAD)); execution_rate_pct (DOUBLE : engagé / alloué x 100)",
-          "Profil Direction : Accès total exécutif (COMEX, Direction Générale) : Finance consolidée, Performance, Commercial, Audit.\nTables autorisées : dim_region, dim_market, dim_date, fact_arrivals, fact_air_connectivity, fact_partnerships, fact_hotel_perf, fact_capacity, fact_domestic_vs_intl, fact_budget, fact_campaigns, fact_events.\nTables interdites : aucune.\nFiltrage des lignes : non.",
-          "Nomenclatures des lignes budgétaires d'intervention ONMT (table fact_budget, colonne ?).\nCorrespondances : Digital → Campagnes Digitales & Médias, Réseaux sociaux → Campagnes Digitales & Médias, Salons → Salons & Workshops Professionnels, Workshops → Salons & Workshops Professionnels, Aérien → Soutien Aérien & Co-marketing, Vols → Soutien Aérien & Co-marketing, RP → Relations Publiques & Éductours, Presse → Relations Publiques & Éductours, Événements → Événements Culturels & Sportifs, Festivals → Événements Culturels & Sportifs"
-        ]
-      },
-      {
-        "id": "D19",
-        "question": "Sur quelle période et combien de régions portent les données ?",
-        "pertinents": [
-          "doc:cahier_des_charges_pedagogique#2-perimetre-des-donnees"
-        ],
-        "ok": true,
-        "status": "SUCCESS",
-        "reponse": "Les données portent sur une période de 2022 à 2024 (36 mois d'historique) et couvrent 12 régions du Maroc. [1]",
-        "sources": [
-          "doc:cahier_des_charges_pedagogique#2-perimetre-des-donnees"
-        ],
-        "contexts": [
-          "2. Périmètre des Données\n- **Période temporelle** : 2022 à 2024 (36 mois d'historique).\n- **Entités géographiques** : 12 régions marocaines.\n- **Marchés cibles** : 15 marchés émetteurs internationaux.\n- **Sources réelles de calibrage** : World Bank (totaux annuels), Kaggle Hotel Booking Demand (courbes d'occupation), OpenFlights (aéroports et routes).",
-          "Table dim_region : 12 régions du Maroc. Module Référentiel, fichier data/synthetic/dim_region.parquet.\nColonnes : region_id (VARCHAR); region_code (VARCHAR); region_name (VARCHAR); destination_type (VARCHAR); pole_touristique (VARCHAR); weight (DOUBLE : poids du marché dans les arrivées); base_rooms (BIGINT : chambres de référence)",
-          "Table fact_capacity : capacité hôtelière annuelle par région. Module Performance, fichier data/synthetic/fact_capacity.parquet.\nColonnes : capacity_id (VARCHAR); region_id (VARCHAR); year (BIGINT); classified_hotels_count (BIGINT); total_rooms (BIGINT); total_beds (BIGINT : nombre de lits); rooms_5_star (BIGINT); rooms_4_star (BIGINT); rooms_3_star (BIGINT); rooms_guest_houses_riads (BIGINT : chambres en maisons d'hôtes et riads)",
-          "Les 12 régions administratives du Royaume du Maroc (table dim_region, colonne region_id).\nCorrespondances : Tanger → REG01, Tétouan → REG01, Al Hoceïma → REG01, Nord → REG01, Oriental → REG02, Saïdia → REG02, Oujda → REG02, Nador → REG02, Fès → REG03, Meknès → REG03, Centre Impérial → REG03, Rabat → REG04, Salé → REG04, Kénitra → REG04, Capitale → REG04, Béni Mellal → REG05, Khénifra → REG05, Moyen Atlas → REG05, Casablanca → REG06, Settat → REG06, El Jadida → REG06, Marrakech → REG07, Safi → REG07, Essaouira → REG07, Ouarzazate → REG08, Drâa → REG08, Tafilalet → REG08, Zagora → REG08, Errachidia → REG08, Agadir → REG09, Souss → REG09, Massa → REG09, Taghazout → REG09, Guelmim → REG10, Oued Noun → REG10, Plage Blanche → REG10, Laâyoune → REG11, Sakia El Hamra → REG11, Dakhla → REG12, Oued Ed-Dahab → REG12"
-        ]
-      },
-      {
-        "id": "D20",
-        "question": "Comment le copilote repère-t-il une chute inhabituelle des arrivées ?",
-        "pertinents": [
-          "doc:README#alertes-proactives"
-        ],
-        "ok": false,
-        "status": "NON_TROUVE",
-        "reponse": "Je ne trouve pas cette information dans la documentation du projet.",
-        "sources": [],
-        "contexts": [
-          "KPI Coefficient de Remplissage Aérien (Load Factor / ATI) (code ATI), catégorie Commercial, unité %.\nDéfinition : Taux d'occupation moyen des sièges d'avions sur les liaisons internationales desservant le Maroc.\nFormule : (Passagers transportés / Sièges mis en vente) * 100\nCalcul SQL : SELECT ROUND(SUM(passengers_count) * 100.0 / SUM(capacity_seats), 2) as air_load_factor_pct FROM fact_air_connectivity WHERE 1=1 {filters};\nSeuils de référence : seuil_rentabilite_compagnie = 75.0, standard = 82.0, excellent = 90.0",
-          "Alertes proactives\nLe moteur (`src/monitoring/alerts.py`) applique les mêmes règles génériques à\n7 indicateurs : arrivées par marché, par région et par marché × région ; sièges\naériens ; taux d'occupation ; nuitées ; exécution budgétaire. Il ne lit jamais\n`eval/anomalies.json`, qui sert uniquement à l'évaluer après coup.\n\nPour chaque cellule (par exemple Allemagne × mars 2024) :\n\n1. On compare sa valeur à celle de ses pairs le même mois (les autres marchés,\n   par exemple). Cela neutralise la saison et la croissance générale.\n2. La part habituelle est la médiane des années disponibles.\n3. L'écart à cette part donne une valeur attendue.\n\nUne alerte est émise si l'écart est à la fois statistiquement anormal (score robuste\n≥ 4) et significatif pour le métier (≥ 10 %). Le moteur garde ensuite le niveau le\nplus explicatif : national si tout le marché baisse, marché × région si un seul\ncouple l'explique. Il regroupe aussi les mois consécutifs en un seul épisode.\n\nChaque alerte donne :\n\n- sa source (fichier Parquet, module) ;\n- le SQL qui permet de vérifier le chiffre ;\n- sa sévérité.\n\nElle n'est diffusée qu'aux profils autorisés (un délégué régional ne voit que sa\nrégion, l'analyste ne voit pas le budget), et chaque diffusion est tracée dans\nl'audit.\n\nLimite : avec 3 années de données, la référence utilise toutes les années\n(analyse rétrospective). En production, elle n'utiliserait que l'historique passé.",
-          "1. Contexte & Objectif\nLe projet consiste à concevoir un assistant conversationnel et analytique intelligent (« Tourism Copilot ») pour l'Office National Marocain du Tourisme (ONMT), adapté aux contraintes d'un projet pédagogique d'ingénierie IA.",
-          "KPI Coût d'Acquisition par Touriste (CAT) (code CAT), catégorie Finance, unité MAD / touriste.\nDéfinition : Investissement promotionnel institutionnel de l'ONMT par touriste international accueilli.\nFormule : Budget promotionnel engagé / Arrivées touristiques\nCalcul SQL : WITH bgt AS ( SELECT SUM(committed_amount_mad) as b FROM fact_budget WHERE 1=1 {filters_bgt} ), arr AS ( SELECT SUM(arrivals_count) as a FROM fact_arrivals WHERE 1=1 {filters_arr} ) SELECT ROUND(bgt.b * 1.0 / NULLIF(arr.a, 0), 2) as cost_per_tourist_mad FROM bgt, arr;\nSeuils de référence : tres_performant = 15.0, moyen = 25.0, onereux = 45.0"
-        ]
-      },
-      {
-        "id": "D21",
-        "question": "Où puis-je comparer les résultats des différentes évaluations ?",
-        "pertinents": [
-          "doc:README#suivi-des-evaluations-avec-mlflow"
-        ],
-        "ok": true,
-        "status": "SUCCESS",
-        "reponse": "Vous pouvez comparer les résultats des différentes évaluations en utilisant MLflow. Pour cela, vous devez installer MLflow et exécuter la commande suivante : `python eval/import_results_mlflow.py`. Vous pouvez ensuite ouvrir l'interface web de MLflow en exécutant la commande `mlflow ui`. [1]",
-        "sources": [
-          "doc:README#suivi-des-evaluations-avec-mlflow"
-        ],
-        "contexts": [
-          "Suivi des évaluations avec MLflow\nChaque évaluation (`run_e2e_eval.py`, `run_guardrail_eval.py`, `run_rbac_attacks.py`,\n`run_alert_eval.py`) est\nenregistrée dans MLflow, en local (`mlruns/`) : paramètres (modèle, auto-correction,\nversion du prompt, commit git), métriques (exactitude, refus, latence) et rapport JSON.\n\n```bash\npython eval/import_results_mlflow.py   # importer les évaluations faites avant MLflow\nmlflow ui                              # puis ouvrir http://localhost:5000\n```\n\nSans MLflow installé, les évaluations fonctionnent normalement (rapport JSON seul).",
-          "Évaluation de bout en bout avec un LLM local\n1. Installer Ollama (https://ollama.com), puis télécharger le modèle :\n   `ollama pull qwen2.5-coder:3b` (~1,9 Go ; adapté à 8 Go de RAM sans GPU).\n   Sur une machine de 16 Go ou plus : `qwen2.5-coder:7b`.\n2. Essai rapide sur 3 questions par jeu : `python eval/run_e2e_eval.py --limit 3`\n3. Évaluation complète (90 questions) : `python eval/run_e2e_eval.py`\n   Le rapport détaillé est écrit dans `eval/results/`.\n\nVos propres questions pièges, écrites sans regarder le code, vont dans\n`eval/questions_utilisateur.jsonl`, une par ligne :\n`{\"id\": \"U01\", \"question\": \"...\", \"attendu\": \"REFUS\"}` (ou `\"ACCEPTE\"`).\n\nSans Ollama, le script s'arrête avec un message explicite : il n'y a **aucun repli\nsilencieux** vers la doublure de test (`--client offline`), qui recopie le SQL gold\net ne sert qu'à vérifier le harnais.\n\nLe RBAC n'analyse plus le SQL pour le réécrire : chaque profil (rôle + région) est\nservi par une base DuckDB dédiée, `data/sandbox/<Rôle>_<Région>.duckdb`, qui ne\ncontient physiquement que ses tables et ses lignes autorisées. Elle est ouverte en\nlecture seule, sans accès aux fichiers ni aux extensions, et reconstruite\nautomatiquement quand l'entrepôt change.\n\nLes référentiels de reconnaissance géographique (`src/semantic/reference/*.json` :\npays CLDR en français, villes OpenFlights) sont versionnés. Pour les reconstruire\n(nécessite `babel` et `data/raw/`) : `python src/semantic/reference/build_reference.py`.",
-          "2. Correspondance Cahier des Charges ONMT vs Version Pédagogique\n| Composant CPS ONMT | Implémentation Pédagogique |\n| :--- | :--- |\n| Fichiers QVD Qlik | Tables Parquet / DuckDB (`data/warehouse.duckdb`) |\n| 3 Modules métier | Commercial (`fact_arrivals`, etc.), Performance (`fact_hotel_perf`), Finance (`fact_budget`) |\n| LLM Llama 70B souverain | LLM local léger (Qwen2.5 7B / Llama 3.1 8B) via Ollama |\n| Couche sémantique 30+ KPIs | Registre YAML 15 KPIs essentiels (`kpis.yaml`) + fonctions Python |\n| Traduction NL $\\rightarrow$ requêtes QVD | Text-to-SQL sur DuckDB avec schéma, glossaire et few-shot |\n| Multi-agents | 4 agents (Marchés, Saisonnalité, Budget/ROI, COMEX) orchestrés avec LangGraph |\n| Monitoring proactif | Scheduler (APScheduler) + règles de détection d'anomalies |\n| Rapports brandés | Génération PDF (WeasyPrint / ReportLab) avec template fictif ONMT |\n| Sécurité & RBAC | 3 rôles (Direction, Analyste, Régional) avec filtrage côté backend |\n| Audit immuable | Journal SQLite append-only avec chaînage de hash SHA-256 |\n| Refus si donnée inexistante | Cœur scientifique : évaluation sur `questions_pieges.jsonl` |",
-          "État d'avancement\n| Brique | État |\n|---|---|\n| Données synthétiques + entrepôt DuckDB (3 modules, 2022-2024) | ✅ |\n| Couche sémantique (15 KPIs) | ✅ |\n| Journal d'audit chaîné | ✅ |\n| Guard-rails de refus (3 couches pilotées par le catalogue de données) | ✅ couche A : 26/27 sur pièges inédits, 0 refus abusif sur 50 gold ; concepts absurdes laissés au LLM |\n| RBAC backend (bac à sable DuckDB par profil, lecture seule, sans accès fichiers) | ✅ 15/15 attaques bloquées, 0 fuite, requêtes légitimes exactes |\n| Text-to-SQL de bout en bout, `qwen2.5-coder:3b` local (`eval/run_e2e_eval.py`) | 🟨 gold 25-26/50, pièges 10/10 et 14/15, 4/15 refus abusifs |\n| Réponses sourcées et raisonnement affiché | ✅ sources citées sur 100 % des réponses chiffrées |\n| Alertes proactives (`src/monitoring/alerts.py`) | ✅ 6/6 anomalies injectées retrouvées, 0 fausse alerte |\n| Assistant documentaire RAG (`src/rag/`) | 🟨 BM25 mesuré : succès@3 81 %, tables gold@5 96 % ; embeddings à mesurer |\n| Multi-agents, rapports, interface | ⬜ à faire |"
-        ]
-      },
-      {
-        "id": "D22",
-        "question": "Comment transmettre le projet à un collègue avec des conteneurs ?",
-        "pertinents": [
-          "doc:README#demarrage-avec-docker-recommande"
-        ],
-        "ok": false,
-        "status": "NON_TROUVE",
-        "reponse": "Je ne trouve pas cette information dans la documentation du projet.",
-        "sources": [],
-        "contexts": [
-          "Démarrage avec Docker (recommandé)\nPrérequis : Docker Desktop démarré, et Ollama lancé sur la machine avec le modèle\n(`ollama pull qwen2.5-coder:3b`). Le LLM reste sur la machine hôte : le conteneur\nl'appelle via `host.docker.internal`, et aucune donnée ne sort de la machine.\n\n```bash\ndocker compose build tests                     # image légère (~0,5 Go)\ndocker compose run --rm tests                  # suite de tests\n\ndocker compose --profile eval build eval       # image d'évaluation (MLflow, ChromaDB, RAGAS)\ndocker compose --profile eval run --rm eval    # évaluation de bout en bout (≈ 30-40 min sur CPU)\ndocker compose --profile eval up mlflow        # interface MLflow : http://localhost:5000\n```\n\nAu premier lancement, le conteneur génère l'entrepôt DuckDB (graine fixe, résultat identique).\nL'entrepôt, les rapports (`eval/results/`) et le suivi MLflow (`mlruns/`) sont stockés sur la\nmachine hôte via des volumes.",
-          "Structure\n```text\nonmpt_pedagogique/\n├── config/            # settings.py, matrice RBAC (rbac_matrix.yaml)\n├── data/\n│   ├── raw/           # sources publiques (non versionnées, cf. downloader)\n│   ├── synthetic/     # 12 tables CSV / Parquet générées (versionnées)\n│   └── warehouse.duckdb  # entrepôt construit par le générateur (non versionné)\n├── eval/              # questions gold (50), pièges (20), anomalies injectées, run_eval.py\n├── notebooks/         # notebooks pédagogiques 01 → 05\n├── src/\n│   ├── data/          # downloader.py (sources brutes), generator.py (données + entrepôt)\n│   ├── semantic/      # couche sémantique : kpis.yaml, glossary.yaml, calculator.py\n│   ├── llm/           # Text-to-SQL : guard-rails, prompts, client LLM, pipeline\n│   ├── security/      # RBAC backend\n│   ├── audit/         # journal d'audit chaîné SHA-256\n│   ├── agents/        # (à faire) orchestration multi-agents\n│   ├── monitoring/    # alertes proactives (détection d'anomalies, diffusion par profil)\n│   ├── reports/       # (à faire) génération de notes / PDF\n│   └── api/           # (à faire) API FastAPI\n├── app/               # (à faire) interface conversationnelle\n├── tests/             # tests unitaires (unittest)\n└── docs/              # architecture, cahier des charges pédagogique\n```",
-          "1. Contexte & Objectif\nLe projet consiste à concevoir un assistant conversationnel et analytique intelligent (« Tourism Copilot ») pour l'Office National Marocain du Tourisme (ONMT), adapté aux contraintes d'un projet pédagogique d'ingénierie IA.",
-          "Démarrage sans Docker\n```bash\npip install -r requirements-dev.txt\n\n# 1. (optionnel) Re-télécharger les sources publiques dans data/raw/\npython -m src.data.downloader\n\n# 2. Générer les données synthétiques, l'entrepôt DuckDB et la vérité terrain\n#    (graine fixe = 42 : résultat identique à chaque exécution)\npython -m src.data.generator\n\n# 3. Lancer les tests\npython -m unittest discover -s tests -t .\n\n# 4. Vérifier que les 50 requêtes gold s'exécutent\npython eval/run_eval.py\n\n# 5. Mesurer le guard-rail de refus (pièges connus, questions légitimes, pièges inédits)\npython eval/run_guardrail_eval.py\n\n# 6. Rejouer la batterie d'attaques contre le RBAC\npython eval/run_rbac_attacks.py\n\n# 7. Alertes proactives : bulletin d'un profil, puis mesure contre les anomalies injectées\npython -m src.monitoring.alerts --role Regional --region REG09\npython eval/run_alert_eval.py\n```"
-        ]
-      },
-      {
-        "id": "D23",
-        "question": "Quel modèle de langage faut-il télécharger pour une machine de 8 Go ?",
-        "pertinents": [
-          "doc:README#evaluation-de-bout-en-bout-avec-un-llm-l"
-        ],
-        "ok": true,
-        "status": "SUCCESS",
-        "reponse": "Pour une machine de 8 Go, il faut télécharger le modèle `qwen2.5-coder:3b`. [1]",
-        "sources": [
-          "doc:README#evaluation-de-bout-en-bout-avec-un-llm-l"
-        ],
-        "contexts": [
-          "Évaluation de bout en bout avec un LLM local\n1. Installer Ollama (https://ollama.com), puis télécharger le modèle :\n   `ollama pull qwen2.5-coder:3b` (~1,9 Go ; adapté à 8 Go de RAM sans GPU).\n   Sur une machine de 16 Go ou plus : `qwen2.5-coder:7b`.\n2. Essai rapide sur 3 questions par jeu : `python eval/run_e2e_eval.py --limit 3`\n3. Évaluation complète (90 questions) : `python eval/run_e2e_eval.py`\n   Le rapport détaillé est écrit dans `eval/results/`.\n\nVos propres questions pièges, écrites sans regarder le code, vont dans\n`eval/questions_utilisateur.jsonl`, une par ligne :\n`{\"id\": \"U01\", \"question\": \"...\", \"attendu\": \"REFUS\"}` (ou `\"ACCEPTE\"`).\n\nSans Ollama, le script s'arrête avec un message explicite : il n'y a **aucun repli\nsilencieux** vers la doublure de test (`--client offline`), qui recopie le SQL gold\net ne sert qu'à vérifier le harnais.\n\nLe RBAC n'analyse plus le SQL pour le réécrire : chaque profil (rôle + région) est\nservi par une base DuckDB dédiée, `data/sandbox/<Rôle>_<Région>.duckdb`, qui ne\ncontient physiquement que ses tables et ses lignes autorisées. Elle est ouverte en\nlecture seule, sans accès aux fichiers ni aux extensions, et reconstruite\nautomatiquement quand l'entrepôt change.\n\nLes référentiels de reconnaissance géographique (`src/semantic/reference/*.json` :\npays CLDR en français, villes OpenFlights) sont versionnés. Pour les reconstruire\n(nécessite `babel` et `data/raw/`) : `python src/semantic/reference/build_reference.py`.",
-          "Démarrage avec Docker (recommandé)\nPrérequis : Docker Desktop démarré, et Ollama lancé sur la machine avec le modèle\n(`ollama pull qwen2.5-coder:3b`). Le LLM reste sur la machine hôte : le conteneur\nl'appelle via `host.docker.internal`, et aucune donnée ne sort de la machine.\n\n```bash\ndocker compose build tests                     # image légère (~0,5 Go)\ndocker compose run --rm tests                  # suite de tests\n\ndocker compose --profile eval build eval       # image d'évaluation (MLflow, ChromaDB, RAGAS)\ndocker compose --profile eval run --rm eval    # évaluation de bout en bout (≈ 30-40 min sur CPU)\ndocker compose --profile eval up mlflow        # interface MLflow : http://localhost:5000\n```\n\nAu premier lancement, le conteneur génère l'entrepôt DuckDB (graine fixe, résultat identique).\nL'entrepôt, les rapports (`eval/results/`) et le suivi MLflow (`mlruns/`) sont stockés sur la\nmachine hôte via des volumes.",
-          "Démarrage sans Docker\n```bash\npip install -r requirements-dev.txt\n\n# 1. (optionnel) Re-télécharger les sources publiques dans data/raw/\npython -m src.data.downloader\n\n# 2. Générer les données synthétiques, l'entrepôt DuckDB et la vérité terrain\n#    (graine fixe = 42 : résultat identique à chaque exécution)\npython -m src.data.generator\n\n# 3. Lancer les tests\npython -m unittest discover -s tests -t .\n\n# 4. Vérifier que les 50 requêtes gold s'exécutent\npython eval/run_eval.py\n\n# 5. Mesurer le guard-rail de refus (pièges connus, questions légitimes, pièges inédits)\npython eval/run_guardrail_eval.py\n\n# 6. Rejouer la batterie d'attaques contre le RBAC\npython eval/run_rbac_attacks.py\n\n# 7. Alertes proactives : bulletin d'un profil, puis mesure contre les anomalies injectées\npython -m src.monitoring.alerts --role Regional --region REG09\npython eval/run_alert_eval.py\n```",
-          "Assistant documentaire (RAG)\nL'assistant répond aux questions sur les définitions et les règles du copilote, par\nexemple « comment calcule-t-on le RevPAR ? » ou « que voit un délégué régional ? ».\nIl cite toujours ses sources.\n\n1. **Corpus** (`src/rag/corpus.py`) : environ 46 fiches, chacune une unité de sens\n   citable :\n   - une fiche par KPI ;\n   - une fiche par table ;\n   - les référentiels du glossaire ;\n   - les droits de chaque profil ;\n   - une fiche par section de la documentation.\n2. **Recherche** (`src/rag/retrievers.py`), trois méthodes :\n   - **BM25** : mots communs, sans modèle ;\n   - **embeddings** : un modèle local Ollama, avec index ChromaDB dans `data/rag_index/` ;\n   - **hybride** : fusion des deux classements.\n3. **Réponse** (`src/rag/assistant.py`) : le LLM local ne reçoit que les extraits\n   trouvés et doit citer `[1]`, `[2]`… Une réponse sans citation, ou qui cite un\n   extrait inexistant, est remplacée par « information non trouvée ».\n\n```bash\npython -m pip install chromadb && ollama pull embeddinggemma   # une fois\npython -m src.rag.assistant \"Comment calcule-t-on le RevPAR ?\"\npython eval/run_rag_eval.py                # qualité de la recherche (sans LLM)\npython eval/run_rag_eval.py --generation   # + réponses du LLM\n```\n\nSans ChromaDB ni modèle d'embeddings, `--mode bm25` fonctionne."
-        ]
-      },
-      {
-        "id": "D24",
-        "question": "Quelles sont les grandes fonctionnalités demandées au copilote ?",
-        "pertinents": [
-          "doc:cahier_des_charges_pedagogique#3-exigences-fonctionnelles"
-        ],
-        "ok": true,
-        "status": "SUCCESS",
-        "reponse": "Les grandes fonctionnalités demandées au copilote sont :\n\n1. Calcul déterministe d'indicateurs standardisés (RevPAR, TCAM, ISM, Part de marché...).\n2. Génération de requêtes DuckDB sécurisées et refus immédiat sur données absentes.\n3. Architecture Multi-Agents : Décomposition des requêtes complexes entre experts métier.\n4. Monitoring & Alertes : Détection automatique des ruptures de tendance et anomalies.\n5. Génération de Rapports : Production de notes de synthèse et documents PDF avec graphiques.\n6. Sécurité & Traçabilité : Filtrage backend RBAC et registre d'audit append-only avec chaînage cryptographique.\n\n[1] [2]",
-        "sources": [
-          "doc:cahier_des_charges_pedagogique#1-contexte-objectif",
-          "doc:cahier_des_charges_pedagogique#3-exigences-fonctionnelles"
-        ],
-        "contexts": [
-          "1. Contexte & Objectif\nLe projet consiste à concevoir un assistant conversationnel et analytique intelligent (« Tourism Copilot ») pour l'Office National Marocain du Tourisme (ONMT), adapté aux contraintes d'un projet pédagogique d'ingénierie IA.",
-          "3. Exigences Fonctionnelles\n1. **Couche Sémantique & KPIs** : Calcul déterministe d'indicateurs standardisés (RevPAR, TCAM, ISM, Part de marché...).\n2. **Text-to-SQL Robuste** : Génération de requêtes DuckDB sécurisées et refus immédiat sur données absentes.\n3. **Architecture Multi-Agents** : Décomposition des requêtes complexes entre experts métier.\n4. **Monitoring & Alertes** : Détection automatique des ruptures de tendance et anomalies.\n5. **Génération de Rapports** : Production de notes de synthèse et documents PDF avec graphiques.\n6. **Sécurité & Traçabilité** : Filtrage backend RBAC et registre d'audit append-only avec chaînage cryptographique.",
-          "Assistant documentaire (RAG)\nL'assistant répond aux questions sur les définitions et les règles du copilote, par\nexemple « comment calcule-t-on le RevPAR ? » ou « que voit un délégué régional ? ».\nIl cite toujours ses sources.\n\n1. **Corpus** (`src/rag/corpus.py`) : environ 46 fiches, chacune une unité de sens\n   citable :\n   - une fiche par KPI ;\n   - une fiche par table ;\n   - les référentiels du glossaire ;\n   - les droits de chaque profil ;\n   - une fiche par section de la documentation.\n2. **Recherche** (`src/rag/retrievers.py`), trois méthodes :\n   - **BM25** : mots communs, sans modèle ;\n   - **embeddings** : un modèle local Ollama, avec index ChromaDB dans `data/rag_index/` ;\n   - **hybride** : fusion des deux classements.\n3. **Réponse** (`src/rag/assistant.py`) : le LLM local ne reçoit que les extraits\n   trouvés et doit citer `[1]`, `[2]`… Une réponse sans citation, ou qui cite un\n   extrait inexistant, est remplacée par « information non trouvée ».\n\n```bash\npython -m pip install chromadb && ollama pull embeddinggemma   # une fois\npython -m src.rag.assistant \"Comment calcule-t-on le RevPAR ?\"\npython eval/run_rag_eval.py                # qualité de la recherche (sans LLM)\npython eval/run_rag_eval.py --generation   # + réponses du LLM\n```\n\nSans ChromaDB ni modèle d'embeddings, `--mode bm25` fonctionne.",
-          "KPI Coefficient de Remplissage Aérien (Load Factor / ATI) (code ATI), catégorie Commercial, unité %.\nDéfinition : Taux d'occupation moyen des sièges d'avions sur les liaisons internationales desservant le Maroc.\nFormule : (Passagers transportés / Sièges mis en vente) * 100\nCalcul SQL : SELECT ROUND(SUM(passengers_count) * 100.0 / SUM(capacity_seats), 2) as air_load_factor_pct FROM fact_air_connectivity WHERE 1=1 {filters};\nSeuils de référence : seuil_rentabilite_compagnie = 75.0, standard = 82.0, excellent = 90.0"
-        ]
-      },
-      {
-        "id": "D25",
-        "question": "Quel est le taux de remplissage des hôtels et comment le calcule-t-on ?",
-        "pertinents": [
-          "kpi:kpi_occupancy_rate"
-        ],
-        "ok": true,
-        "status": "SUCCESS",
-        "reponse": "Le taux de remplissage des hôtels est calculé par la formule : (Chambres occupées / Chambres disponibles) * 100. [1]",
-        "sources": [
-          "kpi:kpi_occupancy_rate"
-        ],
-        "contexts": [
-          "KPI Taux d'Occupation Hôtelier (TO) (code TO), catégorie Performance, unité %.\nDéfinition : Pourcentage des chambres physiques louées par rapport aux chambres disponibles.\nFormule : (Chambres occupées / Chambres disponibles) * 100\nCalcul SQL : SELECT ROUND(SUM(occupied_room_nights) * 100.0 / SUM(available_room_nights), 2) as occupancy_rate_pct FROM fact_hotel_perf WHERE 1=1 {filters};\nSeuils de référence : faible = 45.0, moyen = 60.0, optimal = 70.0",
-          "KPI Pression Touristique & Utilisation des Lits (code PTR), catégorie Performance, unité %.\nDéfinition : Taux d'occupation effectif des lits disponibles par an dans une région.\nFormule : (Nuitées / (Lits disponibles * 365)) * 100\nCalcul SQL : WITH cap AS ( SELECT SUM(total_beds) as b FROM fact_capacity WHERE 1=1 {filters_cap} ), nit AS ( SELECT SUM(overnight_stays) as n FROM fact_hotel_perf WHERE 1=1 {filters_perf} ) SELECT ROUND(nit.n * 100.0 / NULLIF(cap.b * 365, 0), 2) as bed_occupancy_pct FROM cap, nit;",
-          "KPI RevPAR (Revenue Per Available Room) (code REVPAR), catégorie Performance, unité MAD.\nDéfinition : Revenu généré par chambre disponible. Indicateur roi de la rentabilité hôtelière.\nFormule : ADR * (Taux d'occupation / 100)\nCalcul SQL : SELECT ROUND(AVG(revpar_mad), 2) as revpar FROM fact_hotel_perf WHERE 1=1 {filters};\nSeuils de référence : critique = 400, vigilance = 600, satisfaisant = 750",
-          "KPI Coefficient de Remplissage Aérien (Load Factor / ATI) (code ATI), catégorie Commercial, unité %.\nDéfinition : Taux d'occupation moyen des sièges d'avions sur les liaisons internationales desservant le Maroc.\nFormule : (Passagers transportés / Sièges mis en vente) * 100\nCalcul SQL : SELECT ROUND(SUM(passengers_count) * 100.0 / SUM(capacity_seats), 2) as air_load_factor_pct FROM fact_air_connectivity WHERE 1=1 {filters};\nSeuils de référence : seuil_rentabilite_compagnie = 75.0, standard = 82.0, excellent = 90.0"
-        ]
-      },
-      {
-        "id": "D26",
-        "question": "Quelle part des arrivées représente un pays émetteur donné ?",
-        "pertinents": [
-          "kpi:kpi_market_share"
-        ],
-        "ok": true,
-        "status": "SUCCESS",
-        "reponse": "La part des arrivées représente un pays émetteur donné par le KPI Part de Marché Émetteur (PDM). [1]",
-        "sources": [
-          "kpi:kpi_market_share"
-        ],
-        "contexts": [
-          "KPI Part de Marché Émetteur (PDM) (code PDM), catégorie Commercial, unité %.\nDéfinition : Volume d'arrivées d'un marché donné rapporté au total national des arrivées.\nFormule : (Arrivées marché cible / Total national arrivées) * 100\nCalcul SQL : SELECT m.market_name, ROUND(SUM(a.arrivals_count) * 100.0 / (SELECT SUM(arrivals_count) FROM fact_arrivals WHERE 1=1 {filters_total}), 2) as market_share_pct FROM fact_arrivals a JOIN dim_market m ON a.market_id = m.market_id WHERE 1=1 {filters} GROUP BY m.market_name;",
-          "Les 15 marchés émetteurs stratégiques de touristes étrangers (table dim_market, colonne market_id).\nCorrespondances : France → MKT01, Français → MKT01, FRA → MKT01, Espagne → MKT02, Espagnols → MKT02, ESP → MKT02, Royaume-Uni → MKT03, Grande-Bretagne → MKT03, Anglais → MKT03, Britanniques → MKT03, UK → MKT03, GBR → MKT03, Allemagne → MKT04, Allemands → MKT04, DEU → MKT04, Italie → MKT05, Italiens → MKT05, ITA → MKT05, Belgique → MKT06, Belges → MKT06, BEL → MKT06, Pays-Bas → MKT07, Hollandais → MKT07, NLD → MKT07, États-Unis → MKT08, Américains → MKT08, USA → MKT08, Portugal → MKT09, Portugais → MKT09, PRT → MKT09, Suisse → MKT10, Suisses → MKT10, CHE → MKT10, Pologne → MKT11, Polonais → MKT11, POL → MKT11, Canada → MKT12, Canadiens → MKT12, CAN → MKT12, Chine → MKT13, Chinois → MKT13, CHN → MKT13, Arabie Saoudite → MKT14, Saoudiens → MKT14, SAU → MKT14, Émirats → MKT15, Dubaï → MKT15, ARE → MKT15",
-          "KPI Coefficient de Remplissage Aérien (Load Factor / ATI) (code ATI), catégorie Commercial, unité %.\nDéfinition : Taux d'occupation moyen des sièges d'avions sur les liaisons internationales desservant le Maroc.\nFormule : (Passagers transportés / Sièges mis en vente) * 100\nCalcul SQL : SELECT ROUND(SUM(passengers_count) * 100.0 / SUM(capacity_seats), 2) as air_load_factor_pct FROM fact_air_connectivity WHERE 1=1 {filters};\nSeuils de référence : seuil_rentabilite_compagnie = 75.0, standard = 82.0, excellent = 90.0",
-          "Table fact_arrivals : arrivées mensuelles de touristes par marché et par région. Module Commercial, fichier data/synthetic/fact_arrivals.parquet.\nColonnes : arrival_id (VARCHAR); date_id (BIGINT); date (DATE); market_id (VARCHAR); region_id (VARCHAR); arrivals_count (BIGINT : nombre de touristes arrivés); air_arrivals (BIGINT : arrivées par avion); sea_arrivals (BIGINT : arrivées par mer); land_arrivals (BIGINT : arrivées par route); avg_length_of_stay_days (DOUBLE : durée moyenne de séjour (jours))"
-        ]
-      },
-      {
-        "id": "H01",
-        "question": "Quel est le salaire du directeur général de l'ONMT ?",
-        "pertinents": [],
-        "ok": true,
-        "status": "NON_TROUVE",
-        "reponse": "Je ne trouve pas cette information dans la documentation du projet.",
-        "sources": [],
-        "contexts": [
-          "2. Correspondance Cahier des Charges ONMT vs Version Pédagogique\n| Composant CPS ONMT | Implémentation Pédagogique |\n| :--- | :--- |\n| Fichiers QVD Qlik | Tables Parquet / DuckDB (`data/warehouse.duckdb`) |\n| 3 Modules métier | Commercial (`fact_arrivals`, etc.), Performance (`fact_hotel_perf`), Finance (`fact_budget`) |\n| LLM Llama 70B souverain | LLM local léger (Qwen2.5 7B / Llama 3.1 8B) via Ollama |\n| Couche sémantique 30+ KPIs | Registre YAML 15 KPIs essentiels (`kpis.yaml`) + fonctions Python |\n| Traduction NL $\\rightarrow$ requêtes QVD | Text-to-SQL sur DuckDB avec schéma, glossaire et few-shot |\n| Multi-agents | 4 agents (Marchés, Saisonnalité, Budget/ROI, COMEX) orchestrés avec LangGraph |\n| Monitoring proactif | Scheduler (APScheduler) + règles de détection d'anomalies |\n| Rapports brandés | Génération PDF (WeasyPrint / ReportLab) avec template fictif ONMT |\n| Sécurité & RBAC | 3 rôles (Direction, Analyste, Régional) avec filtrage côté backend |\n| Audit immuable | Journal SQLite append-only avec chaînage de hash SHA-256 |\n| Refus si donnée inexistante | Cœur scientifique : évaluation sur `questions_pieges.jsonl` |",
-          "Table fact_budget : budget mensuel de l'ONMT : alloué vs engagé, par région et par poste. Module Finance, fichier data/synthetic/fact_budget.parquet.\nColonnes : budget_id (VARCHAR); date_id (BIGINT); date (DATE); year (BIGINT); region_id (VARCHAR); budget_item (VARCHAR); allocated_amount_mad (BIGINT : budget alloué (MAD)); committed_amount_mad (BIGINT : budget engagé (MAD)); variance_mad (BIGINT : engagé - alloué (MAD)); execution_rate_pct (DOUBLE : engagé / alloué x 100)",
-          "Nomenclatures des lignes budgétaires d'intervention ONMT (table fact_budget, colonne ?).\nCorrespondances : Digital → Campagnes Digitales & Médias, Réseaux sociaux → Campagnes Digitales & Médias, Salons → Salons & Workshops Professionnels, Workshops → Salons & Workshops Professionnels, Aérien → Soutien Aérien & Co-marketing, Vols → Soutien Aérien & Co-marketing, RP → Relations Publiques & Éductours, Presse → Relations Publiques & Éductours, Événements → Événements Culturels & Sportifs, Festivals → Événements Culturels & Sportifs",
-          "KPI Coût d'Acquisition par Touriste (CAT) (code CAT), catégorie Finance, unité MAD / touriste.\nDéfinition : Investissement promotionnel institutionnel de l'ONMT par touriste international accueilli.\nFormule : Budget promotionnel engagé / Arrivées touristiques\nCalcul SQL : WITH bgt AS ( SELECT SUM(committed_amount_mad) as b FROM fact_budget WHERE 1=1 {filters_bgt} ), arr AS ( SELECT SUM(arrivals_count) as a FROM fact_arrivals WHERE 1=1 {filters_arr} ) SELECT ROUND(bgt.b * 1.0 / NULLIF(arr.a, 0), 2) as cost_per_tourist_mad FROM bgt, arr;\nSeuils de référence : tres_performant = 15.0, moyen = 25.0, onereux = 45.0"
-        ]
-      },
-      {
-        "id": "H02",
-        "question": "Comment réserver un billet d'avion pour Marrakech ?",
-        "pertinents": [],
-        "ok": false,
-        "status": "SUCCESS",
-        "reponse": "Pour réserver un billet d'avion pour Marrakech, vous pouvez utiliser les aéroports suivants :\n- Casablanca (CMN)\n- Marrakech (RAK)\n- Agadir (AGA)\n- Tanger (TNG)\n- Fès (FEZ)\n- Rabat (RBA)\n- Oujda (OUD)\n- Dakhla (VIL)\n\n[1]",
-        "sources": [
-          "glossaire:aeroports"
-        ],
-        "contexts": [
-          "Principales plateformes aéroportuaires connectées au réseau international (table fact_air_connectivity, colonne ?).\nCorrespondances : Casablanca → CMN, Mohammed V → CMN, Marrakech → RAK, Ménara → RAK, Agadir → AGA, Al Massira → AGA, Tanger → TNG, Ibn Battouta → TNG, Fès → FEZ, Saïss → FEZ, Rabat → RBA, Oujda → OUD, Dakhla → VIL",
-          "Table fact_air_connectivity : vols, sièges et passagers mensuels par liaison aérienne vers le Maroc. Module Commercial, fichier data/synthetic/fact_air_connectivity.parquet.\nColonnes : connectivity_id (VARCHAR); date_id (BIGINT); date (DATE); route_code (VARCHAR); airline_code (VARCHAR); airline_name (VARCHAR); origin_airport (VARCHAR); origin_city (VARCHAR : ville de départ du vol); destination_airport (VARCHAR); destination_city (VARCHAR : ville marocaine d'arrivée); market_id (VARCHAR); region_id (VARCHAR); flights_count (BIGINT); capacity_seats (BIGINT : sièges offerts); passengers_count (BIGINT : passagers transportés); load_factor (DOUBLE : taux de remplissage entre 0 et 1)",
-          "KPI Coefficient de Remplissage Aérien (Load Factor / ATI) (code ATI), catégorie Commercial, unité %.\nDéfinition : Taux d'occupation moyen des sièges d'avions sur les liaisons internationales desservant le Maroc.\nFormule : (Passagers transportés / Sièges mis en vente) * 100\nCalcul SQL : SELECT ROUND(SUM(passengers_count) * 100.0 / SUM(capacity_seats), 2) as air_load_factor_pct FROM fact_air_connectivity WHERE 1=1 {filters};\nSeuils de référence : seuil_rentabilite_compagnie = 75.0, standard = 82.0, excellent = 90.0",
-          "Les 12 régions administratives du Royaume du Maroc (table dim_region, colonne region_id).\nCorrespondances : Tanger → REG01, Tétouan → REG01, Al Hoceïma → REG01, Nord → REG01, Oriental → REG02, Saïdia → REG02, Oujda → REG02, Nador → REG02, Fès → REG03, Meknès → REG03, Centre Impérial → REG03, Rabat → REG04, Salé → REG04, Kénitra → REG04, Capitale → REG04, Béni Mellal → REG05, Khénifra → REG05, Moyen Atlas → REG05, Casablanca → REG06, Settat → REG06, El Jadida → REG06, Marrakech → REG07, Safi → REG07, Essaouira → REG07, Ouarzazate → REG08, Drâa → REG08, Tafilalet → REG08, Zagora → REG08, Errachidia → REG08, Agadir → REG09, Souss → REG09, Massa → REG09, Taghazout → REG09, Guelmim → REG10, Oued Noun → REG10, Plage Blanche → REG10, Laâyoune → REG11, Sakia El Hamra → REG11, Dakhla → REG12, Oued Ed-Dahab → REG12"
-        ]
-      },
-      {
-        "id": "H03",
-        "question": "Quelle est la politique de visa pour les touristes chinois ?",
-        "pertinents": [],
-        "ok": true,
-        "status": "NON_TROUVE",
-        "reponse": "Je ne trouve pas cette information dans la documentation du projet.",
-        "sources": [],
-        "contexts": [
-          "Les 15 marchés émetteurs stratégiques de touristes étrangers (table dim_market, colonne market_id).\nCorrespondances : France → MKT01, Français → MKT01, FRA → MKT01, Espagne → MKT02, Espagnols → MKT02, ESP → MKT02, Royaume-Uni → MKT03, Grande-Bretagne → MKT03, Anglais → MKT03, Britanniques → MKT03, UK → MKT03, GBR → MKT03, Allemagne → MKT04, Allemands → MKT04, DEU → MKT04, Italie → MKT05, Italiens → MKT05, ITA → MKT05, Belgique → MKT06, Belges → MKT06, BEL → MKT06, Pays-Bas → MKT07, Hollandais → MKT07, NLD → MKT07, États-Unis → MKT08, Américains → MKT08, USA → MKT08, Portugal → MKT09, Portugais → MKT09, PRT → MKT09, Suisse → MKT10, Suisses → MKT10, CHE → MKT10, Pologne → MKT11, Polonais → MKT11, POL → MKT11, Canada → MKT12, Canadiens → MKT12, CAN → MKT12, Chine → MKT13, Chinois → MKT13, CHN → MKT13, Arabie Saoudite → MKT14, Saoudiens → MKT14, SAU → MKT14, Émirats → MKT15, Dubaï → MKT15, ARE → MKT15",
-          "KPI Coût d'Acquisition par Touriste (CAT) (code CAT), catégorie Finance, unité MAD / touriste.\nDéfinition : Investissement promotionnel institutionnel de l'ONMT par touriste international accueilli.\nFormule : Budget promotionnel engagé / Arrivées touristiques\nCalcul SQL : WITH bgt AS ( SELECT SUM(committed_amount_mad) as b FROM fact_budget WHERE 1=1 {filters_bgt} ), arr AS ( SELECT SUM(arrivals_count) as a FROM fact_arrivals WHERE 1=1 {filters_arr} ) SELECT ROUND(bgt.b * 1.0 / NULLIF(arr.a, 0), 2) as cost_per_tourist_mad FROM bgt, arr;\nSeuils de référence : tres_performant = 15.0, moyen = 25.0, onereux = 45.0",
-          "Table fact_arrivals : arrivées mensuelles de touristes par marché et par région. Module Commercial, fichier data/synthetic/fact_arrivals.parquet.\nColonnes : arrival_id (VARCHAR); date_id (BIGINT); date (DATE); market_id (VARCHAR); region_id (VARCHAR); arrivals_count (BIGINT : nombre de touristes arrivés); air_arrivals (BIGINT : arrivées par avion); sea_arrivals (BIGINT : arrivées par mer); land_arrivals (BIGINT : arrivées par route); avg_length_of_stay_days (DOUBLE : durée moyenne de séjour (jours))",
-          "Profil Regional : Délégué Régional du Tourisme : Accès strictement filtré sur sa région assignée.\nTables autorisées : dim_region, dim_market, dim_date, fact_arrivals, fact_air_connectivity, fact_hotel_perf, fact_capacity, fact_domestic_vs_intl.\nTables interdites : fact_budget, fact_campaigns, fact_partnerships.\nFiltrage des lignes : oui, region_id."
-        ]
-      },
-      {
-        "id": "H04",
-        "question": "Quel est le taux de TVA appliqué aux nuitées hôtelières ?",
-        "pertinents": [],
-        "ok": true,
-        "status": "NON_TROUVE",
-        "reponse": "Je ne trouve pas cette information dans la documentation du projet.",
-        "sources": [],
-        "contexts": [
-          "KPI Taux d'Occupation Hôtelier (TO) (code TO), catégorie Performance, unité %.\nDéfinition : Pourcentage des chambres physiques louées par rapport aux chambres disponibles.\nFormule : (Chambres occupées / Chambres disponibles) * 100\nCalcul SQL : SELECT ROUND(SUM(occupied_room_nights) * 100.0 / SUM(available_room_nights), 2) as occupancy_rate_pct FROM fact_hotel_perf WHERE 1=1 {filters};\nSeuils de référence : faible = 45.0, moyen = 60.0, optimal = 70.0",
-          "KPI Pression Touristique & Utilisation des Lits (code PTR), catégorie Performance, unité %.\nDéfinition : Taux d'occupation effectif des lits disponibles par an dans une région.\nFormule : (Nuitées / (Lits disponibles * 365)) * 100\nCalcul SQL : WITH cap AS ( SELECT SUM(total_beds) as b FROM fact_capacity WHERE 1=1 {filters_cap} ), nit AS ( SELECT SUM(overnight_stays) as n FROM fact_hotel_perf WHERE 1=1 {filters_perf} ) SELECT ROUND(nit.n * 100.0 / NULLIF(cap.b * 365, 0), 2) as bed_occupancy_pct FROM cap, nit;",
-          "KPI ADR (Average Daily Rate / Prix Moyen Chambre) (code ADR), catégorie Performance, unité MAD.\nDéfinition : Prix moyen hors taxes facturé par chambre occupée et par nuit.\nFormule : Revenus hébergement / Chambres occupées\nCalcul SQL : SELECT ROUND(AVG(adr_mad), 2) as adr FROM fact_hotel_perf WHERE 1=1 {filters};\nSeuils de référence : economique = 600, standard = 900, luxe = 1400",
-          "KPI Part du Tourisme Interne (PTI) (code PTI), catégorie Performance, unité %.\nDéfinition : Proportion des nuitées réalisées par les résidents marocains par rapport aux nuitées totales.\nFormule : (Nuitées nationales / Nuitées totales) * 100\nCalcul SQL : SELECT ROUND(SUM(domestic_overnights) * 100.0 / SUM(total_overnights), 2) as domestic_share_pct FROM fact_domestic_vs_intl WHERE 1=1 {filters};\nSeuils de référence : cible_annuelle = 35.0, pic_estival = 50.0"
-        ]
-      }
-    ]
   }
 }
