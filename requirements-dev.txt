@@ -1,0 +1,5 @@
+# Outils de développement : tests, qualité du code, notebooks
+-r requirements.txt
+pytest>=8.0
+ruff>=0.6
+jupyter

@@ -36,10 +36,29 @@ onmpt_pedagogique/
 └── docs/              # architecture, cahier des charges pédagogique
 ```
 
-## Démarrage
+## Démarrage avec Docker (recommandé)
+
+Prérequis : Docker Desktop démarré, et Ollama lancé sur la machine avec le modèle
+(`ollama pull qwen2.5-coder:3b`). Le LLM reste sur la machine hôte : le conteneur
+l'appelle via `host.docker.internal`, et aucune donnée ne sort de la machine.
 
 ```bash
-pip install -r requirements.txt
+docker compose build tests                     # image légère (~0,5 Go)
+docker compose run --rm tests                  # suite de tests
+
+docker compose --profile eval build eval       # image d'évaluation (MLflow, ChromaDB, RAGAS)
+docker compose --profile eval run --rm eval    # évaluation de bout en bout (≈ 30-40 min sur CPU)
+docker compose --profile eval up mlflow        # interface MLflow : http://localhost:5000
+```
+
+Au premier lancement, le conteneur génère l'entrepôt DuckDB (graine fixe, résultat identique).
+L'entrepôt, les rapports (`eval/results/`) et le suivi MLflow (`mlruns/`) sont stockés sur la
+machine hôte via des volumes.
+
+## Démarrage sans Docker
+
+```bash
+pip install -r requirements-dev.txt
 
 # 1. (optionnel) Re-télécharger les sources publiques dans data/raw/
 python -m src.data.downloader

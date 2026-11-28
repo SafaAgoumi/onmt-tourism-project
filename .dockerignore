@@ -1,0 +1,22 @@
+# Ne pas envoyer au moteur Docker ce qui est inutile, volumineux ou régénérable
+.git
+.gitignore
+**/__pycache__
+**/*.pyc
+.ipynb_checkpoints
+.venv
+venv
+.env
+
+# Données brutes (16 Mo, re-téléchargeables) et artefacts régénérés
+data/raw
+data/*.duckdb
+data/*.db
+data/sandbox
+
+# Résultats d'exécution (montés en volume, pas copiés dans l'image)
+eval/results
+mlruns
+
+notebooks
+docs

@@ -1,21 +1,50 @@
-version: '3.8'
+# Tourism Copilot : services Docker
+#
+#   docker compose run --rm tests                 # suite de tests (image légère)
+#   docker compose --profile eval run --rm eval   # évaluation de bout en bout avec le LLM
+#   docker compose --profile eval up mlflow       # interface MLflow : http://localhost:5000
+#
+# Prérequis : Ollama lancé sur la machine hôte avec le modèle téléchargé
+# (ollama pull qwen2.5-coder:3b). Aucune donnée ne sort de la machine.
+
+x-commun: &commun
+  environment:
+    LLM_PROVIDER: ollama
+    OLLAMA_BASE_URL: http://host.docker.internal:11434
+    DEFAULT_FAST_MODEL: qwen2.5-coder:3b
+    MLFLOW_TRACKING_URI: file:///app/mlruns
+  volumes:
+    - ./data:/app/data                 # entrepôt DuckDB et bacs à sable RBAC (persistants)
+    - ./eval/results:/app/eval/results # rapports d'évaluation
+    - ./mlruns:/app/mlruns             # suivi des expériences MLflow
+  extra_hosts:
+    - "host.docker.internal:host-gateway"
 
 services:
-  app:
-    build: .
-    container_name: tourism_copilot_app
+  tests:
+    <<: *commun
+    build:
+      context: .
+      target: runtime
+    image: tourism-copilot:runtime
+
+  eval:
+    <<: *commun
+    build:
+      context: .
+      target: eval
+    image: tourism-copilot:eval
+    profiles: ["eval"]
+
+  mlflow:
+    <<: *commun
+    build:
+      context: .
+      target: eval
+    image: tourism-copilot:eval
+    profiles: ["eval"]
+    entrypoint: []
+    command: ["mlflow", "ui", "--host", "0.0.0.0", "--port", "5000",
+              "--backend-store-uri", "file:///app/mlruns"]
     ports:
-      - "8501:8501" # Streamlit
-      - "8000:8000" # FastAPI
-    volumes:
-      - ./data:/app/data
-      - ./config:/app/config
-      - ./src:/app/src
-    environment:
-      - LLM_PROVIDER=ollama
-      - OLLAMA_BASE_URL=http://host.docker.internal:11434
-      - DEFAULT_FAST_MODEL=qwen2.5-coder:3b
-      - DEFAULT_REPORT_MODEL=llama3.1:8b
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
-    restart: unless-stopped
+      - "5000:5000"
