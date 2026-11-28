@@ -54,9 +54,8 @@ def main():
         print("✗ MLflow n'est pas installé : python -m pip install mlflow")
         sys.exit(2)
     import mlflow
-    from src.tracking.mlflow_tracking import DEFAULT_TRACKING_URI
-    import os
-    mlflow.set_tracking_uri(os.getenv("MLFLOW_TRACKING_URI", DEFAULT_TRACKING_URI))
+    from src.tracking.mlflow_tracking import tracking_uri
+    mlflow.set_tracking_uri(tracking_uri())
 
     done = already_imported()
     reports = sorted(p for p in RESULTS_DIR.glob("e2e_*.json") if "offline" not in p.name)

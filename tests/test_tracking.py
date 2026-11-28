@@ -61,7 +61,8 @@ class TestEnregistrement(unittest.TestCase):
     def test_run_enregistre_puis_relu(self):
         import mlflow
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
-            os.environ["MLFLOW_TRACKING_URI"] = Path(tmp).as_uri()
+            os.environ["MLFLOW_TRACKING_URI"] = f"sqlite:///{(Path(tmp) / 'mlflow.db').as_posix()}"
+            os.environ["MLFLOW_ARTIFACTS_DIR"] = str(Path(tmp) / "artifacts")
             try:
                 run_id = log_run("e2e", "test", {"modele": "m"}, e2e_metrics(SUMMARY))
                 run = mlflow.get_run(run_id)
@@ -69,6 +70,8 @@ class TestEnregistrement(unittest.TestCase):
                 self.assertAlmostEqual(run.data.metrics["exactitude_gold_pct"], 52.0)
             finally:
                 os.environ.pop("MLFLOW_TRACKING_URI", None)
+                os.environ.pop("MLFLOW_ARTIFACTS_DIR", None)
+                mlflow.set_tracking_uri(None)
 
 
 if __name__ == "__main__":

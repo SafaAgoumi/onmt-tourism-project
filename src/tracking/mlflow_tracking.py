@@ -25,7 +25,11 @@ from pathlib import Path
 from typing import Any, Dict, Optional
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
-DEFAULT_TRACKING_URI = (BASE_DIR / "mlruns").as_uri()
+# MLflow 3 stocke le suivi dans une base (SQLite : un seul fichier local) et les pièces
+# jointes (rapports JSON) dans un dossier. Les deux restent dans mlruns/.
+MLRUNS_DIR = BASE_DIR / "mlruns"
+DEFAULT_TRACKING_URI = f"sqlite:///{(MLRUNS_DIR / 'mlflow.db').as_posix()}"
+DEFAULT_ARTIFACTS_DIR = MLRUNS_DIR / "artifacts"
 
 EXPERIMENTS = {
     "e2e": "text2sql_bout_en_bout",
@@ -78,6 +82,26 @@ def _safe_metric_name(name: str) -> str:
     return "".join(c if c.isalnum() or c in "_-./ " else "_" for c in name)
 
 
+def tracking_uri() -> str:
+    uri = os.getenv("MLFLOW_TRACKING_URI", DEFAULT_TRACKING_URI)
+    if uri.startswith("sqlite:///"):                       # créer le dossier de la base si besoin
+        Path(uri[len("sqlite:///"):]).parent.mkdir(parents=True, exist_ok=True)
+    return uri
+
+
+def setup_experiment(kind: str):
+    """Pointe MLflow vers la base locale et crée l'expérience (pièces jointes dans mlruns/artifacts)."""
+    import mlflow
+    uri = tracking_uri()
+    mlflow.set_tracking_uri(uri)
+    name = EXPERIMENTS.get(kind, kind)
+    if mlflow.get_experiment_by_name(name) is None:
+        artifacts = Path(os.getenv("MLFLOW_ARTIFACTS_DIR", DEFAULT_ARTIFACTS_DIR))
+        artifacts.mkdir(parents=True, exist_ok=True)
+        mlflow.create_experiment(name, artifact_location=artifacts.resolve().as_uri())
+    return mlflow.set_experiment(name)
+
+
 def log_run(kind: str, run_name: str, params: Dict[str, Any], metrics: Dict[str, float],
             artifact: Optional[Path] = None, tags: Optional[Dict[str, str]] = None) -> Optional[str]:
     """Enregistre un run. Renvoie son identifiant, ou None si MLflow est absent."""
@@ -86,8 +110,7 @@ def log_run(kind: str, run_name: str, params: Dict[str, Any], metrics: Dict[str,
         return None
     import mlflow
 
-    mlflow.set_tracking_uri(os.getenv("MLFLOW_TRACKING_URI", DEFAULT_TRACKING_URI))
-    mlflow.set_experiment(EXPERIMENTS.get(kind, kind))
+    setup_experiment(kind)
     with mlflow.start_run(run_name=run_name) as run:
         mlflow.log_params({k: str(v) for k, v in params.items()})
         mlflow.log_metrics({_safe_metric_name(k): v for k, v in metrics.items()})
