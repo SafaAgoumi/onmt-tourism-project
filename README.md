@@ -224,6 +224,58 @@ l'exactitude ne s'améliore pas, le filtrage reste une option. Le gain de latenc
 espéré n'a pas pu être mesuré : la mémoire de la machine était saturée pendant ces
 deux runs.
 
+### Couche KPI : le modèle choisit une formule au lieu d'écrire le SQL
+
+Le modèle de 3B se trompe surtout en écrivant le calcul : jointures qui multiplient les
+lignes, ratios faux, colonnes inventées. Pour les questions d'indicateurs, il remplit
+désormais une demande structurée (mesure, filtres, regroupement, tri, comparaison entre
+deux années). Le SQL est construit à partir de formules écrites une seule fois.
+
+```
+question → le LLM choisit une mesure (JSON contraint par schéma, catalogue limité au profil)
+         → corrections déterministes de la forme (« quel mois » ajoute un regroupement par mois…)
+         → contrôle de couverture : chaque mot de la question doit être expliqué
+         → SQL compilé depuis src/semantic/metrics.yaml → couches B, RBAC et C, sources
+         → sinon : Text-to-SQL classique
+```
+
+- `src/semantic/metrics.yaml` : 44 mesures (dont les KPI officiels TO, ADR, RevPAR, PTI,
+  PDM, ALOS, PTR, ATI, TEB, CAT, ROI) et 14 dimensions ;
+- `src/semantic/metrics.py` : compilation de la demande en SQL ;
+- `src/llm/kpi_router.py` : choix par le LLM, corrections, contrôle de couverture ;
+- `python eval/run_kpi_eval.py` : mesure sans LLM. 45 questions gold sur 50 sont
+  exprimables, et 42 des 45 donnent le chiffre attendu quand la demande est correcte.
+
+Le **contrôle de couverture** est indispensable. Sans lui, le modèle prenait une mesure
+voisine : « le chiffre d'affaires des stations de ski de Dakhla » devenait le revenu
+hôtelier de Dakhla, « les passagers arrivés par ferry à l'aéroport de Marrakech »
+devenait les arrivées maritimes de Marrakech. Le chiffre était réel, mais répondait à
+une autre question. Un mot inexpliqué (« ski », « ferry », « hélicoptères ») renvoie
+maintenant au Text-to-SQL, qui sait refuser.
+
+Mesuré sur les 90 questions (`qwen2.5-coder:3b`, `KPI_LAYER=0` ou `--sans-kpi` pour
+comparer) :
+
+| | Text-to-SQL seul | Couche KPI | + corrections de la demande |
+|---|---|---|---|
+| Gold | 25/50 | 30/50 | **38/50** |
+| Réponses par la couche KPI (exactes) | — | 42 (30) | 41 (38) |
+| Pièges dev / heldout | 10/10 · 14/15 | 10/10 · 14/15 | 10/10 · 14/15 |
+| Refus abusifs | 4/15 | 2/15 | 2/15 |
+| Erreurs SQL | 9 | 2 | 3 |
+| Latence médiane | 28 s | 31 s | 32 s |
+
+Les corrections ont été écrites en regardant les erreurs du premier run KPI. Le second
+run les confirme sur un nouveau passage du modèle (38/50), mais pas sur des questions
+inédites : les 15 questions heldout légitimes restent la vérification la plus honnête.
+
+Ce qui reste faux dans la couche KPI : **G10**, un conflit de définition (taux de
+remplissage aérien : 82,74 % en passagers ÷ sièges, définition officielle ; 80,62 %
+attendus, moyenne des taux par vol), et **G20 / G46**, des réponses justes dans un format
+autre que celui attendu. Les 9 questions qui sortent de la couche (partenariats,
+croisements ad hoc, filtre ligne à ligne, indice de Herfindahl) restent au Text-to-SQL,
+où le modèle de 3B n'en réussit aucune.
+
 ### Réparation déterministe du SQL
 
 Quand DuckDB rejette une colonne calendaire mal placée, le pipeline réécrit le SQL
@@ -260,7 +312,7 @@ pays CLDR en français, villes OpenFlights) sont versionnés. Pour les reconstru
 | Journal d'audit chaîné | ✅ |
 | Guard-rails de refus (3 couches pilotées par le catalogue de données) | ✅ couche A : 26/27 sur pièges inédits, 0 refus abusif sur 50 gold ; concepts absurdes laissés au LLM |
 | RBAC backend (bac à sable DuckDB par profil, lecture seule, sans accès fichiers) | ✅ 15/15 attaques bloquées, 0 fuite, requêtes légitimes exactes |
-| Text-to-SQL de bout en bout, `qwen2.5-coder:3b` local (`eval/run_e2e_eval.py`) | 🟨 gold 25-26/50, pièges 10/10 et 14/15, 4/15 refus abusifs ; filtrage du schéma essayé, sans gain |
+| Text-to-SQL de bout en bout, `qwen2.5-coder:3b` local (`eval/run_e2e_eval.py`) | 🟨 avec la couche KPI : gold 38/50 (25/50 en Text-to-SQL seul), pièges 10/10 et 14/15, 2/15 refus abusifs, latence médiane 32 s ; filtrage du schéma essayé, sans gain |
 | Réponses sourcées et raisonnement affiché | ✅ sources citées sur 100 % des réponses chiffrées |
 | Alertes proactives (`src/monitoring/alerts.py`) | ✅ 6/6 anomalies injectées retrouvées, 0 fausse alerte |
 | Assistant documentaire RAG (`src/rag/`) | 🟨 recherche embeddings succès@1 77 % / @3 100 % (BM25 62 % / 81 %), hybride tables gold@5 100 % ; réponses bien sourcées 21/26, hors corpus refusées 3/4 ; RAGAS (juge local 3B) : fidélité indicative seulement, pertinence inexploitable |
