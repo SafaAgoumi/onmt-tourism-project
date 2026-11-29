@@ -1,0 +1,154 @@
+{
+  "juge": "qwen2.5-coder:3b",
+  "resume": {
+    "reponses_jugees": 23,
+    "fidelite_moyenne": 0.616304347826087,
+    "pertinence_moyenne": 0.6764347826086956,
+    "echecs_du_juge": 0,
+    "duree_min": 60.75932810833333
+  },
+  "accord_fidelite": {
+    "cas": 20,
+    "accord_pct": 80.0,
+    "fautes_detectees": 1,
+    "fautes_totales": 2,
+    "desaccords": [
+      "D13",
+      "D16",
+      "D23",
+      "H02"
+    ]
+  },
+  "accord_pertinence": {
+    "cas": 20,
+    "accord_pct": 65.0,
+    "fautes_detectees": 0,
+    "fautes_totales": 5,
+    "desaccords": [
+      "D07",
+      "D09",
+      "D10",
+      "D13",
+      "D15",
+      "D16",
+      "H02"
+    ]
+  },
+  "scores": [
+    {
+      "id": "D01",
+      "fidelite": 0.75,
+      "pertinence": 0.553
+    },
+    {
+      "id": "D02",
+      "fidelite": 0.5,
+      "pertinence": 0.574
+    },
+    {
+      "id": "D03",
+      "fidelite": 1.0,
+      "pertinence": 0.658
+    },
+    {
+      "id": "D04",
+      "fidelite": 0.5,
+      "pertinence": 0.693
+    },
+    {
+      "id": "D05",
+      "fidelite": 0.5,
+      "pertinence": 0.608
+    },
+    {
+      "id": "D06",
+      "fidelite": 1.0,
+      "pertinence": 0.608
+    },
+    {
+      "id": "D07",
+      "fidelite": 1.0,
+      "pertinence": 0.535
+    },
+    {
+      "id": "D08",
+      "fidelite": 0.75,
+      "pertinence": 0.865
+    },
+    {
+      "id": "D09",
+      "fidelite": 0.0,
+      "pertinence": 0.532
+    },
+    {
+      "id": "D10",
+      "fidelite": 1.0,
+      "pertinence": 0.471
+    },
+    {
+      "id": "D11",
+      "fidelite": 1.0,
+      "pertinence": 0.717
+    },
+    {
+      "id": "D12",
+      "fidelite": 0.5,
+      "pertinence": 0.827
+    },
+    {
+      "id": "D13",
+      "fidelite": 0.0,
+      "pertinence": 0.424
+    },
+    {
+      "id": "D15",
+      "fidelite": 0.5,
+      "pertinence": 0.991
+    },
+    {
+      "id": "D16",
+      "fidelite": 0.0,
+      "pertinence": 0.823
+    },
+    {
+      "id": "D18",
+      "fidelite": 0.25,
+      "pertinence": 0.588
+    },
+    {
+      "id": "D19",
+      "fidelite": 0.75,
+      "pertinence": 0.678
+    },
+    {
+      "id": "D21",
+      "fidelite": 1.0,
+      "pertinence": 0.741
+    },
+    {
+      "id": "D23",
+      "fidelite": 0.0,
+      "pertinence": 0.735
+    },
+    {
+      "id": "D24",
+      "fidelite": 0.875,
+      "pertinence": 0.675
+    },
+    {
+      "id": "D25",
+      "fidelite": 0.5,
+      "pertinence": 0.971
+    },
+    {
+      "id": "D26",
+      "fidelite": 1.0,
+      "pertinence": 0.452
+    },
+    {
+      "id": "H02",
+      "fidelite": 0.8,
+      "pertinence": 0.839
+    }
+  ]
+}

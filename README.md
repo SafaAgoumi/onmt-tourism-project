@@ -145,6 +145,34 @@ python eval/run_rag_eval.py --generation   # + réponses du LLM
 
 Sans ChromaDB ni modèle d'embeddings, `--mode bm25` fonctionne.
 
+### Évaluation RAGAS et validation du juge
+
+`python eval/run_ragas_eval.py` (environ 1 h sur processeur) note chaque réponse sur
+deux critères :
+
+- la **fidélité** : chaque affirmation est-elle soutenue par les extraits ?
+- la **pertinence** : la réponse répond-elle à la question ?
+
+Le juge est un LLM local. Comme il peut se tromper, on compare ses verdicts à
+20 étiquettes posées à la main avant de le lancer (`eval/ragas_etiquettes.jsonl`).
+
+Résultats du 29/11 :
+
+| Juge | Fidélité | Pertinence |
+|---|---|---|
+| `llama3.2:3b` | 23/23 échecs de format : il recopie les consignes de RAGAS au lieu de répondre en JSON | — |
+| `qwen2.5-coder:3b` | accord 80 %, 1 faute sur 2 repérée, 3 fausses alertes | accord 65 %, 0 réponse à côté repérée sur 5 |
+
+Conclusion : avec un juge de 3 milliards de paramètres, RAGAS est un signal grossier.
+
+- Une fidélité basse sert à repérer les réponses à relire.
+- Les scores ne servent pas de critère d'acceptation.
+- Le score de pertinence n'est pas utilisé.
+
+Les garanties viennent des contrôles déterministes : citation obligatoire et vérifiée,
+abstention si la réponse n'a pas de source. Un juge plus fiable demanderait un modèle
+d'au moins 7 milliards de paramètres, donc une machine de 16 Go de RAM ou plus.
+
 ## Suivi des évaluations avec MLflow
 
 Chaque évaluation (`run_e2e_eval.py`, `run_guardrail_eval.py`, `run_rbac_attacks.py`,
@@ -198,5 +226,5 @@ pays CLDR en français, villes OpenFlights) sont versionnés. Pour les reconstru
 | Text-to-SQL de bout en bout, `qwen2.5-coder:3b` local (`eval/run_e2e_eval.py`) | 🟨 gold 25-26/50, pièges 10/10 et 14/15, 4/15 refus abusifs |
 | Réponses sourcées et raisonnement affiché | ✅ sources citées sur 100 % des réponses chiffrées |
 | Alertes proactives (`src/monitoring/alerts.py`) | ✅ 6/6 anomalies injectées retrouvées, 0 fausse alerte |
-| Assistant documentaire RAG (`src/rag/`) | 🟨 recherche embeddings succès@1 77 % / @3 100 % (BM25 62 % / 81 %), hybride tables gold@5 100 % ; réponses bien sourcées 21/26, hors corpus refusées 3/4 ; fidélité du contenu à mesurer (RAGAS) |
+| Assistant documentaire RAG (`src/rag/`) | 🟨 recherche embeddings succès@1 77 % / @3 100 % (BM25 62 % / 81 %), hybride tables gold@5 100 % ; réponses bien sourcées 21/26, hors corpus refusées 3/4 ; RAGAS (juge local 3B) : fidélité indicative seulement, pertinence inexploitable |
 | Multi-agents, rapports, interface | ⬜ à faire |
