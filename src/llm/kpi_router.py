@@ -37,6 +37,7 @@ from src.semantic.metrics import (
     HINT_DIMENSION,
     MetricCompiler,
     MetricQuery,
+    UnsupportedQuery,
     normalize_filters,
 )
 
@@ -117,8 +118,15 @@ def _root(word: str) -> str:
 def _matches(token: str, vocab: set[str]) -> bool:
     if token in vocab or token.rstrip("sx") in vocab:
         return True
+    if len(token) < 4:                     # « d », « des » : pas de rapprochement par préfixe
+        return False
     r = _root(token)
     return any(v.startswith(r) or token.startswith(_root(v)) for v in vocab if len(v) >= 4)
+
+
+SHARE_WORDS = {"part", "parts", "proportion", "pourcentage", "pourcent", "pourcents", "poids", "represente",
+               "representent", "quote"}
+INTERROGATIVES = {"quel", "quelle", "quels", "quelles"}
 
 
 class KPIRouter:
@@ -230,6 +238,94 @@ class KPIRouter:
                 out.append(tok)
         return list(dict.fromkeys(out))
 
+    # ------------------------------------------------------------------ corrections
+    def _triggers(self, dim: str) -> set[str]:
+        from src.semantic.catalog import normalize
+        words = self.compiler.metrics.get("vocabulaire_dimensions", {}).get(dim, [])
+        return {normalize(w) for w in words}
+
+    def refine(self, question: str, q: MetricQuery) -> tuple[MetricQuery, list[str]]:
+        """Corrections DÉTERMINISTES de la forme de la demande, d'après les mots de la question.
+
+        Le modèle choisit bien la mesure mais se trompe souvent sur la forme : il oublie le
+        regroupement de « quel mois… », découpe par région une valeur nationale, prend une
+        « part » pour un volume, met « Maroc » en filtre. Chaque correction est notée et
+        affichée dans le raisonnement."""
+        from src.semantic.catalog import normalize
+        notes: list[str] = []
+        tokens = re.findall(r"[a-z0-9]+", normalize(question))
+        token_set = set(tokens)
+
+        # 1. Valeurs de filtre qui ne désignent aucune donnée : « Maroc », « national »,
+        #    « international ». Une valeur inconnue mais significative (« Hélicoptères ») est
+        #    gardée : la couche B la refusera.
+        for dim, values in list(q.filtres.items()):
+            kept = [v for v in values
+                    if not set(normalize(str(v)).split()) <= (GENERIC_WORDS | {"maroc", "tout", "tous"})]
+            if kept != values:
+                notes.append(f"filtre {dim} = {', '.join(map(str, set(values) - set(kept)))} retiré "
+                             "(périmètre national)")
+                if kept:
+                    q.filtres[dim] = kept
+                else:
+                    del q.filtres[dim]
+
+        # 2. Regroupement demandé par la question : « quel mois », « quelle région »,
+        #    « les 3 régions », « quel type de destination ».
+        tables = {t for m in q.mesures for t in self.compiler.base_tables(m)}
+        for i, tok in enumerate(tokens):
+            nxt = tokens[i + 1:i + 3]
+            if tok in INTERROGATIVES or (tok == "les" and nxt and nxt[0].isdigit()):
+                words = [w for w in nxt if not w.isdigit()][:1]
+                for dim in self.compiler.dimensions:
+                    if dim in ("annee",) or dim in q.par or not words:
+                        continue
+                    if words[0] in self._triggers(dim) or words[0].rstrip("sx") in self._triggers(dim):
+                        # « quel type de destination » / « quel type d'événement » ; mais
+                        # « quel événement » regroupe par événement, pas par type
+                        if dim.startswith("type_") != (words[0] == "type"):
+                            continue
+                        if dim == "type_destination" and "destination" not in token_set:
+                            continue
+                        if dim == "type_evenement" and not ({"evenement", "evenements"} & token_set):
+                            continue
+                        try:
+                            for t in tables:
+                                self.compiler._dim_expr(t, dim)
+                        except UnsupportedQuery:          # dimension absente d'une des tables
+                            continue
+                        q.par.append(dim)
+                        notes.append(f"regroupement par {dim} ajouté (« {tok} {words[0]} »)")
+                        break
+
+        # 3. Regroupement sans mot de la question pour le justifier : retiré (« national »).
+        for dim in list(q.par):
+            if dim in ("annee", "mois") or q.par.count(dim) > 1:
+                continue
+            if not any(_matches(t, self._triggers(dim)) for t in tokens):
+                q.par.remove(dim)
+                notes.append(f"regroupement par {dim} retiré (la question ne le demande pas)")
+
+        # 4. Une « part » sans mot de part dans la question : c'est le volume qui est demandé.
+        for i, m in enumerate(q.mesures):
+            d = self.compiler.measures[m]
+            if d.get("type") == "part" and not (SHARE_WORDS & token_set):
+                q.mesures[i] = d["base"]
+                notes.append(f"{m} remplacé par {d['base']} (la question ne demande pas une part)")
+
+        # 5. « De combien de dirhams… » : un écart en valeur, pas en pourcentage.
+        unit = re.search(r"\bde combien d[e']?\s*(\w+)", normalize(question))
+        if q.comparer == "variation_pct" and unit and not unit.group(1).startswith(("pour", "point")):
+            q.comparer = "variation_abs"
+            notes.append(f"comparaison en valeur (« de combien de {unit.group(1)} »)")
+
+        # 6. Comparaison : le tri porte sur la variation ; sans regroupement, il n'a pas de sens.
+        if not q.par and (q.ordre or q.limite) and not q.comparer:
+            notes.append("tri et limite retirés (une seule valeur)")
+            q.ordre, q.limite = None, None
+        q.par = list(dict.fromkeys(q.par))
+        return q, notes
+
     # ------------------------------------------------------------------ décision
     def route(self, question: str, hints: list[EntityHint],
               allowed_tables: Iterable[str]) -> tuple[MetricQuery | None, dict[str, Any], str]:
@@ -261,6 +357,12 @@ class KPIRouter:
             limite=int(raw["limite"]) if raw.get("limite") and int(raw["limite"]) > 0 else None,
             comparer=raw.get("comparer") if raw.get("comparer") in COMPARISONS else None,
         )
+        q, notes = self.refine(question, q)
+        raw = {**raw, "_corrections": notes}
+        try:
+            self.compiler.validate(q)
+        except UnsupportedQuery as err:
+            return None, raw, f"demande incohérente après correction : {err}"
         used = list(q.filtres) + q.par + (["annee"] if q.annees else []) + (["mois"] if q.mois else [])
         unexplained = self.unexplained_terms(question, q.mesures, hints, used, q.filtres)
         if unexplained:

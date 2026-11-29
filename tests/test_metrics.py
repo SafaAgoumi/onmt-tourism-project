@@ -149,6 +149,53 @@ class TestRouter(unittest.TestCase):
         self.assertIn("partner_name", why)
 
 
+class TestRefine(unittest.TestCase):
+    """Corrections déterministes de la forme de la demande."""
+
+    def refine(self, question, **kw):
+        from src.llm.kpi_router import KPIRouter
+        return KPIRouter(None).refine(question, MetricQuery(**kw))
+
+    def test_quel_mois_ajoute_le_regroupement(self):
+        q, notes = self.refine("Quel mois a enregistré le record d'arrivées en 2023 ?",
+                               mesures=["arrivees"], annees=[2023], ordre="desc", limite=1)
+        self.assertEqual(q.par, ["mois"])
+
+    def test_quel_evenement_et_non_type_d_evenement(self):
+        q, _ = self.refine("Quel événement a généré l'impact le plus important ?",
+                           mesures=["impact_economique"], ordre="desc", limite=1)
+        self.assertEqual(q.par, ["evenement"])
+
+    def test_valeur_nationale_sans_regroupement(self):
+        q, _ = self.refine("Quel a été le taux d'occupation moyen national en 2023 ?",
+                           mesures=["taux_occupation"], annees=[2023], par=["region"])
+        self.assertEqual(q.par, [])
+
+    def test_filtre_maroc_retire_mais_valeur_inconnue_gardee(self):
+        q, _ = self.refine("Revenu hôtelier au Maroc en 2023 ?", mesures=["revenu_hebergement"],
+                           annees=[2023], filtres={"region": ["au Maroc"]})
+        self.assertEqual(q.filtres, {})
+        q, _ = self.refine("Budget consacré aux hélicoptères en 2024 ?", mesures=["budget_alloue"],
+                           annees=[2024], filtres={"poste_budgetaire": ["Hélicoptères"]})
+        self.assertEqual(q.filtres, {"poste_budgetaire": ["Hélicoptères"]})
+
+    def test_part_sans_mot_de_part_devient_volume(self):
+        q, _ = self.refine("Quel est le premier marché émetteur en volume d'arrivées en 2023 ?",
+                           mesures=["part_de_marche"], annees=[2023], par=["marche"], ordre="desc", limite=1)
+        self.assertEqual(q.mesures, ["arrivees"])
+        q, _ = self.refine("Quelle est la part de marché de la France en 2023 ?",
+                           mesures=["part_de_marche"], annees=[2023], filtres={"marche": ["MKT01"]})
+        self.assertEqual(q.mesures, ["part_de_marche"])
+
+    def test_de_combien_de_dirhams(self):
+        q, _ = self.refine("De combien de dirhams l'ADR a-t-il augmenté entre 2022 et 2024 ?",
+                           mesures=["adr"], annees=[2022, 2024], comparer="variation_pct")
+        self.assertEqual(q.comparer, "variation_abs")
+        q, _ = self.refine("De combien de pourcents le budget a-t-il évolué entre 2022 et 2024 ?",
+                           mesures=["budget_engage"], annees=[2022, 2024], comparer="variation_pct")
+        self.assertEqual(q.comparer, "variation_pct")
+
+
 class TestPipelineKPI(unittest.TestCase):
     def ask(self, llm, question, role="Direction", region=None):
         from src.audit.audit_logger import AuditLogger

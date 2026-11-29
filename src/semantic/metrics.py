@@ -129,10 +129,10 @@ class MetricCompiler:
         else:
             expr, join = self._dim_expr(table, dim)
         if dim in ("annee", "mois", "trimestre"):
-            vals = ", ".join(str(int(v)) for v in values)
+            vals = [str(int(v)) for v in values]
         else:
-            vals = ", ".join(_quote(v) for v in values)
-        return f"{expr} IN ({vals})", join
+            vals = [_quote(v) for v in values]
+        return (f"{expr} = {vals[0]}" if len(vals) == 1 else f"{expr} IN ({', '.join(vals)})"), join
 
     def _simple_cte(self, name: str, q: MetricQuery, keys: list[str], skip_filter: str | None = None,
                     annees: list[int] | None = None) -> str:
