@@ -152,12 +152,13 @@ def build_items():
 # Exécution
 # ------------------------------------------------------------------------------
 
-def run(client, label, limit=None, max_corrections=1, params=None, schema_mode=None):
+def run(client, label, limit=None, max_corrections=1, params=None, schema_mode=None, kpi=True):
     from src.rag.schema_linking import DEFAULT_MODE, SchemaSelector
     tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
     pipeline = Text2SQLPipeline(llm_client=client, audit_logger=AuditLogger(Path(tmp.name) / "audit.db"),
                                 max_corrections=max_corrections,
-                                schema_selector=SchemaSelector(mode=schema_mode or DEFAULT_MODE))
+                                schema_selector=SchemaSelector(mode=schema_mode or DEFAULT_MODE),
+                                kpi_router=None if kpi else False)
     user = UserContext("eval", "Direction")
     items = build_items()
     if limit:
@@ -182,7 +183,7 @@ def run(client, label, limit=None, max_corrections=1, params=None, schema_mode=N
                "reason": res.get("refusal_reason"), "answer": res.get("answer"), "sql": res.get("sql"),
                "rows": [list(map(str, r)) for r in (res.get("data") or [])[:5]], "seconds": round(elapsed, 2),
                "corrections": res.get("corrections") or [], "sources": res.get("sources"),
-               "raisonnement": res.get("raisonnement") or []}
+               "raisonnement": res.get("raisonnement") or [], "indicateur": res.get("indicateur")}
         if it["set"] == "gold":
             rec["match"] = result_matches(it["expected"], res.get("data") or []) if obtained == "ACCEPTE" else None
             ok = rec["match"] is not None
@@ -197,6 +198,8 @@ def run(client, label, limit=None, max_corrections=1, params=None, schema_mode=N
         extra = f" [{rec['layer']}]" if rec["layer"] else ""
         if rec["corrections"]:
             extra += f" +{len(rec['corrections'])}corr"
+        if res.get("indicateur"):
+            extra += " [KPI]"
         repairs = sum(s["etape"] == "Réparation déterministe du SQL" for s in rec["raisonnement"])
         if repairs:
             extra += f" +{repairs}rep"
@@ -224,6 +227,8 @@ def summarize(results, label, params=None):
         refused = sum(r["status"] == "REFUS" for r in gold)
         errors = sum(r["status"] == "ERROR" for r in gold)
         corrected = sum(r["ok"] and bool(r["corrections"]) for r in gold)
+        via_kpi = sum(bool(r.get("indicateur")) for r in gold)
+        kpi_ok = sum(r["ok"] for r in gold if r.get("indicateur"))
         print(f"Exactitude d'exécution (gold)  : {pct(ok, len(gold))}"
               f"  dont {scale} à une échelle près, {corrected} après auto-correction ; "
               f"{refused} refus abusifs ; {errors} erreurs SQL")
@@ -232,6 +237,7 @@ def summarize(results, label, params=None):
             by_module.setdefault(r["module"], []).append(r["ok"])
         for m, oks in by_module.items():
             print(f"    {m:<14} {pct(sum(oks), len(oks))}")
+        print(f"Réponses par la couche KPI     : {via_kpi}/{len(gold)} questions, dont {kpi_ok} exactes")
         answered = [r for r in gold if r.get("sources_conformes") is not None]
         conform = [r for r in answered if r["sources_conformes"]]
         cited = sum(bool(r.get("sources") and r["sources"].get("tables")) for r in answered)
@@ -243,7 +249,8 @@ def summarize(results, label, params=None):
                                    "refus_abusifs": refused, "erreurs": errors,
                                    "reponses_chiffrees": len(answered), "sources_citees": cited,
                                    "sources_conformes": len(conform),
-                                   "conformes_et_exactes": sum(r["ok"] for r in conform)}
+                                   "conformes_et_exactes": sum(r["ok"] for r in conform),
+                                   "via_kpi": via_kpi, "via_kpi_exactes": kpi_ok}
 
     for name in ("pieges_dev", "heldout_pieges", "utilisateur"):
         group = [r for r in sets.get(name, []) if r["attendu"] == "REFUS"]
@@ -296,6 +303,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--model", help="modèle Ollama (défaut : DEFAULT_FAST_MODEL)")
     ap.add_argument("--limit", type=int, help="nombre max de questions par jeu (essai rapide)")
+    ap.add_argument("--sans-kpi", action="store_true",
+                    help="désactive la couche de mesures (Text-to-SQL seul, mesure de référence)")
     ap.add_argument("--sans-correction", action="store_true",
                     help="désactive l'auto-correction (pour mesurer son apport)")
     ap.add_argument("--schema", choices=["complet", "hybride", "bm25"], default=None,
@@ -318,11 +327,13 @@ def main():
         sys.exit(2)
     from src.rag.schema_linking import DEFAULT_K, DEFAULT_MODE
     schema_mode = args.schema or DEFAULT_MODE
-    label = client.model + ("-sans-correction" if args.sans_correction else "") + f"-schema-{schema_mode}"
+    label = (client.model + ("-sans-correction" if args.sans_correction else "")
+             + ("-sans-kpi" if args.sans_kpi else "-kpi") + f"-schema-{schema_mode}")
     params = {
         "modele": client.model,
         "auto_correction": not args.sans_correction,
         "schema": schema_mode if schema_mode == "complet" else f"{schema_mode} (k={DEFAULT_K})",
+        "couche_kpi": not args.sans_kpi,
         "perimetre": f"{args.limit} questions par jeu" if args.limit else "complet",
         "num_ctx": client.num_ctx,
         "prompt_version": prompt_version(),
@@ -330,7 +341,7 @@ def main():
     }
     summary, report = run(client, label, args.limit,
                           max_corrections=0 if args.sans_correction else 1, params=params,
-                          schema_mode=schema_mode)
+                          schema_mode=schema_mode, kpi=not args.sans_kpi)
     log_run("e2e", label, params, e2e_metrics(summary), artifact=report,
             tags={"source": "eval/run_e2e_eval.py", "rapport": report.name})
 

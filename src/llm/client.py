@@ -85,6 +85,17 @@ class OllamaClient(BaseLLMClient):
             result = json.loads(resp.read().decode("utf-8"))
             return result.get("response", "")
 
+    def generate_json(self, prompt: str, schema: Dict[str, Any]) -> Dict[str, Any]:
+        """Réponse contrainte par un schéma JSON (« structured outputs » d'Ollama) :
+        le décodage ne peut produire qu'un objet conforme (noms de mesures pris dans la
+        liste, types respectés). Utilisé par la couche de mesures (src/llm/kpi_router.py)."""
+        payload = {"model": self.model, "prompt": prompt, "stream": False, "format": schema,
+                   "options": {"temperature": 0.0, "num_ctx": self.num_ctx}}
+        req = urllib.request.Request(f"{self.base_url}/api/generate", data=json.dumps(payload).encode("utf-8"),
+                                     headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=self.timeout_s) as resp:
+            return json.loads(json.loads(resp.read().decode("utf-8")).get("response", "") or "{}")
+
 class OfflineGoldBenchmarkClient(BaseLLMClient):
     """
     DOUBLURE DE TEST (mock) : ce client ne fait PAS de Text-to-SQL.

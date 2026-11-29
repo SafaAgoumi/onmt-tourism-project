@@ -1,0 +1,200 @@
+# Couche de mesures : les calculs validés que le LLM CHOISIT au lieu de les écrire.
+#
+# Le LLM ne produit plus de SQL pour ces questions : il remplit une demande structurée
+# (mesures, filtres, regroupement, tri, comparaison). src/semantic/metrics.py en tire
+# le SQL à partir des seules définitions ci-dessous. La formule d'un indicateur est donc
+# écrite une fois, ici, et non réinventée par le modèle à chaque question.
+#
+# Types de mesure :
+#   simple : une agrégation sur une table (expr)
+#   ratio  : numérateur / dénominateur, deux mesures simples, éventuellement de tables
+#            différentes (facteur appliqué au quotient)
+#   part   : mesure filtrée / même mesure sans le filtre de la dimension « sur »
+#            (part de marché d'un pays = arrivées du pays / arrivées de tous les pays)
+#
+# « mots » : vocabulaire de la mesure, pour le contrôle de couverture (src/llm/kpi_router.py) :
+# un mot de la question qui n'est expliqué ni par la mesure, ni par une entité, ni par une date
+# empêche de répondre par la couche de mesures.
+#
+# « kpi » renvoie au code du registre officiel (kpis.yaml) quand la mesure en est un.
+
+tables:
+  fact_arrivals:         {temps: date, region: region_id, marche: market_id}
+  fact_hotel_perf:       {temps: date, region: region_id}
+  fact_domestic_vs_intl: {temps: date, region: region_id}
+  fact_air_connectivity: {temps: date, region: region_id, marche: market_id,
+                          compagnie: airline_name, aeroport: destination_airport,
+                          ville_depart: origin_city}
+  fact_capacity:         {temps: year, region: region_id}
+  fact_budget:           {temps: date, region: region_id, poste_budgetaire: budget_item}
+  fact_campaigns:        {temps: start_date, region: target_region_id, marche: target_market_id,
+                          campagne: campaign_name, canal: channel}
+  fact_events:           {temps: date, region: region_id, evenement: event_name,
+                          type_evenement: event_type}
+
+# Dimensions de regroupement et de filtre. annee, mois et trimestre viennent de la
+# colonne de temps ; region, marche et type_destination passent par les dimensions.
+dimensions: [annee, mois, trimestre, region, marche, type_destination, compagnie, aeroport,
+             ville_depart, poste_budgetaire, campagne, canal, evenement, type_evenement]
+
+# Vocabulaire d'une dimension : accepté dans la question seulement quand la demande
+# regroupe ou filtre VRAIMENT par cette dimension (« émetteur » suppose un marché).
+vocabulaire_dimensions:
+  annee: [année, annuel, exercice]
+  mois: [mois, mensuel, pic, pics, saison]
+  trimestre: [trimestre, trimestriel]
+  region: [région, ville, territoire, destination]
+  marche: [marché, émetteur, pays, nationalité, provenance, origine, clientèle]
+  type_destination: [type, destination]
+  compagnie: [compagnie, transporteur]
+  aeroport: [aéroport]
+  ville_depart: [départ, provenance, depuis, origine]
+  poste_budgetaire: [poste, ligne, rubrique]
+  campagne: [campagne]
+  canal: [canal]
+  evenement: [événement, salon, festival, manifestation]
+  type_evenement: [type, événement]
+
+mesures:
+  # --- Commercial ----------------------------------------------------------------
+  arrivees:            {mots: [arrivée, touriste, visiteur, venus, accueilli, visité, flux, entrées],
+                        table: fact_arrivals, expr: "SUM(arrivals_count)", unite: touristes,
+                        libelle: "Arrivées de touristes"}
+  arrivees_aeriennes:  {mots: [aérienne, avion, voie],
+                        table: fact_arrivals, expr: "SUM(air_arrivals)", unite: touristes,
+                        libelle: "Arrivées par voie aérienne"}
+  arrivees_maritimes:  {mots: [maritime, mer, bateau, voie],
+                        table: fact_arrivals, expr: "SUM(sea_arrivals)", unite: touristes,
+                        libelle: "Arrivées par voie maritime"}
+  arrivees_terrestres: {mots: [terrestre, route, voie],
+                        table: fact_arrivals, expr: "SUM(land_arrivals)", unite: touristes,
+                        libelle: "Arrivées par voie terrestre"}
+  part_aerienne:       {mots: [aérienne, avion, voie, proportion],
+                        type: ratio, num: arrivees_aeriennes, den: arrivees, facteur: 100, unite: "%",
+                        libelle: "Part des arrivées par voie aérienne"}
+  part_maritime:       {mots: [maritime, mer, bateau, voie, proportion],
+                        type: ratio, num: arrivees_maritimes, den: arrivees, facteur: 100, unite: "%",
+                        libelle: "Part des arrivées par voie maritime"}
+  part_de_marche:      {mots: [part, marché, émetteur, poids, arrivées, touristes],
+                        type: part, base: arrivees, sur: marche, unite: "%", kpi: PDM,
+                        libelle: "Part de marché d'un marché émetteur dans les arrivées"}
+  part_regionale:      {mots: [part, région, poids, arrivées, touristes],
+                        type: part, base: arrivees, sur: region, unite: "%",
+                        libelle: "Part d'une région dans les arrivées"}
+  duree_sejour_declaree: {mots: [durée, séjour, longueur],
+                        table: fact_arrivals, expr: "AVG(avg_length_of_stay_days)", unite: jours,
+                        arrondi: 2, libelle: "Durée moyenne de séjour déclarée par les arrivants"}
+  sieges:              {mots: [siège, capacité, aérien, offert, place, mis],
+                        table: fact_air_connectivity, expr: "SUM(capacity_seats)", unite: sièges,
+                        libelle: "Sièges aériens offerts"}
+  passagers:           {mots: [passager, transporté],
+                        table: fact_air_connectivity, expr: "SUM(passengers_count)", unite: passagers,
+                        libelle: "Passagers aériens transportés"}
+  vols:                {mots: [vol, fréquence],
+                        table: fact_air_connectivity, expr: "SUM(flights_count)", unite: vols,
+                        libelle: "Nombre de vols"}
+  liaisons:            {mots: [liaison, ligne, route, directe, desserte, dessert, aérienne],
+                        table: fact_air_connectivity, expr: "COUNT(DISTINCT route_code)", unite: liaisons,
+                        libelle: "Nombre de liaisons aériennes distinctes"}
+  taux_remplissage:    {mots: [remplissage, load, factor, coefficient, vol, aérien],
+                        type: ratio, num: passagers, den: sieges, facteur: 100, unite: "%", kpi: ATI,
+                        libelle: "Coefficient de remplissage aérien (passagers / sièges)"}
+
+  # --- Performance hôtelière ------------------------------------------------------
+  nuitees:             {mots: [nuitée, hôtelière, hébergement],
+                        table: fact_hotel_perf, expr: "SUM(overnight_stays)", unite: nuitées,
+                        libelle: "Nuitées hôtelières"}
+  taux_occupation:     {mots: [taux, occupation, hôtelier, établissement],
+                        table: fact_hotel_perf, unite: "%", arrondi: 2, kpi: TO,
+                        expr: "SUM(occupied_room_nights) * 100.0 / NULLIF(SUM(available_room_nights), 0)",
+                        libelle: "Taux d'occupation hôtelier (chambres occupées / disponibles)"}
+  adr:                 {mots: [adr, prix, chambre, louée, tarif],
+                        table: fact_hotel_perf, expr: "AVG(adr_mad)", unite: MAD, arrondi: 2, kpi: ADR,
+                        libelle: "Prix moyen par chambre louée (ADR)"}
+  revpar:              {mots: [revpar, revenu, chambre, disponible],
+                        table: fact_hotel_perf, expr: "AVG(revpar_mad)", unite: MAD, arrondi: 2, kpi: REVPAR,
+                        libelle: "Revenu par chambre disponible (RevPAR)"}
+  chambres_nuits_disponibles: {mots: [chambre, nuit, room, nights, disponible],
+                        table: fact_hotel_perf, expr: "SUM(available_room_nights)", unite: chambres-nuits,
+                        libelle: "Chambres-nuits disponibles"}
+  chambres_nuits_occupees: {mots: [chambre, nuit, room, nights, occupée, louée],
+                        table: fact_hotel_perf, expr: "SUM(occupied_room_nights)", unite: chambres-nuits,
+                        libelle: "Chambres-nuits occupées"}
+  revenu_hebergement:  {mots: [revenu, hôtelier, chambre, occupée, adr, estimé, direct],
+                        table: fact_hotel_perf, expr: "SUM(occupied_room_nights * adr_mad)", unite: MAD,
+                        arrondi: 2, libelle: "Revenu hôtelier estimé (chambres occupées x ADR)"}
+  part_tourisme_interne: {mots: [part, tourisme, interne, résident, national, domestique, marocain, nuitée],
+                        table: fact_domestic_vs_intl, unite: "%", arrondi: 2, kpi: PTI,
+                        expr: "SUM(domestic_overnights) * 100.0 / NULLIF(SUM(total_overnights), 0)",
+                        libelle: "Part du tourisme interne dans les nuitées"}
+  nuitees_internes:    {mots: [nuitée, interne, résident, domestique, marocain],
+                        table: fact_domestic_vs_intl, expr: "SUM(domestic_overnights)", unite: nuitées,
+                        libelle: "Nuitées des résidents marocains"}
+  nuitees_internationales: {mots: [nuitée, internationale, étranger, non-résident],
+                        table: fact_domestic_vs_intl, expr: "SUM(international_overnights)", unite: nuitées,
+                        libelle: "Nuitées des non-résidents"}
+  nuitees_par_arrivee: {mots: [nuitée, touriste, arrivé, séjour],
+                        type: ratio, num: nuitees, den: arrivees, facteur: 1, unite: nuitées, kpi: ALOS,
+                        libelle: "Nuitées par touriste arrivé (nuitées hôtelières / arrivées)"}
+
+  # --- Capacité (relevé annuel : pas de mois) --------------------------------------
+  lits:                {mots: [lit, hôtelier, classé, capacité],
+                        table: fact_capacity, expr: "SUM(total_beds)", unite: lits,
+                        libelle: "Lits classés"}
+  chambres:            {mots: [chambre, classée, capacité, hôtelière],
+                        table: fact_capacity, expr: "SUM(total_rooms)", unite: chambres,
+                        libelle: "Chambres classées"}
+  hotels_classes:      {mots: [hôtel, établissement, classé],
+                        table: fact_capacity, expr: "SUM(classified_hotels_count)", unite: établissements,
+                        libelle: "Établissements hôteliers classés"}
+  chambres_5_etoiles:  {mots: [chambre, étoile, cinq, hôtel],
+                        table: fact_capacity, expr: "SUM(rooms_5_star)", unite: chambres,
+                        libelle: "Chambres en hôtels 5 étoiles"}
+  chambres_4_etoiles:  {mots: [chambre, étoile, quatre, hôtel],
+                        table: fact_capacity, expr: "SUM(rooms_4_star)", unite: chambres,
+                        libelle: "Chambres en hôtels 4 étoiles"}
+  chambres_3_etoiles:  {mots: [chambre, étoile, trois, hôtel],
+                        table: fact_capacity, expr: "SUM(rooms_3_star)", unite: chambres,
+                        libelle: "Chambres en hôtels 3 étoiles"}
+  chambres_maisons_hotes_riads: {mots: [chambre, maison, hôte, riad],
+                        table: fact_capacity, expr: "SUM(rooms_guest_houses_riads)", unite: chambres,
+                        libelle: "Chambres en maisons d'hôtes et riads"}
+  taux_occupation_lits: {mots: [taux, occupation, lit, nuitée],
+                        type: ratio, num: nuitees, den: lits, facteur: "100.0 / 365", unite: "%", kpi: PTR,
+                        libelle: "Taux d'occupation des lits (nuitées / (lits x 365) x 100)"}
+
+  # --- Finance ---------------------------------------------------------------------
+  budget_alloue:       {mots: [budget, alloué, dotation, enveloppe, crédit, montant, onmt, consacré],
+                        table: fact_budget, expr: "SUM(allocated_amount_mad)", unite: MAD,
+                        libelle: "Budget alloué"}
+  budget_engage:       {mots: [budget, engagé, montant, onmt, consacré],
+                        table: fact_budget, expr: "SUM(committed_amount_mad)", unite: MAD,
+                        libelle: "Budget engagé"}
+  taux_execution:      {mots: [taux, exécution, budget, engagé, alloué, consommation],
+                        table: fact_budget, unite: "%", arrondi: 2, kpi: TEB,
+                        expr: "SUM(committed_amount_mad) * 100.0 / NULLIF(SUM(allocated_amount_mad), 0)",
+                        libelle: "Taux d'exécution budgétaire (engagé / alloué)"}
+  cout_par_touriste:   {mots: [coût, investissement, promotionnel, budget, engagé, touriste, arrivé, onmt, étranger],
+                        type: ratio, num: budget_engage, den: arrivees, facteur: 1, unite: MAD, kpi: CAT,
+                        libelle: "Budget engagé par touriste arrivé"}
+  budget_campagnes:    {mots: [budget, campagne, marketing, investi, dirham, promotion],
+                        table: fact_campaigns, expr: "SUM(budget_mad)", unite: MAD,
+                        libelle: "Budget des campagnes marketing"}
+  revenus_campagnes:   {mots: [revenu, retombée, campagne, généré],
+                        table: fact_campaigns, expr: "SUM(est_revenue_generated_mad)", unite: MAD,
+                        libelle: "Retombées estimées des campagnes"}
+  conversions:         {mots: [conversion, réservation, campagne],
+                        table: fact_campaigns, expr: "SUM(conversions_bookings)", unite: réservations,
+                        libelle: "Réservations attribuées aux campagnes"}
+  roi_campagne:        {mots: [roi, retour, investissement, campagne, marketing, estimé, rentabilité],
+                        type: ratio, num: revenus_campagnes, den: budget_campagnes, facteur: 1, unite: ratio,
+                        kpi: ROI, libelle: "Retour sur investissement des campagnes (retombées / budget)"}
+  cout_par_conversion: {mots: [coût, conversion, réservation, campagne],
+                        type: ratio, num: budget_campagnes, den: conversions, facteur: 1, unite: MAD,
+                        libelle: "Coût par réservation (budget / réservations)"}
+  impact_economique:   {mots: [impact, économique, retombée, direct, événement],
+                        table: fact_events, expr: "SUM(direct_economic_impact_mad)", unite: MAD,
+                        libelle: "Impact économique direct des événements"}
+  participants:        {mots: [participant, fréquentation, événement],
+                        table: fact_events, expr: "SUM(attendance)", unite: participants,
+                        libelle: "Participants aux événements"}

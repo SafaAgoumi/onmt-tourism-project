@@ -96,8 +96,11 @@ def link_entities(question: str, catalog: Optional[DataCatalog] = None) -> List[
         if contains_phrase(q, alias):
             add(alias, "market_id", mid, cat.market_labels.get(mid, mid))
         elif " " not in alias:
+            # Gentilé du glossaire au masculin pluriel (« allemands ») : accepter aussi le
+            # féminin et le singulier (« allemandes », « allemande ») via la forme « allemand ».
+            forms = [alias] + ([alias[:-1]] if alias.endswith("s") and len(alias) >= 6 else [])
             for tok in tokens:
-                if word_matches_name(tok, alias):
+                if any(word_matches_name(tok, f) for f in forms):
                     add(tok, "market_id", mid, cat.market_labels.get(mid, mid))
                     break
     return hints

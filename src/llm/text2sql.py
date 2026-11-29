@@ -15,6 +15,9 @@ from src.llm.client import BaseLLMClient, get_llm_client, extract_sql_from_respo
 from src.semantic.entity_linker import link_entities
 from src.llm.provenance import explain_sql
 from src.llm.sql_repair import repair_sql, warehouse_columns
+from src.llm.kpi_router import KPIRouter
+from src.semantic.metrics import UnsupportedQuery
+import os
 import re
 
 # Le LLM refuse en commençant sa réponse par « REFUS » (éventuellement dans un bloc ```).
@@ -33,7 +36,8 @@ class Text2SQLPipeline:
                  audit_logger: Optional[AuditLogger] = None,
                  guardrail: Optional[ScopeGuardRail] = None,
                  max_corrections: int = 1,
-                 schema_selector=None):
+                 schema_selector=None,
+                 kpi_router=None):
         self.db_path = db_path or DEFAULT_DB_PATH
         self.llm = llm_client or get_llm_client()
         # Le RBAC exécute chaque requête dans le bac à sable du profil (voir src/security/rbac.py)
@@ -48,6 +52,12 @@ class Text2SQLPipeline:
             from src.rag.schema_linking import SchemaSelector
             schema_selector = SchemaSelector(db_path=self.db_path)
         self.schema_selector = schema_selector
+        # Couche de mesures : le LLM choisit une mesure validée au lieu d'écrire le SQL.
+        # Active par défaut si le client sait produire du JSON contraint (Ollama) ;
+        # kpi_router=False ou KPI_LAYER=0 la désactive (mesure de référence).
+        if kpi_router is None and os.getenv("KPI_LAYER", "1") != "0" and KPIRouter.available(self.llm):
+            kpi_router = KPIRouter(self.llm)
+        self.kpi_router = kpi_router or None
 
     def _refusal(self, user: UserContext, question: str, check: GuardRailResult,
                  layer: str, sql: Optional[str] = None) -> Dict[str, Any]:
@@ -149,6 +159,15 @@ class Text2SQLPipeline:
         step("Entités reconnues", "OK" if hints else "aucune",
              " ; ".join(f"{h.mention} -> {h.column} = {h.value} ({h.label})" for h in hints))
         allowed = self.rbac.allowed_tables(user)
+
+        # =====================================================================
+        # ÉTAPE 2 bis : COUCHE DE MESURES (KPI) — formule validée, pas de SQL écrit par le LLM
+        # =====================================================================
+        if self.kpi_router is not None:
+            kpi_response = self._try_kpi(user_question, hints, allowed, user, step)
+            if kpi_response is not None:
+                return kpi_response
+
         schema_tables, method = self.schema_selector.select(user_question, allowed)
         prompt = build_text2sql_prompt(user_question, entity_hints=hints,
                                        allowed_tables=schema_tables, db_path=self.db_path)
@@ -246,6 +265,66 @@ class Text2SQLPipeline:
                 "data": results,
                 "answer": self._format_result_text(results, generated_sql)
             }, corrections)
+
+    def _try_kpi(self, question: str, hints, allowed, user: UserContext, step) -> Optional[Dict[str, Any]]:
+        """Réponse par la couche de mesures, ou None pour passer au Text-to-SQL.
+
+        Le SQL compilé suit le même chemin que celui du LLM : couche B, bac à sable RBAC,
+        couche C. Seuls un refus de sécurité, une valeur inexistante et une absence de
+        données sont définitifs ; toute autre difficulté renvoie au Text-to-SQL."""
+        name = "Choix d'une mesure (couche KPI)"
+        try:
+            query, raw, why = self.kpi_router.route(question, hints, allowed)
+        except Exception as err:                        # LLM ou JSON indisponible
+            step(name, "INDISPONIBLE", f"{type(err).__name__} : {err} ; repli sur le Text-to-SQL")
+            return None
+        if query is None:
+            step(name, "AUCUNE", f"{why} ; repli sur le Text-to-SQL")
+            return None
+        compiler = self.kpi_router.compiler
+        try:
+            sql = compiler.compile(query)
+        except UnsupportedQuery as err:
+            step(name, "NON CALCULABLE", f"{err} ; repli sur le Text-to-SQL")
+            return None
+        formulas = {m: compiler.formula(m) for m in query.mesures}
+        step(name, "OK", f"demande {query.as_dict()} ; formules : " +
+             " ; ".join(f"{m} = {f}" for m, f in formulas.items()))
+        step("SQL compilé depuis les définitions validées", "OK", sql)
+        kpi_info = {"demande": query.as_dict(), "formules": formulas}
+
+        grounding = self.grounding.check_sql(sql)
+        if not grounding.is_allowed:
+            if (grounding.detected_entities or {}).get("correctable"):
+                step("Vérification des valeurs (couche B)", "REPLI", grounding.refusal_message)
+                return None
+            step("Vérification des valeurs (couche B)", "REFUS", grounding.refusal_message)
+            return {**self._refusal(user, question, grounding, layer="B_sql", sql=sql),
+                    "indicateur": kpi_info, "corrections": []}
+        step("Vérification des valeurs (couche B)", "OK", "chaque valeur filtrée existe dans les données")
+
+        sandbox = self.rbac.sandbox_path(user).name
+        try:
+            results = self.rbac.execute_query(sql=sql, user=user, prompt_text=question, audit_logger=self.audit)
+        except SecurityException as sec_err:
+            step("Contrôle d'accès et exécution (RBAC)", "BLOQUÉ", str(sec_err))
+            return {"status": "BLOCKED_RBAC", "question": question, "sql": sql,
+                    "violation_type": type(sec_err).__name__, "indicateur": kpi_info, "corrections": [],
+                    "answer": f"Accès refusé par le contrôle de sécurité backend : {sec_err}", "data": []}
+        except Exception as err:
+            step("Contrôle d'accès et exécution (RBAC)", "ERREUR SQL", f"{str(err).splitlines()[0]} ; "
+                 "repli sur le Text-to-SQL")
+            return None
+        step("Contrôle d'accès et exécution (RBAC)", "OK", f"bac à sable {sandbox} : {len(results)} ligne(s)")
+
+        result_check = check_result(results)
+        if not result_check.is_allowed:
+            step("Vérification du résultat (couche C)", "REFUS", result_check.refusal_message)
+            return {**self._refusal(user, question, result_check, layer="C_resultat", sql=sql),
+                    "indicateur": kpi_info, "corrections": []}
+        step("Vérification du résultat (couche C)", "OK", "résultat non vide")
+        return {"status": "SUCCESS", "question": question, "sql": sql, "data": results,
+                "answer": self._format_result_text(results, sql), "indicateur": kpi_info, "corrections": []}
 
     def _execute_with_repair(self, sql: str, user: UserContext, question: str, step):
         """Exécute dans le bac à sable. Sur une colonne calendaire mal placée (f.year sur une

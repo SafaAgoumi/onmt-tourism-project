@@ -1,0 +1,50 @@
+{"id": "G01", "requete": {"mesures": ["arrivees"], "annees": [2023]}}
+{"id": "G02", "requete": {"mesures": ["arrivees"], "annees": [2023], "par": ["marche"], "ordre": "desc", "limite": 1}}
+{"id": "G03", "requete": {"mesures": ["part_de_marche"], "annees": [2023], "filtres": {"marche": ["MKT01"]}}}
+{"id": "G04", "requete": {"mesures": ["arrivees"], "annees": [2022, 2023], "comparer": "variation_pct"}}
+{"id": "G05", "requete": {"mesures": ["arrivees"], "annees": [2023], "par": ["region"], "ordre": "desc", "limite": 3}}
+{"id": "G06", "requete": {"mesures": ["part_aerienne", "part_maritime"], "annees": [2023], "filtres": {"region": ["REG01"]}}}
+{"id": "G07", "requete": {"mesures": ["arrivees"], "annees": [2023], "par": ["mois"], "ordre": "desc", "limite": 1}}
+{"id": "G08", "requete": {"mesures": ["sieges"], "annees": [2023], "filtres": {"aeroport": ["RAK"]}}}
+{"id": "G09", "requete": {"mesures": ["sieges"], "annees": [2023], "par": ["compagnie"], "ordre": "desc", "limite": 1}}
+{"id": "G10", "requete": {"mesures": ["taux_remplissage"], "annees": [2023]}}
+{"id": "G11", "requete": null, "raison": "partenariats (statut, sièges contractualisés) hors couche de mesures"}
+{"id": "G12", "requete": {"mesures": ["arrivees"], "annees": [2023], "filtres": {"marche": ["MKT02"], "region": ["REG01"]}}}
+{"id": "G13", "requete": {"mesures": ["arrivees"], "annees": [2023, 2024], "mois": [1, 2, 3], "filtres": {"marche": ["MKT04"]}, "comparer": "variation_pct"}}
+{"id": "G14", "requete": {"mesures": ["duree_sejour_declaree"], "annees": [2023], "par": ["region"], "ordre": "desc", "limite": 1}}
+{"id": "G15", "requete": {"mesures": ["liaisons"], "filtres": {"aeroport": ["VIL"]}}}
+{"id": "G16", "requete": {"mesures": ["nuitees"], "annees": [2023]}}
+{"id": "G17", "requete": {"mesures": ["taux_occupation"], "annees": [2023]}}
+{"id": "G18", "requete": {"mesures": ["adr"], "annees": [2023], "filtres": {"region": ["REG07"]}}}
+{"id": "G19", "requete": {"mesures": ["revpar"], "annees": [2023], "par": ["region"], "ordre": "desc", "limite": 1}}
+{"id": "G20", "requete": {"mesures": ["taux_occupation"], "annees": [2022, 2023], "mois": [2], "filtres": {"region": ["REG09"]}, "par": ["annee"]}}
+{"id": "G21", "requete": {"mesures": ["lits"], "annees": [2024], "filtres": {"region": ["REG07"]}}}
+{"id": "G22", "requete": {"mesures": ["chambres_5_etoiles"], "annees": [2023], "par": ["region"], "ordre": "desc", "limite": 1}}
+{"id": "G23", "requete": {"mesures": ["part_tourisme_interne"], "annees": [2023]}}
+{"id": "G24", "requete": {"mesures": ["part_tourisme_interne"], "annees": [2023], "mois": [8]}}
+{"id": "G25", "requete": {"mesures": ["nuitees"], "annees": [2022, 2023], "par": ["region"], "comparer": "variation_pct", "ordre": "desc", "limite": 1}}
+{"id": "G26", "requete": {"mesures": ["chambres_maisons_hotes_riads"], "annees": [2023], "filtres": {"region": ["REG03"]}}}
+{"id": "G27", "requete": {"mesures": ["taux_occupation"], "annees": [2023], "par": ["region"], "ordre": "asc", "limite": 1}}
+{"id": "G28", "requete": {"mesures": ["nuitees_internationales"], "annees": [2023], "filtres": {"region": ["REG06"]}}}
+{"id": "G29", "requete": {"mesures": ["adr"], "annees": [2022, 2024], "filtres": {"region": ["REG07"]}, "comparer": "variation_abs"}}
+{"id": "G30", "requete": {"mesures": ["chambres_nuits_disponibles"], "annees": [2023], "filtres": {"region": ["REG12"]}}}
+{"id": "G31", "requete": {"mesures": ["budget_engage"], "annees": [2023]}}
+{"id": "G32", "requete": {"mesures": ["taux_execution"], "annees": [2023]}}
+{"id": "G33", "requete": {"mesures": ["taux_execution"], "annees": [2023], "par": ["poste_budgetaire"], "ordre": "desc", "limite": 1}}
+{"id": "G34", "requete": null, "raison": "filtre ligne à ligne sur un dépassement (> 40 %) : pas une agrégation"}
+{"id": "G35", "requete": {"mesures": ["roi_campagne"], "par": ["campagne"], "ordre": "desc", "limite": 1}}
+{"id": "G36", "requete": {"mesures": ["budget_campagnes"], "annees": [2023]}}
+{"id": "G37", "requete": {"mesures": ["impact_economique"], "par": ["evenement"], "ordre": "desc", "limite": 1}}
+{"id": "G38", "requete": {"mesures": ["cout_par_conversion"], "filtres": {"campagne": ["Terre de Lumière - France Printemps"]}}}
+{"id": "G39", "requete": {"mesures": ["budget_engage"], "annees": [2023], "filtres": {"region": ["REG09"]}}}
+{"id": "G40", "requete": {"mesures": ["budget_alloue"], "annees": [2024], "filtres": {"poste_budgetaire": ["Soutien Aérien & Co-marketing"]}}}
+{"id": "G41", "requete": {"mesures": ["nuitees_par_arrivee"], "annees": [2023], "filtres": {"region": ["REG07"]}}}
+{"id": "G42", "requete": {"mesures": ["cout_par_touriste"], "annees": [2023], "filtres": {"region": ["REG09"]}}}
+{"id": "G43", "requete": null, "raison": "rapport arrivées aériennes / sièges : croisement non défini comme indicateur"}
+{"id": "G44", "requete": {"mesures": ["arrivees", "taux_occupation"], "annees": [2023], "filtres": {"region": ["REG07"]}, "par": ["mois"]}}
+{"id": "G45", "requete": null, "raison": "sièges contractualisés d'un partenariat : hors couche de mesures"}
+{"id": "G46", "requete": {"mesures": ["arrivees"], "annees": [2023], "par": ["type_destination"], "ordre": "desc"}}
+{"id": "G47", "requete": {"mesures": ["revenu_hebergement"], "annees": [2023]}}
+{"id": "G48", "requete": null, "raison": "rapport entre une campagne et le budget d'une autre région : croisement ad hoc"}
+{"id": "G49", "requete": {"mesures": ["taux_occupation_lits"], "annees": [2023], "filtres": {"region": ["REG12"]}}}
+{"id": "G50", "requete": {"mesures": ["arrivees", "nuitees", "taux_occupation", "budget_engage"], "annees": [2023], "par": ["region"]}}
