@@ -29,7 +29,8 @@ class Text2SQLPipeline:
                  rbac_engine: Optional[RBACEngine] = None,
                  audit_logger: Optional[AuditLogger] = None,
                  guardrail: Optional[ScopeGuardRail] = None,
-                 max_corrections: int = 1):
+                 max_corrections: int = 1,
+                 schema_selector=None):
         self.db_path = db_path or DEFAULT_DB_PATH
         self.llm = llm_client or get_llm_client()
         # Le RBAC exécute chaque requête dans le bac à sable du profil (voir src/security/rbac.py)
@@ -38,6 +39,11 @@ class Text2SQLPipeline:
         self.guardrail = guardrail or ScopeGuardRail()
         self.grounding = SQLGroundingCheck(self.guardrail.catalog)
         self.max_corrections = max_corrections   # 0 = pas d'auto-correction (mesure de référence)
+        # Tables décrites au LLM : les plus proches de la question, parmi celles du profil
+        if schema_selector is None:
+            from src.rag.schema_linking import SchemaSelector
+            schema_selector = SchemaSelector(db_path=self.db_path)
+        self.schema_selector = schema_selector
 
     def _refusal(self, user: UserContext, question: str, check: GuardRailResult,
                  layer: str, sql: Optional[str] = None) -> Dict[str, Any]:
@@ -139,9 +145,12 @@ class Text2SQLPipeline:
         step("Entités reconnues", "OK" if hints else "aucune",
              " ; ".join(f"{h.mention} -> {h.column} = {h.value} ({h.label})" for h in hints))
         allowed = self.rbac.allowed_tables(user)
+        schema_tables, method = self.schema_selector.select(user_question, allowed)
         prompt = build_text2sql_prompt(user_question, entity_hints=hints,
-                                       allowed_tables=allowed, db_path=self.db_path)
-        step("Schéma fourni au LLM", "OK", f"{len(allowed)} tables accessibles au profil {user.role}")
+                                       allowed_tables=schema_tables, db_path=self.db_path)
+        step("Schéma fourni au LLM", "OK",
+             f"{len(schema_tables)} tables décrites sur {len(allowed)} accessibles au profil {user.role} "
+             f"(sélection : {method}) : {', '.join(schema_tables)}")
 
         # =====================================================================
         # ÉTAPES 3 à 5 : LLM -> couche B -> RBAC -> couche C, avec AUTO-CORRECTION

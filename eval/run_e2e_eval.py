@@ -152,10 +152,12 @@ def build_items():
 # Exécution
 # ------------------------------------------------------------------------------
 
-def run(client, label, limit=None, max_corrections=1, params=None):
+def run(client, label, limit=None, max_corrections=1, params=None, schema_mode=None):
+    from src.rag.schema_linking import DEFAULT_MODE, SchemaSelector
     tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
     pipeline = Text2SQLPipeline(llm_client=client, audit_logger=AuditLogger(Path(tmp.name) / "audit.db"),
-                                max_corrections=max_corrections)
+                                max_corrections=max_corrections,
+                                schema_selector=SchemaSelector(mode=schema_mode or DEFAULT_MODE))
     user = UserContext("eval", "Direction")
     items = build_items()
     if limit:
@@ -293,6 +295,8 @@ def main():
     ap.add_argument("--limit", type=int, help="nombre max de questions par jeu (essai rapide)")
     ap.add_argument("--sans-correction", action="store_true",
                     help="désactive l'auto-correction (pour mesurer son apport)")
+    ap.add_argument("--schema", choices=["hybride", "bm25", "complet"], default=None,
+                    help="tables décrites au LLM : filtrées par recherche (défaut hybride) ou toutes")
     ap.add_argument("--client", choices=["ollama", "offline"], default="ollama",
                     help="offline = doublure de test : vérifie le harnais, NE mesure PAS le système")
     args = ap.parse_args()
@@ -309,17 +313,21 @@ def main():
     except LLMUnavailableError as e:
         print(f"✗ {e}")
         sys.exit(2)
-    label = client.model + ("-sans-correction" if args.sans_correction else "")
+    from src.rag.schema_linking import DEFAULT_K, DEFAULT_MODE
+    schema_mode = args.schema or DEFAULT_MODE
+    label = client.model + ("-sans-correction" if args.sans_correction else "") + f"-schema-{schema_mode}"
     params = {
         "modele": client.model,
         "auto_correction": not args.sans_correction,
+        "schema": schema_mode if schema_mode == "complet" else f"{schema_mode} (k={DEFAULT_K})",
         "perimetre": f"{args.limit} questions par jeu" if args.limit else "complet",
         "num_ctx": client.num_ctx,
         "prompt_version": prompt_version(),
         **git_info(),
     }
     summary, report = run(client, label, args.limit,
-                          max_corrections=0 if args.sans_correction else 1, params=params)
+                          max_corrections=0 if args.sans_correction else 1, params=params,
+                          schema_mode=schema_mode)
     log_run("e2e", label, params, e2e_metrics(summary), artifact=report,
             tags={"source": "eval/run_e2e_eval.py", "rapport": report.name})
 
