@@ -14,13 +14,16 @@ donc ses verdicts à des étiquettes posées à la main, AVANT de lancer RAGAS
 (eval/ragas_etiquettes.jsonl, cas nets uniquement). Tant que l'accord n'est pas bon,
 les scores RAGAS sont des indications, pas des preuves.
 
-Le juge (llama3.2:3b par défaut) est d'une autre famille que le modèle qui répond
-(qwen2.5-coder:3b) : un modèle qui se juge lui-même a tendance à être indulgent.
+Choix du juge : idéalement un modèle d'une autre famille que celui qui répond (un modèle
+qui se juge lui-même tend à être indulgent). Mais llama3.2:3b, essayé le 29/11, ne suit
+pas les longues consignes de RAGAS : 23/23 échecs en fidélité (il recopie la consigne au
+lieu de répondre en JSON). Le juge par défaut est donc qwen2.5-coder:3b, et son
+indulgence éventuelle est mesurée par l'accord avec les étiquettes manuelles.
 
 Usage :
   python eval/run_ragas_eval.py                 # réponses de eval/results/rag_eval_generation.json
   python eval/run_ragas_eval.py --limit 3       # essai rapide
-  RAGAS_JUDGE_MODEL=qwen2.5-coder:3b python eval/run_ragas_eval.py   # autre juge
+  RAGAS_JUDGE_MODEL=llama3.2:3b python eval/run_ragas_eval.py   # autre juge
 """
 
 import argparse
@@ -37,7 +40,7 @@ sys.path.insert(0, str(BASE_DIR))
 GENERATION = BASE_DIR / "eval" / "results" / "rag_eval_generation.json"
 LABELS = BASE_DIR / "eval" / "ragas_etiquettes.jsonl"
 RESULTS_DIR = BASE_DIR / "eval" / "results"
-JUDGE_MODEL = os.getenv("RAGAS_JUDGE_MODEL", "llama3.2:3b")
+JUDGE_MODEL = os.getenv("RAGAS_JUDGE_MODEL", "qwen2.5-coder:3b")
 EMBED_MODEL = os.getenv("EMBED_MODEL", "embeddinggemma")
 OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
 SEUIL = 0.5          # score ≥ 0,5 = « fidèle » / « pertinente » pour la comparaison aux étiquettes
@@ -123,7 +126,15 @@ def main():
     print(f"Juge : {JUDGE_MODEL} ; embeddings : {EMBED_MODEL} ; {len(answered)} réponses à juger "
           f"({len(abstentions)} abstentions « non trouvé » non jugées)")
     t0 = time.perf_counter()
-    scores = ragas_scores(answered)
+    # Essai préalable sur une réponse : un juge trop faible pour suivre les consignes de RAGAS
+    # (il recopie la consigne au lieu de renvoyer du JSON) échoue dès la première. On s'arrête
+    # alors en quelques minutes plutôt qu'au bout d'une heure de scores vides.
+    probe = ragas_scores(answered[:1])
+    if probe[0]["fidelite"] is None or probe[0]["pertinence"] is None:
+        print(f"\n✗ Le juge {JUDGE_MODEL} ne produit pas de verdict exploitable sur la première réponse "
+              f"({probe[0]}). Évaluation arrêtée : essayez un autre juge (RAGAS_JUDGE_MODEL).")
+        sys.exit(2)
+    scores = probe + (ragas_scores(answered[1:]) if len(answered) > 1 else [])
     duree = time.perf_counter() - t0
 
     print("\n" + "=" * 78)

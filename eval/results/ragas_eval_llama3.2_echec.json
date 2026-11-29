@@ -1,0 +1,141 @@
+{
+  "juge": "llama3.2:3b",
+  "resume": {
+    "reponses_jugees": 23,
+    "fidelite_moyenne": null,
+    "pertinence_moyenne": 0.6678888888888889,
+    "echecs_du_juge": 23,
+    "duree_min": 63.228103383333334
+  },
+  "accord_fidelite": {
+    "cas": 0
+  },
+  "accord_pertinence": {
+    "cas": 8,
+    "accord_pct": 62.5,
+    "fautes_detectees": 1,
+    "fautes_totales": 2,
+    "desaccords": [
+      "D02",
+      "D12",
+      "H02"
+    ]
+  },
+  "scores": [
+    {
+      "id": "D01",
+      "fidelite": null,
+      "pertinence": null
+    },
+    {
+      "id": "D02",
+      "fidelite": null,
+      "pertinence": 0.476
+    },
+    {
+      "id": "D03",
+      "fidelite": null,
+      "pertinence": null
+    },
+    {
+      "id": "D04",
+      "fidelite": null,
+      "pertinence": 0.745
+    },
+    {
+      "id": "D05",
+      "fidelite": null,
+      "pertinence": null
+    },
+    {
+      "id": "D06",
+      "fidelite": null,
+      "pertinence": 0.738
+    },
+    {
+      "id": "D07",
+      "fidelite": null,
+      "pertinence": 0.359
+    },
+    {
+      "id": "D08",
+      "fidelite": null,
+      "pertinence": null
+    },
+    {
+      "id": "D09",
+      "fidelite": null,
+      "pertinence": null
+    },
+    {
+      "id": "D10",
+      "fidelite": null,
+      "pertinence": null
+    },
+    {
+      "id": "D11",
+      "fidelite": null,
+      "pertinence": null
+    },
+    {
+      "id": "D12",
+      "fidelite": null,
+      "pertinence": 0.499
+    },
+    {
+      "id": "D13",
+      "fidelite": null,
+      "pertinence": null
+    },
+    {
+      "id": "D15",
+      "fidelite": null,
+      "pertinence": null
+    },
+    {
+      "id": "D16",
+      "fidelite": null,
+      "pertinence": null
+    },
+    {
+      "id": "D18",
+      "fidelite": null,
+      "pertinence": null
+    },
+    {
+      "id": "D19",
+      "fidelite": null,
+      "pertinence": null
+    },
+    {
+      "id": "D21",
+      "fidelite": null,
+      "pertinence": null
+    },
+    {
+      "id": "D23",
+      "fidelite": null,
+      "pertinence": 0.793
+    },
+    {
+      "id": "D24",
+      "fidelite": null,
+      "pertinence": 0.849
+    },
+    {
+      "id": "D25",
+      "fidelite": null,
+      "pertinence": null
+    },
+    {
+      "id": "D26",
+      "fidelite": null,
+      "pertinence": 0.729
+    },
+    {
+      "id": "H02",
+      "fidelite": null,
+      "pertinence": 0.823
+    }
+  ]
+}
