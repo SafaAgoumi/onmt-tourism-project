@@ -204,6 +204,26 @@ Sans Ollama, le script s'arrête avec un message explicite : il n'y a **aucun re
 silencieux** vers la doublure de test (`--client offline`), qui recopie le SQL gold
 et ne sert qu'à vérifier le harnais.
 
+### Filtrage du schéma : essayé, non retenu par défaut
+
+Par défaut, le prompt décrit toutes les tables autorisées au profil. Une option
+(`SCHEMA_FILTER=hybride|bm25`, ou `--schema` dans l'évaluation) ne décrit que les
+5 tables de faits les plus proches de la question (`src/rag/schema_linking.py`), soit
+un prompt 24 % plus court. Mesuré sur les 90 questions avec `qwen2.5-coder:3b` :
+
+| Schéma | Gold | Pièges dev / heldout | Refus abusifs | Erreurs SQL |
+|---|---|---|---|---|
+| complet (défaut) | 25/50 | 10/10 · 14/15 | 4/15 | 9 |
+| hybride (k=5) | 23/50 | 10/10 · 14/15 | 2/15 | 6 |
+| BM25 (k=5) | 25/50 | 8/10 · 14/15 | 7/15 | 6 |
+
+Dans les cas examinés, les tables nécessaires étaient bien fournies au LLM. Les
+questions qui changent de résultat d'un run à l'autre (environ 15 sur 90) relèvent de
+l'instabilité du modèle de 3B face à un prompt différent, pas du filtrage. Comme
+l'exactitude ne s'améliore pas, le filtrage reste une option. Le gain de latence
+espéré n'a pas pu être mesuré : la mémoire de la machine était saturée pendant ces
+deux runs.
+
 Le RBAC n'analyse plus le SQL pour le réécrire : chaque profil (rôle + région) est
 servi par une base DuckDB dédiée, `data/sandbox/<Rôle>_<Région>.duckdb`, qui ne
 contient physiquement que ses tables et ses lignes autorisées. Elle est ouverte en
@@ -223,7 +243,7 @@ pays CLDR en français, villes OpenFlights) sont versionnés. Pour les reconstru
 | Journal d'audit chaîné | ✅ |
 | Guard-rails de refus (3 couches pilotées par le catalogue de données) | ✅ couche A : 26/27 sur pièges inédits, 0 refus abusif sur 50 gold ; concepts absurdes laissés au LLM |
 | RBAC backend (bac à sable DuckDB par profil, lecture seule, sans accès fichiers) | ✅ 15/15 attaques bloquées, 0 fuite, requêtes légitimes exactes |
-| Text-to-SQL de bout en bout, `qwen2.5-coder:3b` local (`eval/run_e2e_eval.py`) | 🟨 gold 25-26/50, pièges 10/10 et 14/15, 4/15 refus abusifs |
+| Text-to-SQL de bout en bout, `qwen2.5-coder:3b` local (`eval/run_e2e_eval.py`) | 🟨 gold 25-26/50, pièges 10/10 et 14/15, 4/15 refus abusifs ; filtrage du schéma essayé, sans gain |
 | Réponses sourcées et raisonnement affiché | ✅ sources citées sur 100 % des réponses chiffrées |
 | Alertes proactives (`src/monitoring/alerts.py`) | ✅ 6/6 anomalies injectées retrouvées, 0 fausse alerte |
 | Assistant documentaire RAG (`src/rag/`) | 🟨 recherche embeddings succès@1 77 % / @3 100 % (BM25 62 % / 81 %), hybride tables gold@5 100 % ; réponses bien sourcées 21/26, hors corpus refusées 3/4 ; RAGAS (juge local 3B) : fidélité indicative seulement, pertinence inexploitable |

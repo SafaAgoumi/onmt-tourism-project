@@ -295,8 +295,8 @@ def main():
     ap.add_argument("--limit", type=int, help="nombre max de questions par jeu (essai rapide)")
     ap.add_argument("--sans-correction", action="store_true",
                     help="désactive l'auto-correction (pour mesurer son apport)")
-    ap.add_argument("--schema", choices=["hybride", "bm25", "complet"], default=None,
-                    help="tables décrites au LLM : filtrées par recherche (défaut hybride) ou toutes")
+    ap.add_argument("--schema", choices=["complet", "hybride", "bm25"], default=None,
+                    help="tables décrites au LLM : toutes (défaut complet) ou filtrées par recherche")
     ap.add_argument("--client", choices=["ollama", "offline"], default="ollama",
                     help="offline = doublure de test : vérifie le harnais, NE mesure PAS le système")
     args = ap.parse_args()

@@ -39,7 +39,8 @@ class Text2SQLPipeline:
         self.guardrail = guardrail or ScopeGuardRail()
         self.grounding = SQLGroundingCheck(self.guardrail.catalog)
         self.max_corrections = max_corrections   # 0 = pas d'auto-correction (mesure de référence)
-        # Tables décrites au LLM : les plus proches de la question, parmi celles du profil
+        # Tables décrites au LLM : par défaut toutes celles du profil ; filtrage par
+        # recherche en option (SCHEMA_FILTER), sans gain mesuré (voir schema_linking.py)
         if schema_selector is None:
             from src.rag.schema_linking import SchemaSelector
             schema_selector = SchemaSelector(db_path=self.db_path)

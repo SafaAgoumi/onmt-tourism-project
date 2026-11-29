@@ -17,6 +17,12 @@ Méthode :
 Si la recherche est indisponible (pas d'Ollama, pas de ChromaDB), on retombe sur BM25,
 puis, en dernier recours, sur le schéma complet : le filtrage ne doit jamais empêcher
 de répondre.
+
+Résultat mesuré (eval/run_e2e_eval.py, 90 questions, qwen2.5-coder:3b) : aucun gain
+d'exactitude (gold 25/50 en complet, 23/50 en hybride, 25/50 en BM25), alors que les
+tables nécessaires étaient bien fournies. Les écarts entre runs viennent de l'instabilité
+du petit modèle, pas du filtrage. Le schéma COMPLET reste donc le défaut ; le filtrage
+est une option (SCHEMA_FILTER=hybride|bm25, ou --schema dans l'évaluation).
 """
 
 import os
@@ -24,16 +30,18 @@ from pathlib import Path
 from typing import Iterable, List, Optional, Tuple
 
 DIMENSIONS = ("dim_region", "dim_market", "dim_date")
-DEFAULT_MODE = os.getenv("SCHEMA_FILTER", "hybride")      # hybride | bm25 | complet
+DEFAULT_MODE = os.getenv("SCHEMA_FILTER", "complet")      # complet | hybride | bm25
 DEFAULT_K = int(os.getenv("SCHEMA_K", "5"))
 
 
 class SchemaSelector:
     def __init__(self, mode: str = DEFAULT_MODE, k: int = DEFAULT_K, db_path: Optional[Path] = None,
                  retriever=None):
+        if retriever is not None:               # moteur fourni (tests) : on filtre avec lui
+            mode = getattr(retriever, "name", "personnalisé")
         self.mode, self.k, self.db_path = mode, k, db_path
         self._retriever = retriever
-        self.method = mode if retriever is None else getattr(retriever, "name", "personnalisé")
+        self.method = mode
 
     def _get_retriever(self):
         if self._retriever is None and self.mode != "complet":
