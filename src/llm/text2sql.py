@@ -14,10 +14,13 @@ from src.llm.prompts import build_text2sql_prompt, build_synthesis_prompt
 from src.llm.client import BaseLLMClient, get_llm_client, extract_sql_from_response
 from src.semantic.entity_linker import link_entities
 from src.llm.provenance import explain_sql
+from src.llm.sql_repair import repair_sql, warehouse_columns
 import re
 
 # Le LLM refuse en commençant sa réponse par « REFUS » (éventuellement dans un bloc ```).
 LLM_REFUSAL_RE = re.compile(r"^\s*(?:```\w*\s*)?(?:SQL\s*:\s*)?REFUS\b\s*:?\s*(.*)", re.IGNORECASE | re.DOTALL)
+
+MAX_REPAIRS = 2          # réécritures déterministes successives au plus, par requête
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 DEFAULT_DB_PATH = BASE_DIR / "data" / "warehouse.duckdb"
@@ -199,9 +202,7 @@ class Text2SQLPipeline:
 
             sandbox = self.rbac.sandbox_path(user).name
             try:
-                results = self.rbac.execute_query(
-                    sql=generated_sql, user=user, prompt_text=user_question, audit_logger=self.audit)
-                step("Contrôle d'accès et exécution (RBAC)", "OK", f"bac à sable {sandbox} : {len(results)} ligne(s)")
+                results, generated_sql, err = self._execute_with_repair(generated_sql, user, user_question, step)
             except SecurityException as sec_err:
                 step("Contrôle d'accès et exécution (RBAC)", "BLOQUÉ", str(sec_err))
                 return self._with_corrections({
@@ -212,7 +213,7 @@ class Text2SQLPipeline:
                     "answer": f"Accès refusé par le contrôle de sécurité backend : {str(sec_err)}",
                     "data": []
                 }, corrections)
-            except Exception as err:
+            if err is not None:
                 step("Contrôle d'accès et exécution (RBAC)", "ERREUR SQL" + (" (à corriger)" if can_retry else ""),
                      str(err).splitlines()[0])
                 if can_retry:
@@ -227,6 +228,7 @@ class Text2SQLPipeline:
                     "answer": f"Erreur lors de l'exécution de la requête : {str(err)}",
                     "data": []
                 }, corrections)
+            step("Contrôle d'accès et exécution (RBAC)", "OK", f"bac à sable {sandbox} : {len(results)} ligne(s)")
 
             # Couche C : pas de ligne ou que des NULL -> « pas de donnée », jamais « 0 »
             result_check = check_result(results)
@@ -244,6 +246,30 @@ class Text2SQLPipeline:
                 "data": results,
                 "answer": self._format_result_text(results, generated_sql)
             }, corrections)
+
+    def _execute_with_repair(self, sql: str, user: UserContext, question: str, step):
+        """Exécute dans le bac à sable. Sur une colonne calendaire mal placée (f.year sur une
+        table qui n'a que date…), applique une réécriture ÉQUIVALENTE et réessaie, sans
+        repasser par le LLM (voir src/llm/sql_repair.py).
+
+        Renvoie (lignes, SQL exécuté, None) ou (None, dernier SQL essayé, erreur). Un refus
+        de sécurité (SecurityException) n'est jamais « réparé » : il est propagé."""
+        repairs = 0
+        while True:
+            try:
+                return self.rbac.execute_query(sql=sql, user=user, prompt_text=question,
+                                               audit_logger=self.audit), sql, None
+            except SecurityException:
+                raise
+            except Exception as err:
+                repair = (repair_sql(sql, str(err), warehouse_columns(str(self.db_path)))
+                          if repairs < MAX_REPAIRS else None)
+                # Le SQL réparé doit encore passer la couche B ; sinon on garde l'erreur
+                if repair is None or not self.grounding.check_sql(repair.sql).is_allowed:
+                    return None, sql, err
+                repairs += 1
+                step("Réparation déterministe du SQL", f"OK ({repair.rule})", repair.detail)
+                sql = repair.sql
 
     @staticmethod
     def _correction_prompt(prompt: str, bad_sql: str, error: str) -> str:

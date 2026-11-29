@@ -197,6 +197,9 @@ def run(client, label, limit=None, max_corrections=1, params=None, schema_mode=N
         extra = f" [{rec['layer']}]" if rec["layer"] else ""
         if rec["corrections"]:
             extra += f" +{len(rec['corrections'])}corr"
+        repairs = sum(s["etape"] == "Réparation déterministe du SQL" for s in rec["raisonnement"])
+        if repairs:
+            extra += f" +{repairs}rep"
         print(f"[{n:>3}/{len(items)}] {mark} {it['id']:<14} {res['status']:<12}{extra:<14} {elapsed:5.1f}s  "
               f"{it['question'][:70]}")
     tmp.cleanup()

@@ -224,6 +224,23 @@ l'exactitude ne s'améliore pas, le filtrage reste une option. Le gain de latenc
 espéré n'a pas pu être mesuré : la mémoire de la machine était saturée pendant ces
 deux runs.
 
+### Réparation déterministe du SQL
+
+Quand DuckDB rejette une colonne calendaire mal placée, le pipeline réécrit le SQL
+sans rappeler le LLM (`src/llm/sql_repair.py`) : `f.year` devient `YEAR(f.date)` sur
+une table qui n'a que `date`, et `YEAR(date)` devient `year` sur `fact_capacity`. Le
+SQL réparé repasse ensuite par toutes les vérifications, et l'étape apparaît dans le
+raisonnement.
+
+Mesuré hors ligne sur les 49 SQL rejetés pour colonne inconnue dans les cinq runs
+d'évaluation : 4 sont réparables, 2 s'exécutent ensuite, et 1 seul donne la bonne
+réponse. Le gain est faible : la plupart des erreurs portent sur le sens (jointure
+fausse, colonne inventée), pas sur la forme. Deux réparations plus ambitieuses ont été
+**écartées** parce qu'elles transformaient une erreur visible en chiffre faux sourcé :
+- déplacer une colonne vers l'autre table de la jointure : sur un piège, la condition
+  devenait `m.market_id = m.market_id`, toujours vraie, et la somme était multipliée ;
+- deviner un nom approchant (`overnights` → `overnight_stays`).
+
 Le RBAC n'analyse plus le SQL pour le réécrire : chaque profil (rôle + région) est
 servi par une base DuckDB dédiée, `data/sandbox/<Rôle>_<Région>.duckdb`, qui ne
 contient physiquement que ses tables et ses lignes autorisées. Elle est ouverte en
