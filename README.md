@@ -43,8 +43,12 @@ Prérequis : Docker Desktop démarré, et Ollama lancé sur la machine avec le m
 l'appelle via `host.docker.internal`, et aucune donnée ne sort de la machine.
 
 ```bash
-docker compose build tests                     # image légère (~0,5 Go)
+docker compose build tests                     # image légère (copilote + tests)
 docker compose run --rm tests                  # suite de tests
+
+# Copilote (API + interface) : http://localhost:8000/app/
+docker compose run --rm api python -m src.api.auth ajouter dg_01 Direction   # crée un jeton
+docker compose up api
 
 docker compose --profile eval build eval       # image d'évaluation (MLflow, ChromaDB, RAGAS)
 docker compose --profile eval run --rm eval    # évaluation de bout en bout (≈ 30-40 min sur CPU)
@@ -54,6 +58,26 @@ docker compose --profile eval up mlflow        # interface MLflow : http://local
 Au premier lancement, le conteneur génère l'entrepôt DuckDB (graine fixe, résultat identique).
 L'entrepôt, les rapports (`eval/results/`) et le suivi MLflow (`mlruns/`) sont stockés sur la
 machine hôte via des volumes.
+
+Les jetons de l'API ne sont jamais copiés dans l'image : dans le conteneur, ils sont lus dans
+`data/api_users.yaml` (volume), distinct du `config/api_users.yaml` utilisé sans Docker. Le
+copilote et MLflow ne sont joignables que depuis la machine elle-même (`127.0.0.1`).
+
+**Sous Linux**, Ollama n'écoute par défaut que `127.0.0.1`, que le conteneur ne peut pas
+joindre : lancer Ollama avec `OLLAMA_HOST=0.0.0.0` (Docker Desktop sous Windows et macOS
+n'en a pas besoin).
+
+Essayé avec Docker Desktop 28.5 sous Windows (image légère, 652 Mo) : 255 tests passent dans
+le conteneur (2 sautés : MLflow et ChromaDB ne sont que dans l'image d'évaluation) ; l'API
+démarre, voit l'entrepôt et joint Ollama sur la machine hôte, sert l'interface et refuse
+`/moi` sans jeton. Pas encore essayés dans Docker : une vraie question avec jeton, l'image
+d'évaluation et MLflow.
+
+**Connexion lente** : la première construction télécharge quelques dizaines de Mo de paquets
+Python (duckdb seul : 25 Mo).
+pip attend jusqu'à 120 s, reprend un téléchargement coupé et garde les paquets déjà reçus d'un
+essai à l'autre (cache de construction) : en cas d'échec réseau, il suffit de relancer. Les
+constructions suivantes ne retéléchargent rien tant que `requirements.txt` ne change pas.
 
 ## Démarrage sans Docker
 
@@ -598,3 +622,4 @@ pays CLDR en français, villes OpenFlights) sont versionnés. Pour les reconstru
 | Questions en darija (`src/semantic/darija.py`) | 🟨 lexique darija -> français, lettres latines et arabes : 19/22 bonnes réponses (5/22 sans traduction, 5/22 traduites par le modèle), pièges 4/4, mot inconnu refusé ; réponses en français |
 | Analyse multi-agents (`src/agents/`, LangGraph) | ✅ 3 experts en parallèle (chiffres par la couche KPI, dans le bac à sable du profil), plan et synthèse COMEX par le modèle ; synthèse gardée seulement si tous ses nombres viennent des experts (2 sur 3 à l'essai), sinon synthèse par règles |
 | Qualité du code (Ruff, `ruff.toml`) | ✅ 0 remarque avec les règles par défaut de Ruff ; chaque `except Exception` restant est justifié en commentaire ; mise en forme automatique (`ruff format`) non appliquée |
+| Image Docker (`Dockerfile`, `docker-compose.yml`) | 🟨 image légère construite et essayée sous Windows : 255 tests passent dans le conteneur, l'API démarre et joint Ollama ; image d'évaluation, MLflow et question réelle avec jeton pas encore essayés dans Docker |

@@ -7,6 +7,12 @@
 .venv
 venv
 .env
+.pytest_cache
+.ruff_cache
+
+# Jetons de l'API (empreintes) : propres à chaque machine, jamais dans l'image.
+# Dans le conteneur, ils sont lus dans le volume data (API_USERS_PATH).
+config/api_users.yaml
 
 # Données brutes (16 Mo, re-téléchargeables) et artefacts régénérés
 data/raw
@@ -19,4 +25,5 @@ eval/results
 mlruns
 
 notebooks
-docs
+# docs/*.md et README.md restent : l'assistant documentaire (src/rag/corpus.py) les lit.
+docs/*.pdf
