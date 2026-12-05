@@ -123,6 +123,51 @@ Trois choix à retenir :
   requêtes simultanées pouvaient prendre le même numéro de ligne (test
   `test_ecritures_simultanees_chaine_intacte`, qui échoue sans le verrou).
 
+### Test de charge (k6)
+
+Deux mesures, parce qu'elles répondent à deux questions différentes
+(`eval/load/k6_api.js`, résultats dans `eval/results/k6_*.json`) :
+
+```powershell
+# Plomberie : le coût de l'API seule, avec la doublure de LLM
+$env:LLM_PROVIDER = "offline"; uvicorn src.api.main:app --port 8000
+k6 run -e PROFIL=plomberie -e TOKEN=<jeton> eval/load/k6_api.js
+
+# Réel : ce que vivent les utilisateurs avec le LLM local (1, puis 2, puis 3 utilisateurs)
+Remove-Item Env:LLM_PROVIDER; uvicorn src.api.main:app --port 8000
+k6 run -e PROFIL=reel -e TOKEN=<jeton> eval/load/k6_api.js
+```
+
+L'API renvoie pour chaque question deux temps mesurés par le serveur : `attente_s`
+(attendre son tour) et `duree_s` (traitement). C'est ce qui permet de séparer, dans les
+résultats, la file d'attente du travail du modèle.
+
+**Plomberie** (4 utilisateurs sans pause pendant 60 s, plus 20 requêtes `/moi` par
+seconde) : 762 questions traitées, aucune refusée ; traitement médian 0,08 s, attente
+médiane 0,22 s ; `/moi` répond en 3 ms (p95 3,3 ms). L'API elle-même ne coûte presque
+rien : tout le temps de réponse vient du modèle.
+
+**Réel** (LLM local `qwen2.5-coder:3b`, 1 puis 2 puis 3 utilisateurs sur 9 minutes, ~20 s
+de lecture entre deux questions) : 14 questions, toutes traitées, aucune refusée
+« occupé » ; 12 réponses chiffrées, 2 erreurs SQL du modèle (G42, G45, déjà fausses dans
+l'évaluation). Traitement médian **16 s**, mais p95 159 s et maximum 251 s ; attente en
+file médiane 0 s, p95 5,4 s.
+
+Ce que ça montre :
+
+- **Deux vitesses.** Les 12 questions passées par la couche KPI ont pris au plus ~21 s.
+  Les 2 qui en sortent (le modèle écrit le SQL, se trompe, corrige) ont pris ~110 s et
+  ~250 s (valeurs déduites des centiles p90/p95/max de k6).
+  La plus longue était aussi la toute première : le modèle devait sans doute encore se
+  charger en mémoire (probable, non mesuré à part).
+- **La file n'est pas le problème à 3 utilisateurs** : avec ~20 s de lecture entre deux
+  questions, on attend rarement plus de quelques secondes. C'est une question lente qui
+  bloque les autres, pas le nombre d'utilisateurs.
+- **Limite de la mesure** : 14 questions, c'est peu ; les percentiles hauts dépendent
+  des 2 questions lentes tirées au hasard. Pour un service partagé, les pistes sont
+  connues : précharger le modèle au démarrage, borner le temps d'une question (refuser
+  proprement plutôt que d'occuper le copilote 4 minutes), et une carte graphique.
+
 ## Alertes proactives
 
 Le moteur (`src/monitoring/alerts.py`) applique les mêmes règles génériques à
@@ -366,5 +411,5 @@ pays CLDR en français, villes OpenFlights) sont versionnés. Pour les reconstru
 | Réponses sourcées et raisonnement affiché | ✅ sources citées sur 100 % des réponses chiffrées |
 | Alertes proactives (`src/monitoring/alerts.py`) | ✅ 6/6 anomalies injectées retrouvées, 0 fausse alerte |
 | Assistant documentaire RAG (`src/rag/`) | 🟨 recherche embeddings succès@1 77 % / @3 100 % (BM25 62 % / 81 %), hybride tables gold@5 100 % ; réponses bien sourcées 21/26, hors corpus refusées 3/4 ; RAGAS (juge local 3B) : fidélité indicative seulement, pertinence inexploitable |
-| API HTTP (`src/api/`, FastAPI) | ✅ jetons par profil, une question à la fois (503 au-delà de l'attente), alertes filtrées par périmètre ; test de charge k6 à faire |
+| API HTTP (`src/api/`, FastAPI) | ✅ jetons par profil, une question à la fois (503 au-delà de l'attente), alertes filtrées par périmètre ; k6 : API seule 0,08 s par question, avec le LLM local médiane 16 s (KPI) mais jusqu'à 4 min hors couche KPI |
 | Multi-agents, rapports, interface | ⬜ à faire |

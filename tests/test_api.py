@@ -110,6 +110,8 @@ class TestQuestion(ApiTestCase):
         self.assertEqual(body["lignes_total"], 1)
         self.assertIn("fact_arrivals", [t["table"] for t in body["sources"]["tables"]])
         self.assertTrue(body["raisonnement"])
+        self.assertGreaterEqual(body["attente_s"], 0)
+        self.assertGreater(body["duree_s"], 0)
 
     def test_role_declare_dans_la_requete_ignore(self):
         """Un délégué qui se déclare « Direction » reste limité à sa région."""

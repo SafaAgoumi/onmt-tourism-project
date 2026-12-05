@@ -61,7 +61,8 @@ class Reponse(BaseModel):
     sources: dict[str, Any] | None = None
     indicateur: dict[str, Any] | None = None
     raisonnement: list[dict[str, str]] = []
-    duree_s: float
+    attente_s: float = Field(description="temps passé à attendre son tour (file)")
+    duree_s: float = Field(description="temps de traitement par le copilote")
 
 
 def create_app(pipeline=None, llm_client=None, tokens: TokenStore | None = None,
@@ -160,6 +161,8 @@ def create_app(pipeline=None, llm_client=None, tokens: TokenStore | None = None,
         if not copilot_turn.acquire(timeout=queue_timeout_s):
             raise HTTPException(503, "Copilote occupé : réessayez dans un instant.",
                                 headers={"Retry-After": "30"})
+        waited = time.perf_counter() - start
+        start = time.perf_counter()
         try:
             res = pipe.ask(body.question, user)
         except LLMUnavailableError as e:                 # Ollama arrêté en cours de route
@@ -169,7 +172,8 @@ def create_app(pipeline=None, llm_client=None, tokens: TokenStore | None = None,
         rows = res.get("data") or []
         out = {k: res.get(k) for k in Reponse.model_fields if k in res}
         out.update(data=[list(r) for r in rows[:MAX_ROWS]], lignes_total=len(rows),
-                   tronque=len(rows) > MAX_ROWS, duree_s=round(time.perf_counter() - start, 2))
+                   tronque=len(rows) > MAX_ROWS, attente_s=round(waited, 3),
+                   duree_s=round(time.perf_counter() - start, 3))
         return jsonable_encoder(out)
 
     @app.get("/alertes", summary="Alertes du monitoring dans le périmètre du profil")
