@@ -42,13 +42,20 @@
           <p>Posez une question sur les arrivées, l'hôtellerie, l'aérien, les campagnes ou le
             budget. Chaque réponse cite ses sources et montre son raisonnement.</p>
           <div id="exemples" class="exemples"></div>
+          <p class="discret petit">Analyses approfondies (plusieurs experts, synthèse pour le comité de direction) :</p>
+          <div id="exemples-analyse" class="exemples"></div>
         </div>
       </div>
       <form id="form-question" class="saisie">
         <label for="question" class="visuellement-cache">Votre question</label>
         <textarea id="question" rows="2" maxlength="500" required
                   placeholder="Ex. : Combien de touristes français sont arrivés en 2023 ?"></textarea>
-        <button id="envoyer" type="submit">Envoyer</button>
+        <div class="envoi">
+          <label class="mode" title="La question est répartie entre experts (marchés, saisonnalité, budget) puis résumée pour un comité de direction. Compter 40 à 60 secondes.">
+            <input id="approfondie" type="checkbox"> Analyse approfondie
+          </label>
+          <button id="envoyer" type="submit">Envoyer</button>
+        </div>
       </form>
     </section>
 

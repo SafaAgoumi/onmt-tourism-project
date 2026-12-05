@@ -43,7 +43,7 @@
 | LLM Llama 70B souverain | LLM local léger (Qwen2.5 7B / Llama 3.1 8B) via Ollama |
 | Couche sémantique 30+ KPIs | Registre YAML 15 KPIs essentiels (`kpis.yaml`) + fonctions Python |
 | Traduction NL $\rightarrow$ requêtes QVD | Text-to-SQL sur DuckDB avec schéma, glossaire et few-shot |
-| Multi-agents | 4 agents (Marchés, Saisonnalité, Budget/ROI, COMEX) orchestrés avec LangGraph |
+| Multi-agents | 4 agents orchestrés avec LangGraph (`src/agents/`) : Marchés, Saisonnalité, Budget/ROI calculent par la couche KPI ; COMEX (LLM) rédige la synthèse, dont chaque nombre est vérifié |
 | Monitoring proactif | Scheduler (APScheduler) + règles de détection d'anomalies |
 | Rapports brandés | Génération PDF (WeasyPrint / ReportLab) avec template fictif ONMT |
 | Sécurité & RBAC | 3 rôles (Direction, Analyste, Régional) avec filtrage côté backend |

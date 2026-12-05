@@ -14,6 +14,10 @@ const EXEMPLES = [
   "Quels sont les 3 premiers marchés émetteurs en 2024 ?",
   "Quel a été le taux d'exécution global du budget en 2023 ?",
 ];
+const EXEMPLES_ANALYSE = [
+  "Comment se porte le marché allemand en 2023 et nos campagnes y sont-elles rentables ?",
+  "Bilan touristique et marketing 2024 pour le comité de direction",
+];
 const LIGNES_AFFICHEES = 50;
 
 const $ = (id) => document.getElementById(id);
@@ -129,15 +133,17 @@ async function verifierEtat() {
 // ---------------------------------------------------------------------------
 // Questions et réponses
 // ---------------------------------------------------------------------------
-async function poser(question) {
+async function poser(question, approfondie = false) {
   $("fil").append(el("div", { classe: "question" }, question));
-  const attente = el("div", { classe: "reponse en-cours" },
-                     "Le copilote réfléchit… (15 à 20 s en général)");
+  const attente = el("div", { classe: "reponse en-cours" }, approfondie
+    ? "Les experts analysent, puis la synthèse est rédigée et vérifiée… (40 à 60 s)"
+    : "Le copilote réfléchit… (15 à 20 s en général)");
   $("fil").append(attente);
   defiler();
   $("envoyer").disabled = true;
   try {
-    const r = await api("/question", { method: "POST", body: JSON.stringify({ question }) });
+    const r = await api(approfondie ? "/analyse" : "/question",
+                        { method: "POST", body: JSON.stringify({ question }) });
     let carte;
     if (r.status === 503) {
       const d = await r.json().catch(() => ({}));
@@ -148,7 +154,7 @@ async function poser(question) {
     } else if (!r.ok) {
       carte = message("erreur-reponse", "Erreur du service", `Code ${r.status}.`);
     } else {
-      carte = reponse(await r.json());
+      carte = approfondie ? analyse(await r.json()) : reponse(await r.json());
     }
     attente.replaceWith(carte);
   } catch (e) {
@@ -205,6 +211,46 @@ function succes(d) {
   if (d.sql) {
     carte.append(el("details", {}, el("summary", {}, "Requête SQL exécutée"), el("pre", {}, d.sql)));
   }
+  return carte;
+}
+
+// Analyse approfondie : synthèse (vérifiée ou par règles), puis le détail de chaque expert
+function analyse(d) {
+  if (d.status === "HORS_CHAMP") return message("refus", "Analyse impossible", d.answer);
+  const carte = el("div", { classe: "reponse" });
+  const s = d.synthese || {};
+  const meta = el("div", { classe: "meta" },
+    el("span", { classe: "badge agents", title: "Question répartie entre experts métier" },
+       `Analyse approfondie · ${(d.plan && d.plan.perimetre) || ""}`),
+    s.redigee_par === "modele"
+      ? el("span", { classe: "badge kpi", title: "Chaque nombre du texte a été retrouvé dans les calculs des experts" },
+           "Synthèse vérifiée")
+      : el("span", { classe: "badge", title: s.rejet || "" }, "Synthèse par règles"),
+    el("span", { classe: "badge" }, `${formater(d.duree_s)} s`));
+  if (d.attente_s > 1) meta.append(el("span", { classe: "badge" }, `attente ${formater(d.attente_s)} s`));
+  carte.append(meta, el("p", { classe: "texte" }, d.answer || ""));
+
+  for (const x of d.experts || []) {
+    const bloc = el("div", { classe: "expert" }, el("h3", {}, x.titre));
+    if (x.refus) bloc.append(el("p", { classe: "refus-expert" }, x.refus));
+    const ul = el("ul");
+    for (const f of x.faits) ul.append(el("li", {}, f.texte));
+    for (const m of x.remarques) ul.append(el("li", { classe: "discret" }, m));
+    if (ul.childElementCount) bloc.append(ul);
+    if (x.faits.length) {
+      const formules = [...new Set(x.faits.flatMap((f) => f.formules))];
+      const requetes = [...new Set(x.faits.flatMap((f) => f.sql))];
+      bloc.append(el("details", {}, el("summary", {}, "Formules et requêtes"),
+                     el("ul", {}, ...formules.map((f) => el("li", {}, f))),
+                     ...requetes.map((q) => el("pre", {}, q))));
+    }
+    carte.append(bloc);
+  }
+  if (s.brouillon_rejete) {
+    carte.append(el("details", {}, el("summary", {}, "Texte du modèle écarté"),
+                    el("p", { classe: "discret petit" }, s.rejet), el("p", {}, s.brouillon_rejete)));
+  }
+  carte.append(raisonnement(d.raisonnement));
   return carte;
 }
 
@@ -334,6 +380,11 @@ document.addEventListener("DOMContentLoaded", () => {
     b.addEventListener("click", () => poser(q));
     $("exemples").append(b);
   }
+  for (const q of EXEMPLES_ANALYSE) {
+    const b = el("button", { type: "button" }, q);
+    b.addEventListener("click", () => poser(q, true));
+    $("exemples-analyse").append(b);
+  }
   $("form-connexion").addEventListener("submit", (ev) => {
     ev.preventDefault();
     connecter($("jeton").value.trim());
@@ -343,7 +394,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const q = $("question").value.trim();
     if (q.length < 3 || $("envoyer").disabled) return;
     $("question").value = "";
-    poser(q);
+    poser(q, $("approfondie").checked);
   });
   $("question").addEventListener("keydown", (ev) => {     // Entrée envoie, Maj+Entrée = retour à la ligne
     if (ev.key === "Enter" && !ev.shiftKey) {

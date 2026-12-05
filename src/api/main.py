@@ -9,6 +9,9 @@ Points d'entrée
 - GET  /sante     sans jeton : l'entrepôt et le LLM local sont-ils prêts ?
 - GET  /moi       le profil associé au jeton (rôle, région, tables accessibles)
 - POST /question  une question en français -> réponse sourcée, ou refus expliqué
+- POST /analyse   analyse approfondie : la question est répartie entre experts métier
+                  (marchés, saisonnalité, budget/ROI) puis synthétisée pour un comité de
+                  direction, chiffres vérifiés (src/agents, orchestration LangGraph)
 - GET  /alertes   les alertes du monitoring, limitées au périmètre du profil
 - GET  /rapport   note de conjoncture PDF de l'année, dans le périmètre du profil
                   (src/reports : chiffres par les formules validées, aucun texte du LLM)
@@ -67,6 +70,7 @@ UI_HEADERS = {
 MAX_ROWS = int(os.getenv("API_MAX_ROWS", "500"))
 QUEUE_TIMEOUT_S = float(os.getenv("API_QUEUE_TIMEOUT", "180"))
 QUESTION_TIMEOUT_S = float(os.getenv("API_QUESTION_TIMEOUT", "90"))
+ANALYSE_TIMEOUT_S = float(os.getenv("API_ANALYSE_TIMEOUT", "150"))   # 2 appels au modèle, ~40-60 s
 KEEP_ALIVE = os.getenv("API_KEEP_ALIVE", "30m")
 PRELOAD = os.getenv("API_PRECHARGER", "1") != "0"
 WARMUP_QUESTION = "Quel est le nombre total d'arrivées touristiques en 2023 ?"
@@ -95,12 +99,24 @@ class Reponse(BaseModel):
     duree_s: float = Field(description="temps de traitement par le copilote")
 
 
+class Analyse(BaseModel):
+    status: str = Field(description="SUCCESS, AUCUN_RESULTAT ou HORS_CHAMP")
+    answer: str | None = Field(None, description="synthèse pour le comité de direction")
+    plan: dict[str, Any] | None = Field(None, description="périmètre et experts retenus, par qui")
+    experts: list[dict[str, Any]] = Field([], description="constats de chaque expert, formules et SQL")
+    synthese: dict[str, Any] | None = Field(None, description="rédigée par le modèle ou par règles")
+    raisonnement: list[dict[str, str]] = []
+    attente_s: float = 0
+    duree_s: float = 0
+
+
 def create_app(pipeline=None, llm_client=None, tokens: TokenStore | None = None,
                audit: AuditLogger | None = None,
                alerts_provider: Callable[[], list] | None = None,
                queue_timeout_s: float = QUEUE_TIMEOUT_S,
                question_timeout_s: float = QUESTION_TIMEOUT_S,
-               preload: bool | None = None) -> FastAPI:
+               preload: bool | None = None, orchestrateur=None,
+               analyse_timeout_s: float = ANALYSE_TIMEOUT_S) -> FastAPI:
     """Fabrique de l'application. Les tests injectent un pipeline et des jetons de test ;
     en production le pipeline est construit à la première question, et le modèle est
     préchargé en tâche de fond au démarrage (sans bloquer le démarrage)."""
@@ -123,7 +139,7 @@ def create_app(pipeline=None, llm_client=None, tokens: TokenStore | None = None,
     build_lock = threading.Lock()
     report_lock = threading.Lock()               # matplotlib (pyplot) n'est pas sûr entre fils
     state: dict[str, Any] = {"pipeline": pipeline, "llm": llm_client, "alerts": None, "rbac": None,
-                             "prechargement": {"etat": "desactive"}}
+                             "orchestrateur": orchestrateur, "prechargement": {"etat": "desactive"}}
 
     # -- construction paresseuse -------------------------------------------------
     def get_llm():
@@ -161,6 +177,15 @@ def create_app(pipeline=None, llm_client=None, tokens: TokenStore | None = None,
                     from src.llm.text2sql import Text2SQLPipeline
                     state["pipeline"] = Text2SQLPipeline(llm_client=llm, audit_logger=audit_log)
         return state["pipeline"]
+
+    def get_orchestrateur():
+        if state["orchestrateur"] is None:
+            llm, rbac = get_llm(), get_rbac()
+            with build_lock:
+                if state["orchestrateur"] is None:
+                    from src.agents.orchestrator import Orchestrateur
+                    state["orchestrateur"] = Orchestrateur(llm=llm, rbac=rbac, audit=audit_log)
+        return state["orchestrateur"]
 
     def get_alerts() -> list:
         with build_lock:
@@ -254,6 +279,28 @@ def create_app(pipeline=None, llm_client=None, tokens: TokenStore | None = None,
                    tronque=len(rows) > MAX_ROWS, attente_s=round(waited, 3),
                    duree_s=round(time.perf_counter() - start, 3))
         return jsonable_encoder(out)
+
+    @app.post("/analyse", response_model=Analyse, summary="Analyse approfondie (experts + synthèse)")
+    def analyse(body: Question, user: CurrentUser):
+        start = time.perf_counter()
+        try:
+            orch = get_orchestrateur()
+        except LLMUnavailableError as e:
+            raise HTTPException(503, f"LLM local indisponible : {e}") from e
+        if not copilot_turn.acquire(timeout=queue_timeout_s):
+            raise HTTPException(503, "Copilote occupé : réessayez dans un instant.",
+                                headers={"Retry-After": "30"})
+        waited = time.perf_counter() - start
+        budget = getattr(orch.llm, "budget", None)
+        try:
+            # Au-delà du budget, le modèle s'arrête et l'analyse se termine par règles :
+            # les chiffres des experts restent livrés (pas de DELAI_DEPASSE ici).
+            with budget(analyse_timeout_s) if budget else nullcontext():
+                res = orch.analyser(body.question, user)
+        finally:
+            copilot_turn.release()
+        res["attente_s"] = round(waited, 3)
+        return jsonable_encoder(res)
 
     def note_builder():
         from src.reports.note import NoteBuilder

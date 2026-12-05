@@ -27,7 +27,7 @@ onmpt_pedagogique/
 │   ├── llm/           # Text-to-SQL : guard-rails, prompts, client LLM, pipeline
 │   ├── security/      # RBAC backend
 │   ├── audit/         # journal d'audit chaîné SHA-256
-│   ├── agents/        # (à faire) orchestration multi-agents
+│   ├── agents/        # analyse approfondie : experts métier + synthèse COMEX (LangGraph)
 │   ├── monitoring/    # alertes proactives (détection d'anomalies, diffusion par profil)
 │   ├── reports/       # notes de conjoncture PDF (chiffres validés, graphiques, sources)
 │   └── api/           # API FastAPI : jetons, profils, questions, alertes
@@ -143,6 +143,56 @@ Choix expliqués :
 - **Graphiques** : l'année de la note en bleu, l'année précédente en gris (repère),
   légende et étiquettes directes ; les valeurs exactes sont aussi dans les tableaux.
 
+## Analyse approfondie (multi-agents)
+
+Pour une question qui touche plusieurs métiers (« Comment se porte le marché allemand en
+2023 et nos campagnes y sont-elles rentables ? »), la question est répartie entre experts,
+puis résumée pour un comité de direction. Orchestration avec LangGraph
+(`src/agents/orchestrator.py`) :
+
+```
+planifier ──► expert Marchés ────────┐
+   │      ──► expert Saisonnalité ───┼──► COMEX (rédige) ──► vérifier (chiffres) ──► réponse
+   │      ──► expert Budget et ROI ──┘
+```
+
+```powershell
+python -m src.agents "Comment se porte le marché allemand en 2023 et nos campagnes y sont-elles rentables ?"
+python -m src.agents "Saisonnalité à Agadir" --role Regional --region REG09
+python -m src.agents "Bilan 2024" --sans-modele          # plan et synthèse par règles
+```
+
+Dans l'interface : case « Analyse approfondie » à côté d'Envoyer, ou les deux exemples
+dédiés (API : `POST /analyse`). Compter 40 à 60 s : deux appels au modèle.
+
+Qui fait quoi :
+
+- **Planifier** : le périmètre (année, marché, région) est trouvé par règles, avec la
+  même reconnaissance d'entités que le copilote ; un délégué régional est ramené à sa
+  région. Le modèle choisit les experts (sortie JSON limitée à la liste des experts), des
+  mots-clés complètent ce qu'il oublie (« campagnes » → Budget et ROI), et les experts dont
+  les données sont interdites au profil sont écartés (le délégué n'a pas de Budget et ROI).
+- **Experts** (`src/agents/experts.py`), en parallèle : chacun suit un dossier d'analyse
+  fixe, écrit comme le ferait un analyste. Chaque chiffre vient d'une mesure validée de la
+  couche KPI, exécutée dans le bac à sable du profil et tracée dans l'audit. Les experts
+  n'appellent pas le modèle : un modèle de 3B rate justement les requêtes complexes
+  (0 sur 9 hors couche KPI à l'évaluation).
+- **COMEX** : le modèle rédige 3 à 5 phrases à partir des seuls constats des experts.
+- **Vérifier** : chaque nombre de la synthèse doit se retrouver dans les constats, à
+  l'arrondi près (« 401,6 millions » pour 401 600 000 est accepté, « 136,787 millions »
+  pour 136 787 818 ne l'est pas). Sinon le texte du modèle est écarté, montré à part, et
+  remplacé par une synthèse par règles. Limite connue : le sens n'est pas vérifié (une
+  « hausse » écrite pour une baisse passerait), d'où l'affichage des constats sous la synthèse.
+
+Si le modèle est arrêté ou trop lent (budget `API_ANALYSE_TIMEOUT`, 150 s par défaut),
+l'analyse se termine par règles : les chiffres des experts restent livrés.
+
+Essai avec `qwen2.5-coder:3b` sur 3 questions : plan pertinent, mais le modèle ajoute
+volontiers un expert de trop (Saisonnalité pour une question sur le marché allemand) et
+oublie parfois Budget et ROI, que les règles rajoutent. Deux synthèses sur trois sont
+gardées ; la troisième a été écartée pour deux montants mal recopiés. Durée : 42 à 58 s, dont 31 à 42 s
+pour la rédaction.
+
 ## API HTTP
 
 Le copilote est aussi accessible par HTTP, pour une interface ou un outil tiers.
@@ -167,6 +217,7 @@ curl -X POST localhost:8000/question -H "Authorization: Bearer <jeton>"      -H 
 | `GET /moi` | profil du jeton : rôle, région, tables accessibles |
 | `POST /question` | réponse sourcée (SQL, sources, raisonnement, formule) ou refus expliqué |
 | `GET /alertes` | alertes du monitoring dans le périmètre du profil (`?severite=critique`) |
+| `POST /analyse` | analyse approfondie : constats des experts, synthèse vérifiée, plan et raisonnement |
 | `GET /rapport?annee=2023` | note de conjoncture PDF du périmètre (`/rapport/annees` : années possibles) |
 
 Trois choix à retenir :
@@ -495,4 +546,4 @@ pays CLDR en français, villes OpenFlights) sont versionnés. Pour les reconstru
 | API HTTP (`src/api/`, FastAPI) | ✅ jetons par profil, une question à la fois (503 au-delà de l'attente), alertes filtrées par périmètre ; k6 : API seule 0,08 s par question, avec le LLM local médiane 16 s (KPI) mais jusqu'à 4 min hors couche KPI, d'où un budget de 90 s par question et un préchauffage au démarrage |
 | Interface de conversation (`app/`) | ✅ connexion par jeton, réponses avec tableau, sources, raisonnement et SQL, refus expliqués, alertes du profil ; aucune ressource externe |
 | Notes de conjoncture PDF (`src/reports/`) | ✅ chiffres par les formules validées dans le bac à sable du profil, 2 graphiques, alertes, formules et requêtes en annexe ; phrases par règles, sans LLM |
-| Multi-agents | ⬜ à faire |
+| Analyse multi-agents (`src/agents/`, LangGraph) | ✅ 3 experts en parallèle (chiffres par la couche KPI, dans le bac à sable du profil), plan et synthèse COMEX par le modèle ; synthèse gardée seulement si tous ses nombres viennent des experts (2 sur 3 à l'essai), sinon synthèse par règles |

@@ -180,6 +180,32 @@ class TestRapport(ApiTestCase):
         self.assertEqual(self.client.get("/rapport", params={"annee": 2023}).status_code, 401)
 
 
+class TestAnalyse(ApiTestCase):
+    """La doublure de LLM n'a ni plan ni synthèse : l'analyse se fait par règles."""
+
+    def analyse(self, question, who="dg"):
+        return self.client.post("/analyse", json={"question": question},
+                                headers={"Authorization": f"Bearer {self.tokens[who]}"})
+
+    def test_experts_et_synthese(self):
+        r = self.analyse("Comment se porte le marché allemand en 2023 et nos campagnes y sont-elles rentables ?")
+        self.assertEqual(r.status_code, 200)
+        d = r.json()
+        self.assertEqual(d["status"], "SUCCESS")
+        self.assertEqual(d["plan"]["experts"], ["marches", "budget"])
+        self.assertEqual(d["synthese"]["redigee_par"], "regles")
+        self.assertTrue(d["experts"][0]["faits"][0]["sql"])
+        self.assertGreaterEqual(d["attente_s"], 0)
+
+    def test_profil_lu_dans_le_jeton(self):
+        d = self.analyse("Bilan des campagnes 2024", "souss").json()
+        self.assertEqual((d["status"], d["plan"]["ecartes"]), ("AUCUN_RESULTAT", ["budget"]))
+
+    def test_hors_champ_et_jeton_obligatoire(self):
+        self.assertEqual(self.analyse("Bilan 2019").json()["status"], "HORS_CHAMP")
+        self.assertEqual(self.client.post("/analyse", json={"question": "Bilan 2023"}).status_code, 401)
+
+
 class SlowPipeline:
     """Pipeline factice qui reste occupé tant qu'on ne le libère pas."""
 

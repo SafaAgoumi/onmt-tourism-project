@@ -93,6 +93,8 @@ input, textarea {
 .exemples button { background: var(--surface); color: var(--accent); border: 1px solid var(--bord); font-size: .9rem; text-align: left; }
 .saisie { display: flex; gap: .75rem; padding: 1rem 1.25rem; border-top: 1px solid var(--bord); background: var(--surface); }
 .saisie textarea { resize: vertical; }
+.envoi { display: flex; flex-direction: column; gap: .4rem; }
+.mode { display: flex; align-items: center; gap: .35rem; font-size: .85rem; color: var(--discret); cursor: pointer; white-space: nowrap; }
 
 /* Messages */
 .question { align-self: flex-end; max-width: 80%; background: var(--accent); color: #fff;
@@ -107,6 +109,10 @@ input, textarea {
 .badge { border: 1px solid var(--bord); border-radius: 999px; padding: .05rem .55rem; }
 .badge.kpi { border-color: var(--accent); color: var(--accent); }
 .en-cours { color: var(--discret); font-style: italic; }
+.badge.agents { border-color: var(--accent); background: var(--accent-clair); color: var(--accent); }
+.expert h3 { font-size: 1rem; margin: .9rem 0 .25rem; }
+.expert ul { margin: .25rem 0; padding-left: 1.2rem; }
+.expert .refus-expert { color: var(--refus); margin: .25rem 0; }
 
 table { border-collapse: collapse; margin: .5rem 0; font-size: .9rem; max-width: 100%; display: block; overflow-x: auto; }
 th, td { border-bottom: 1px solid var(--bord); padding: .35rem .7rem; text-align: left; }
