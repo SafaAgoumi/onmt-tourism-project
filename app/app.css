@@ -13,6 +13,7 @@
   --erreur: #b42318;
   --erreur-fond: #fdeceb;
   --ok: #1e7a3a;
+  --sur-accent: #ffffff;      /* texte posé sur la couleur d'accent (boutons, bulles) */
   --rayon: 10px;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   color: var(--texte);
@@ -33,6 +34,7 @@
     --erreur: #f28b82;
     --erreur-fond: #331c1b;
     --ok: #6fcf8a;
+    --sur-accent: #0b1f1e;    /* blanc sur #4fc1b9 : contraste 2:1, illisible ; foncé : > 8:1 */
   }
 }
 
@@ -43,7 +45,7 @@ h1 { margin: 0 0 .5rem; font-size: 1.5rem; }
 h2 { font-size: 1rem; margin: 0 0 .75rem; }
 button {
   font: inherit; cursor: pointer; border: 0; border-radius: 8px;
-  background: var(--accent); color: #fff; padding: .6rem 1rem;
+  background: var(--accent); color: var(--sur-accent); padding: .6rem 1rem;
 }
 button:disabled { opacity: .55; cursor: progress; }
 button.lien { background: none; color: var(--accent); padding: .25rem .5rem; }
@@ -51,6 +53,7 @@ input, textarea {
   font: inherit; color: inherit; background: var(--surface);
   border: 1px solid var(--bord); border-radius: 8px; padding: .6rem .75rem; width: 100%;
 }
+input[type="checkbox"] { width: auto; padding: 0; margin: 0; accent-color: var(--accent); }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .discret { color: var(--discret); }
 .petit { font-size: .85rem; }
@@ -90,14 +93,14 @@ input, textarea {
 .fil { flex: 1; overflow-y: auto; padding: 1.25rem; display: flex; flex-direction: column; gap: 1rem; }
 .bienvenue { max-width: 720px; }
 .exemples { display: flex; flex-wrap: wrap; gap: .5rem; }
-.exemples button { background: var(--surface); color: var(--accent); border: 1px solid var(--bord); font-size: .9rem; text-align: left; }
+.exemples button { background: var(--surface); color: var(--accent); border: 1px solid var(--bord); font-size: .9rem; text-align: start; }
 .saisie { display: flex; gap: .75rem; padding: 1rem 1.25rem; border-top: 1px solid var(--bord); background: var(--surface); }
-.saisie textarea { resize: vertical; }
+.saisie textarea { flex: 1; resize: vertical; min-height: 3.2rem; }
 .envoi { display: flex; flex-direction: column; gap: .4rem; }
 .mode { display: flex; align-items: center; gap: .35rem; font-size: .85rem; color: var(--discret); cursor: pointer; white-space: nowrap; }
 
 /* Messages */
-.question { align-self: flex-end; max-width: 80%; background: var(--accent); color: #fff;
+.question { align-self: flex-end; max-width: 80%; background: var(--accent); color: var(--sur-accent);
             padding: .6rem .9rem; border-radius: var(--rayon) var(--rayon) 2px var(--rayon); white-space: pre-wrap; }
 .reponse { max-width: 900px; background: var(--surface); border: 1px solid var(--bord);
            border-radius: var(--rayon); padding: 1rem 1.1rem; }
@@ -127,6 +130,27 @@ details ul, details ol { margin: .4rem 0; padding-left: 1.3rem; font-size: .9rem
 .etape-ko { color: var(--refus); font-weight: 600; }
 .etape-neutre { color: var(--discret); font-weight: 600; }
 pre { background: var(--fond); padding: .6rem; border-radius: 6px; overflow-x: auto; font-size: .82rem; white-space: pre-wrap; }
+
+/* Petits écrans (téléphone) : la page défile d'un bloc, la saisie reste en bas de l'écran */
+@media (max-width: 900px) {
+  .saisie { position: sticky; bottom: 0; z-index: 1; box-shadow: 0 -4px 12px rgb(0 0 0 / .08); }
+  .alertes { border-left: 0; border-top: 1px solid var(--bord); }
+}
+@media (max-width: 600px) {
+  .entete { gap: .5rem .75rem; padding: .6rem .9rem; }
+  .entete > strong { order: 1; }
+  .profil { order: 2; }
+  #deconnexion { order: 3; margin-left: auto; }
+  .etat { order: 4; flex-basis: 100%; margin-left: 0; }
+  .rapport { order: 5; }
+  .fil { padding: .9rem; }
+  .question { max-width: 90%; }
+  .reponse { padding: .8rem .9rem; }
+  .saisie { flex-wrap: wrap; gap: .5rem; padding: .6rem .9rem; }
+  .saisie textarea { flex-basis: 100%; }
+  .envoi { flex-direction: row; align-items: center; justify-content: space-between; width: 100%; }
+  .mode { white-space: normal; }
+}
 
 /* Alertes */
 .alertes { grid-area: alertes; border-left: 1px solid var(--bord); padding: 1.25rem; overflow-y: auto; background: var(--surface); }
