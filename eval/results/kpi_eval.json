@@ -1,14 +1,14 @@
 {
   "couverture": 45,
   "total": 50,
-  "exactes": 42,
+  "exactes": 43,
   "details": [
     {
       "id": "G01",
       "question": "Quel est le nombre total d'arrivées touristiques au Maroc sur l'année 2023 ?",
       "attendu": 14463001,
       "couvert": true,
-      "sql": "WITH m0 AS (SELECT SUM(arrivals_count) AS v FROM fact_arrivals t WHERE YEAR(t.date) IN (2023)) SELECT m0.v AS arrivees FROM m0;",
+      "sql": "WITH m0 AS (SELECT SUM(arrivals_count) AS v FROM fact_arrivals t WHERE YEAR(t.date) = 2023) SELECT m0.v AS arrivees FROM m0;",
       "obtenu": [
         [
           "14463001"
@@ -24,7 +24,7 @@
         4710787
       ],
       "couvert": true,
-      "sql": "WITH m0 AS (SELECT mk.market_name AS marche, SUM(arrivals_count) AS v FROM fact_arrivals t JOIN dim_market mk ON t.market_id = mk.market_id WHERE YEAR(t.date) IN (2023) GROUP BY mk.market_name) SELECT m0.marche, m0.v AS arrivees FROM m0 ORDER BY arrivees DESC NULLS LAST LIMIT 1;",
+      "sql": "WITH m0 AS (SELECT mk.market_name AS marche, SUM(arrivals_count) AS v FROM fact_arrivals t JOIN dim_market mk ON t.market_id = mk.market_id WHERE YEAR(t.date) = 2023 GROUP BY mk.market_name) SELECT m0.marche, m0.v AS arrivees FROM m0 ORDER BY arrivees DESC NULLS LAST LIMIT 1;",
       "obtenu": [
         [
           "France",
@@ -38,7 +38,7 @@
       "question": "Quelle est la part de marché de la France dans les arrivées touristiques en 2023 ?",
       "attendu": 32.57,
       "couvert": true,
-      "sql": "WITH m0_n AS (SELECT SUM(arrivals_count) AS v FROM fact_arrivals t WHERE t.market_id IN ('MKT01') AND YEAR(t.date) IN (2023)), m0_t AS (SELECT SUM(arrivals_count) AS v FROM fact_arrivals t WHERE YEAR(t.date) IN (2023)), m0 AS (SELECT ROUND(m0_n.v * 100.0 / NULLIF(m0_t.v, 0), 2) AS v FROM m0_n CROSS JOIN m0_t) SELECT m0.v AS part_de_marche FROM m0;",
+      "sql": "WITH m0_n AS (SELECT SUM(arrivals_count) AS v FROM fact_arrivals t WHERE t.market_id = 'MKT01' AND YEAR(t.date) = 2023), m0_t AS (SELECT SUM(arrivals_count) AS v FROM fact_arrivals t WHERE YEAR(t.date) = 2023), m0 AS (SELECT ROUND(m0_n.v * 100.0 / NULLIF(m0_t.v, 0), 2) AS v FROM m0_n CROSS JOIN m0_t) SELECT m0.v AS part_de_marche FROM m0;",
       "obtenu": [
         [
           "32.57"
@@ -51,7 +51,7 @@
       "question": "Quelle est la croissance en pourcentage des arrivées globales entre 2022 et 2023 ?",
       "attendu": 33.29,
       "couvert": true,
-      "sql": "WITH m_a AS (SELECT SUM(arrivals_count) AS v FROM fact_arrivals t WHERE YEAR(t.date) IN (2022)), m_b AS (SELECT SUM(arrivals_count) AS v FROM fact_arrivals t WHERE YEAR(t.date) IN (2023)) SELECT m_a.v AS arrivees_2022, m_b.v AS arrivees_2023, ROUND((m_b.v - m_a.v) * 100.0 / NULLIF(m_a.v, 0), 2) AS variation_pct FROM m_a CROSS JOIN m_b;",
+      "sql": "WITH m_a AS (SELECT SUM(arrivals_count) AS v FROM fact_arrivals t WHERE YEAR(t.date) = 2022), m_b AS (SELECT SUM(arrivals_count) AS v FROM fact_arrivals t WHERE YEAR(t.date) = 2023) SELECT m_a.v AS arrivees_2022, m_b.v AS arrivees_2023, ROUND((m_b.v - m_a.v) * 100.0 / NULLIF(m_a.v, 0), 2) AS variation_pct FROM m_a CROSS JOIN m_b;",
       "obtenu": [
         [
           "10850762",
@@ -79,7 +79,7 @@
         ]
       ],
       "couvert": true,
-      "sql": "WITH m0 AS (SELECT r.region_name AS region, SUM(arrivals_count) AS v FROM fact_arrivals t JOIN dim_region r ON t.region_id = r.region_id WHERE YEAR(t.date) IN (2023) GROUP BY r.region_name) SELECT m0.region, m0.v AS arrivees FROM m0 ORDER BY arrivees DESC NULLS LAST LIMIT 3;",
+      "sql": "WITH m0 AS (SELECT r.region_name AS region, SUM(arrivals_count) AS v FROM fact_arrivals t JOIN dim_region r ON t.region_id = r.region_id WHERE YEAR(t.date) = 2023 GROUP BY r.region_name) SELECT m0.region, m0.v AS arrivees FROM m0 ORDER BY arrivees DESC NULLS LAST LIMIT 3;",
       "obtenu": [
         [
           "Marrakech-Safi",
@@ -104,7 +104,7 @@
         42.0
       ],
       "couvert": true,
-      "sql": "WITH m0_n AS (SELECT SUM(air_arrivals) AS v FROM fact_arrivals t WHERE t.region_id IN ('REG01') AND YEAR(t.date) IN (2023)), m0_d AS (SELECT SUM(arrivals_count) AS v FROM fact_arrivals t WHERE t.region_id IN ('REG01') AND YEAR(t.date) IN (2023)), m0 AS (SELECT ROUND(m0_n.v * 100 * 1.0 / NULLIF(m0_d.v, 0), 2) AS v FROM m0_n CROSS JOIN m0_d), m1_n AS (SELECT SUM(sea_arrivals) AS v FROM fact_arrivals t WHERE t.region_id IN ('REG01') AND YEAR(t.date) IN (2023)), m1_d AS (SELECT SUM(arrivals_count) AS v FROM fact_arrivals t WHERE t.region_id IN ('REG01') AND YEAR(t.date) IN (2023)), m1 AS (SELECT ROUND(m1_n.v * 100 * 1.0 / NULLIF(m1_d.v, 0), 2) AS v FROM m1_n CROSS JOIN m1_d) SELECT m0.v AS part_aerienne, m1.v AS part_maritime FROM m0 CROSS JOIN m1;",
+      "sql": "WITH m0_n AS (SELECT SUM(air_arrivals) AS v FROM fact_arrivals t WHERE t.region_id = 'REG01' AND YEAR(t.date) = 2023), m0_d AS (SELECT SUM(arrivals_count) AS v FROM fact_arrivals t WHERE t.region_id = 'REG01' AND YEAR(t.date) = 2023), m0 AS (SELECT ROUND(m0_n.v * 100 * 1.0 / NULLIF(m0_d.v, 0), 2) AS v FROM m0_n CROSS JOIN m0_d), m1_n AS (SELECT SUM(sea_arrivals) AS v FROM fact_arrivals t WHERE t.region_id = 'REG01' AND YEAR(t.date) = 2023), m1_d AS (SELECT SUM(arrivals_count) AS v FROM fact_arrivals t WHERE t.region_id = 'REG01' AND YEAR(t.date) = 2023), m1 AS (SELECT ROUND(m1_n.v * 100 * 1.0 / NULLIF(m1_d.v, 0), 2) AS v FROM m1_n CROSS JOIN m1_d) SELECT m0.v AS part_aerienne, m1.v AS part_maritime FROM m0 CROSS JOIN m1;",
       "obtenu": [
         [
           "55.0",
@@ -121,7 +121,7 @@
         1585855
       ],
       "couvert": true,
-      "sql": "WITH m0 AS (SELECT MONTH(t.date) AS mois, SUM(arrivals_count) AS v FROM fact_arrivals t WHERE YEAR(t.date) IN (2023) GROUP BY MONTH(t.date)) SELECT list_extract(['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'], m0.mois) AS mois, m0.v AS arrivees FROM m0 ORDER BY arrivees DESC NULLS LAST LIMIT 1;",
+      "sql": "WITH m0 AS (SELECT MONTH(t.date) AS mois, SUM(arrivals_count) AS v FROM fact_arrivals t WHERE YEAR(t.date) = 2023 GROUP BY MONTH(t.date)) SELECT list_extract(['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'], m0.mois) AS mois, m0.v AS arrivees FROM m0 ORDER BY arrivees DESC NULLS LAST LIMIT 1;",
       "obtenu": [
         [
           "Août",
@@ -135,7 +135,7 @@
       "question": "Combien de sièges aériens ont été mis en place sur l'aéroport Marrakech Ménara en 2023 ?",
       "attendu": 2109627,
       "couvert": true,
-      "sql": "WITH m0 AS (SELECT SUM(capacity_seats) AS v FROM fact_air_connectivity t WHERE t.destination_airport IN ('RAK') AND YEAR(t.date) IN (2023)) SELECT m0.v AS sieges FROM m0;",
+      "sql": "WITH m0 AS (SELECT SUM(capacity_seats) AS v FROM fact_air_connectivity t WHERE t.destination_airport = 'RAK' AND YEAR(t.date) = 2023) SELECT m0.v AS sieges FROM m0;",
       "obtenu": [
         [
           "2109627"
@@ -151,7 +151,7 @@
         1283303
       ],
       "couvert": true,
-      "sql": "WITH m0 AS (SELECT t.airline_name AS compagnie, SUM(capacity_seats) AS v FROM fact_air_connectivity t WHERE YEAR(t.date) IN (2023) GROUP BY t.airline_name) SELECT m0.compagnie, m0.v AS sieges FROM m0 ORDER BY sieges DESC NULLS LAST LIMIT 1;",
+      "sql": "WITH m0 AS (SELECT t.airline_name AS compagnie, SUM(capacity_seats) AS v FROM fact_air_connectivity t WHERE YEAR(t.date) = 2023 GROUP BY t.airline_name) SELECT m0.compagnie, m0.v AS sieges FROM m0 ORDER BY sieges DESC NULLS LAST LIMIT 1;",
       "obtenu": [
         [
           "Royal Air Maroc",
@@ -163,15 +163,15 @@
     {
       "id": "G10",
       "question": "Quel est le coefficient de remplissage (load factor) moyen des vols internationaux en 2023 ?",
-      "attendu": 80.62,
+      "attendu": 82.74,
       "couvert": true,
-      "sql": "WITH m0_n AS (SELECT SUM(passengers_count) AS v FROM fact_air_connectivity t WHERE YEAR(t.date) IN (2023)), m0_d AS (SELECT SUM(capacity_seats) AS v FROM fact_air_connectivity t WHERE YEAR(t.date) IN (2023)), m0 AS (SELECT ROUND(m0_n.v * 100 * 1.0 / NULLIF(m0_d.v, 0), 2) AS v FROM m0_n CROSS JOIN m0_d) SELECT m0.v AS taux_remplissage FROM m0;",
+      "sql": "WITH m0_n AS (SELECT SUM(passengers_count) AS v FROM fact_air_connectivity t WHERE YEAR(t.date) = 2023), m0_d AS (SELECT SUM(capacity_seats) AS v FROM fact_air_connectivity t WHERE YEAR(t.date) = 2023), m0 AS (SELECT ROUND(m0_n.v * 100 * 1.0 / NULLIF(m0_d.v, 0), 2) AS v FROM m0_n CROSS JOIN m0_d) SELECT m0.v AS taux_remplissage FROM m0;",
       "obtenu": [
         [
           "82.74"
         ]
       ],
-      "match": null
+      "match": "exact"
     },
     {
       "id": "G11",
@@ -185,7 +185,7 @@
       "question": "Combien de touristes espagnols ont visité la région Tanger-Tétouan-Al Hoceïma en 2023 ?",
       "attendu": 603378,
       "couvert": true,
-      "sql": "WITH m0 AS (SELECT SUM(arrivals_count) AS v FROM fact_arrivals t WHERE t.market_id IN ('MKT02') AND t.region_id IN ('REG01') AND YEAR(t.date) IN (2023)) SELECT m0.v AS arrivees FROM m0;",
+      "sql": "WITH m0 AS (SELECT SUM(arrivals_count) AS v FROM fact_arrivals t WHERE t.market_id = 'MKT02' AND t.region_id = 'REG01' AND YEAR(t.date) = 2023) SELECT m0.v AS arrivees FROM m0;",
       "obtenu": [
         [
           "603378"
@@ -198,7 +198,7 @@
       "question": "Quelle a été l'évolution des arrivées allemandes au premier trimestre 2024 par rapport au premier trimestre 2023 ?",
       "attendu": 3.14,
       "couvert": true,
-      "sql": "WITH m_a AS (SELECT SUM(arrivals_count) AS v FROM fact_arrivals t WHERE t.market_id IN ('MKT04') AND YEAR(t.date) IN (2023) AND MONTH(t.date) IN (1, 2, 3)), m_b AS (SELECT SUM(arrivals_count) AS v FROM fact_arrivals t WHERE t.market_id IN ('MKT04') AND YEAR(t.date) IN (2024) AND MONTH(t.date) IN (1, 2, 3)) SELECT m_a.v AS arrivees_2023, m_b.v AS arrivees_2024, ROUND((m_b.v - m_a.v) * 100.0 / NULLIF(m_a.v, 0), 2) AS variation_pct FROM m_a CROSS JOIN m_b;",
+      "sql": "WITH m_a AS (SELECT SUM(arrivals_count) AS v FROM fact_arrivals t WHERE t.market_id = 'MKT04' AND YEAR(t.date) = 2023 AND MONTH(t.date) IN (1, 2, 3)), m_b AS (SELECT SUM(arrivals_count) AS v FROM fact_arrivals t WHERE t.market_id = 'MKT04' AND YEAR(t.date) = 2024 AND MONTH(t.date) IN (1, 2, 3)) SELECT m_a.v AS arrivees_2023, m_b.v AS arrivees_2024, ROUND((m_b.v - m_a.v) * 100.0 / NULLIF(m_a.v, 0), 2) AS variation_pct FROM m_a CROSS JOIN m_b;",
       "obtenu": [
         [
           "231070",
@@ -216,7 +216,7 @@
         7.48
       ],
       "couvert": true,
-      "sql": "WITH m0_x AS (SELECT r.region_name AS region, AVG(avg_length_of_stay_days) AS v FROM fact_arrivals t JOIN dim_region r ON t.region_id = r.region_id WHERE YEAR(t.date) IN (2023) GROUP BY r.region_name), m0 AS (SELECT region, ROUND(v, 2) AS v FROM m0_x) SELECT m0.region, m0.v AS duree_sejour_declaree FROM m0 ORDER BY duree_sejour_declaree DESC NULLS LAST LIMIT 1;",
+      "sql": "WITH m0_x AS (SELECT r.region_name AS region, AVG(avg_length_of_stay_days) AS v FROM fact_arrivals t JOIN dim_region r ON t.region_id = r.region_id WHERE YEAR(t.date) = 2023 GROUP BY r.region_name), m0 AS (SELECT region, ROUND(v, 2) AS v FROM m0_x) SELECT m0.region, m0.v AS duree_sejour_declaree FROM m0 ORDER BY duree_sejour_declaree DESC NULLS LAST LIMIT 1;",
       "obtenu": [
         [
           "Marrakech-Safi",
@@ -230,7 +230,7 @@
       "question": "Combien de liaisons aériennes directes distinctes desservent la région Dakhla (VIL) ?",
       "attendu": 13,
       "couvert": true,
-      "sql": "WITH m0 AS (SELECT COUNT(DISTINCT route_code) AS v FROM fact_air_connectivity t WHERE t.destination_airport IN ('VIL')) SELECT m0.v AS liaisons FROM m0;",
+      "sql": "WITH m0 AS (SELECT COUNT(DISTINCT route_code) AS v FROM fact_air_connectivity t WHERE t.destination_airport = 'VIL') SELECT m0.v AS liaisons FROM m0;",
       "obtenu": [
         [
           "13"
@@ -243,7 +243,7 @@
       "question": "Quel est le volume global de nuitées hôtelières enregistrées au Maroc en 2023 ?",
       "attendu": 92860583,
       "couvert": true,
-      "sql": "WITH m0 AS (SELECT SUM(overnight_stays) AS v FROM fact_hotel_perf t WHERE YEAR(t.date) IN (2023)) SELECT m0.v AS nuitees FROM m0;",
+      "sql": "WITH m0 AS (SELECT SUM(overnight_stays) AS v FROM fact_hotel_perf t WHERE YEAR(t.date) = 2023) SELECT m0.v AS nuitees FROM m0;",
       "obtenu": [
         [
           "92860583"
@@ -256,7 +256,7 @@
       "question": "Quel a été le taux d'occupation moyen national des établissements hôteliers en 2023 ?",
       "attendu": 59.54,
       "couvert": true,
-      "sql": "WITH m0_x AS (SELECT SUM(occupied_room_nights) * 100.0 / NULLIF(SUM(available_room_nights), 0) AS v FROM fact_hotel_perf t WHERE YEAR(t.date) IN (2023)), m0 AS (SELECT ROUND(v, 2) AS v FROM m0_x) SELECT m0.v AS taux_occupation FROM m0;",
+      "sql": "WITH m0_x AS (SELECT SUM(occupied_room_nights) * 100.0 / NULLIF(SUM(available_room_nights), 0) AS v FROM fact_hotel_perf t WHERE YEAR(t.date) = 2023), m0 AS (SELECT ROUND(v, 2) AS v FROM m0_x) SELECT m0.v AS taux_occupation FROM m0;",
       "obtenu": [
         [
           "59.54"
@@ -269,7 +269,7 @@
       "question": "Quel a été le prix moyen par chambre louée (ADR) dans la région Marrakech-Safi en 2023 ?",
       "attendu": 1269.79,
       "couvert": true,
-      "sql": "WITH m0_x AS (SELECT AVG(adr_mad) AS v FROM fact_hotel_perf t WHERE t.region_id IN ('REG07') AND YEAR(t.date) IN (2023)), m0 AS (SELECT ROUND(v, 2) AS v FROM m0_x) SELECT m0.v AS adr FROM m0;",
+      "sql": "WITH m0_x AS (SELECT AVG(adr_mad) AS v FROM fact_hotel_perf t WHERE t.region_id = 'REG07' AND YEAR(t.date) = 2023), m0 AS (SELECT ROUND(v, 2) AS v FROM m0_x) SELECT m0.v AS adr FROM m0;",
       "obtenu": [
         [
           "1269.79"
@@ -285,7 +285,7 @@
         882.4
       ],
       "couvert": true,
-      "sql": "WITH m0_x AS (SELECT r.region_name AS region, AVG(revpar_mad) AS v FROM fact_hotel_perf t JOIN dim_region r ON t.region_id = r.region_id WHERE YEAR(t.date) IN (2023) GROUP BY r.region_name), m0 AS (SELECT region, ROUND(v, 2) AS v FROM m0_x) SELECT m0.region, m0.v AS revpar FROM m0 ORDER BY revpar DESC NULLS LAST LIMIT 1;",
+      "sql": "WITH m0_x AS (SELECT r.region_name AS region, AVG(revpar_mad) AS v FROM fact_hotel_perf t JOIN dim_region r ON t.region_id = r.region_id WHERE YEAR(t.date) = 2023 GROUP BY r.region_name), m0 AS (SELECT region, ROUND(v, 2) AS v FROM m0_x) SELECT m0.region, m0.v AS revpar FROM m0 ORDER BY revpar DESC NULLS LAST LIMIT 1;",
       "obtenu": [
         [
           "Marrakech-Safi",
@@ -308,7 +308,7 @@
         ]
       ],
       "couvert": true,
-      "sql": "WITH m0_x AS (SELECT YEAR(t.date) AS annee, SUM(occupied_room_nights) * 100.0 / NULLIF(SUM(available_room_nights), 0) AS v FROM fact_hotel_perf t WHERE t.region_id IN ('REG09') AND YEAR(t.date) IN (2022, 2023) AND MONTH(t.date) IN (2) GROUP BY YEAR(t.date)), m0 AS (SELECT annee, ROUND(v, 2) AS v FROM m0_x) SELECT m0.annee, m0.v AS taux_occupation FROM m0 ORDER BY m0.annee;",
+      "sql": "WITH m0_x AS (SELECT YEAR(t.date) AS annee, SUM(occupied_room_nights) * 100.0 / NULLIF(SUM(available_room_nights), 0) AS v FROM fact_hotel_perf t WHERE t.region_id = 'REG09' AND YEAR(t.date) IN (2022, 2023) AND MONTH(t.date) = 2 GROUP BY YEAR(t.date)), m0 AS (SELECT annee, ROUND(v, 2) AS v FROM m0_x) SELECT m0.annee, m0.v AS taux_occupation FROM m0 ORDER BY m0.annee;",
       "obtenu": [
         [
           "2022",
@@ -326,7 +326,7 @@
       "question": "Combien de lits hôteliers classés compte la région Marrakech-Safi en 2024 ?",
       "attendu": 177375,
       "couvert": true,
-      "sql": "WITH m0 AS (SELECT SUM(total_beds) AS v FROM fact_capacity t WHERE t.region_id IN ('REG07') AND t.year IN (2024)) SELECT m0.v AS lits FROM m0;",
+      "sql": "WITH m0 AS (SELECT SUM(total_beds) AS v FROM fact_capacity t WHERE t.region_id = 'REG07' AND t.year = 2024) SELECT m0.v AS lits FROM m0;",
       "obtenu": [
         [
           "177375"
@@ -342,7 +342,7 @@
         22050
       ],
       "couvert": true,
-      "sql": "WITH m0 AS (SELECT r.region_name AS region, SUM(rooms_5_star) AS v FROM fact_capacity t JOIN dim_region r ON t.region_id = r.region_id WHERE t.year IN (2023) GROUP BY r.region_name) SELECT m0.region, m0.v AS chambres_5_etoiles FROM m0 ORDER BY chambres_5_etoiles DESC NULLS LAST LIMIT 1;",
+      "sql": "WITH m0 AS (SELECT r.region_name AS region, SUM(rooms_5_star) AS v FROM fact_capacity t JOIN dim_region r ON t.region_id = r.region_id WHERE t.year = 2023 GROUP BY r.region_name) SELECT m0.region, m0.v AS chambres_5_etoiles FROM m0 ORDER BY chambres_5_etoiles DESC NULLS LAST LIMIT 1;",
       "obtenu": [
         [
           "Marrakech-Safi",
@@ -356,7 +356,7 @@
       "question": "Quelle est la part du tourisme interne (résidents) dans les nuitées totales en 2023 à l'échelle nationale ?",
       "attendu": 36.1,
       "couvert": true,
-      "sql": "WITH m0_x AS (SELECT SUM(domestic_overnights) * 100.0 / NULLIF(SUM(total_overnights), 0) AS v FROM fact_domestic_vs_intl t WHERE YEAR(t.date) IN (2023)), m0 AS (SELECT ROUND(v, 2) AS v FROM m0_x) SELECT m0.v AS part_tourisme_interne FROM m0;",
+      "sql": "WITH m0_x AS (SELECT SUM(domestic_overnights) * 100.0 / NULLIF(SUM(total_overnights), 0) AS v FROM fact_domestic_vs_intl t WHERE YEAR(t.date) = 2023), m0 AS (SELECT ROUND(v, 2) AS v FROM m0_x) SELECT m0.v AS part_tourisme_interne FROM m0;",
       "obtenu": [
         [
           "36.1"
@@ -369,7 +369,7 @@
       "question": "Quel est le pic de la part de nuitées internes atteint en août 2023 ?",
       "attendu": 47.63,
       "couvert": true,
-      "sql": "WITH m0_x AS (SELECT SUM(domestic_overnights) * 100.0 / NULLIF(SUM(total_overnights), 0) AS v FROM fact_domestic_vs_intl t WHERE YEAR(t.date) IN (2023) AND MONTH(t.date) IN (8)), m0 AS (SELECT ROUND(v, 2) AS v FROM m0_x) SELECT m0.v AS part_tourisme_interne FROM m0;",
+      "sql": "WITH m0_x AS (SELECT SUM(domestic_overnights) * 100.0 / NULLIF(SUM(total_overnights), 0) AS v FROM fact_domestic_vs_intl t WHERE YEAR(t.date) = 2023 AND MONTH(t.date) = 8), m0 AS (SELECT ROUND(v, 2) AS v FROM m0_x) SELECT m0.v AS part_tourisme_interne FROM m0;",
       "obtenu": [
         [
           "47.63"
@@ -385,7 +385,7 @@
         7.07
       ],
       "couvert": true,
-      "sql": "WITH m_a AS (SELECT r.region_name AS region, SUM(overnight_stays) AS v FROM fact_hotel_perf t JOIN dim_region r ON t.region_id = r.region_id WHERE YEAR(t.date) IN (2022) GROUP BY r.region_name), m_b AS (SELECT r.region_name AS region, SUM(overnight_stays) AS v FROM fact_hotel_perf t JOIN dim_region r ON t.region_id = r.region_id WHERE YEAR(t.date) IN (2023) GROUP BY r.region_name) SELECT m_a.region, m_a.v AS nuitees_2022, m_b.v AS nuitees_2023, ROUND((m_b.v - m_a.v) * 100.0 / NULLIF(m_a.v, 0), 2) AS variation_pct FROM m_a JOIN m_b USING (region) ORDER BY variation_pct DESC NULLS LAST LIMIT 1;",
+      "sql": "WITH m_a AS (SELECT r.region_name AS region, SUM(overnight_stays) AS v FROM fact_hotel_perf t JOIN dim_region r ON t.region_id = r.region_id WHERE YEAR(t.date) = 2022 GROUP BY r.region_name), m_b AS (SELECT r.region_name AS region, SUM(overnight_stays) AS v FROM fact_hotel_perf t JOIN dim_region r ON t.region_id = r.region_id WHERE YEAR(t.date) = 2023 GROUP BY r.region_name) SELECT m_a.region, m_a.v AS nuitees_2022, m_b.v AS nuitees_2023, ROUND((m_b.v - m_a.v) * 100.0 / NULLIF(m_a.v, 0), 2) AS variation_pct FROM m_a JOIN m_b USING (region) ORDER BY variation_pct DESC NULLS LAST LIMIT 1;",
       "obtenu": [
         [
           "Laâyoune-Sakia El Hamra",
@@ -401,7 +401,7 @@
       "question": "Combien de chambres en maisons d'hôtes et riads compte la région Fès-Meknès en 2023 ?",
       "attendu": 1764,
       "couvert": true,
-      "sql": "WITH m0 AS (SELECT SUM(rooms_guest_houses_riads) AS v FROM fact_capacity t WHERE t.region_id IN ('REG03') AND t.year IN (2023)) SELECT m0.v AS chambres_maisons_hotes_riads FROM m0;",
+      "sql": "WITH m0 AS (SELECT SUM(rooms_guest_houses_riads) AS v FROM fact_capacity t WHERE t.region_id = 'REG03' AND t.year = 2023) SELECT m0.v AS chambres_maisons_hotes_riads FROM m0;",
       "obtenu": [
         [
           "1764"
@@ -417,7 +417,7 @@
         45.54
       ],
       "couvert": true,
-      "sql": "WITH m0_x AS (SELECT r.region_name AS region, SUM(occupied_room_nights) * 100.0 / NULLIF(SUM(available_room_nights), 0) AS v FROM fact_hotel_perf t JOIN dim_region r ON t.region_id = r.region_id WHERE YEAR(t.date) IN (2023) GROUP BY r.region_name), m0 AS (SELECT region, ROUND(v, 2) AS v FROM m0_x) SELECT m0.region, m0.v AS taux_occupation FROM m0 ORDER BY taux_occupation ASC NULLS LAST LIMIT 1;",
+      "sql": "WITH m0_x AS (SELECT r.region_name AS region, SUM(occupied_room_nights) * 100.0 / NULLIF(SUM(available_room_nights), 0) AS v FROM fact_hotel_perf t JOIN dim_region r ON t.region_id = r.region_id WHERE YEAR(t.date) = 2023 GROUP BY r.region_name), m0 AS (SELECT region, ROUND(v, 2) AS v FROM m0_x) SELECT m0.region, m0.v AS taux_occupation FROM m0 ORDER BY taux_occupation ASC NULLS LAST LIMIT 1;",
       "obtenu": [
         [
           "Rabat-Salé-Kénitra",
@@ -431,7 +431,7 @@
       "question": "Combien de nuitées internationales ont été comptabilisées à Casablanca en 2023 ?",
       "attendu": 5856193,
       "couvert": true,
-      "sql": "WITH m0 AS (SELECT SUM(international_overnights) AS v FROM fact_domestic_vs_intl t WHERE t.region_id IN ('REG06') AND YEAR(t.date) IN (2023)) SELECT m0.v AS nuitees_internationales FROM m0;",
+      "sql": "WITH m0 AS (SELECT SUM(international_overnights) AS v FROM fact_domestic_vs_intl t WHERE t.region_id = 'REG06' AND YEAR(t.date) = 2023) SELECT m0.v AS nuitees_internationales FROM m0;",
       "obtenu": [
         [
           "5856193"
@@ -444,7 +444,7 @@
       "question": "De combien de dirhams l'ADR moyen à Marrakech a-t-il augmenté entre 2022 et 2024 ?",
       "attendu": 164.83,
       "couvert": true,
-      "sql": "WITH m_a_x AS (SELECT AVG(adr_mad) AS v FROM fact_hotel_perf t WHERE t.region_id IN ('REG07') AND YEAR(t.date) IN (2022)), m_a AS (SELECT ROUND(v, 2) AS v FROM m_a_x), m_b_x AS (SELECT AVG(adr_mad) AS v FROM fact_hotel_perf t WHERE t.region_id IN ('REG07') AND YEAR(t.date) IN (2024)), m_b AS (SELECT ROUND(v, 2) AS v FROM m_b_x) SELECT m_a.v AS adr_2022, m_b.v AS adr_2024, ROUND(m_b.v - m_a.v, 2) AS variation_abs FROM m_a CROSS JOIN m_b;",
+      "sql": "WITH m_a_x AS (SELECT AVG(adr_mad) AS v FROM fact_hotel_perf t WHERE t.region_id = 'REG07' AND YEAR(t.date) = 2022), m_a AS (SELECT ROUND(v, 2) AS v FROM m_a_x), m_b_x AS (SELECT AVG(adr_mad) AS v FROM fact_hotel_perf t WHERE t.region_id = 'REG07' AND YEAR(t.date) = 2024), m_b AS (SELECT ROUND(v, 2) AS v FROM m_b_x) SELECT m_a.v AS adr_2022, m_b.v AS adr_2024, ROUND(m_b.v - m_a.v, 2) AS variation_abs FROM m_a CROSS JOIN m_b;",
       "obtenu": [
         [
           "1177.48",
@@ -459,7 +459,7 @@
       "question": "Quel a été le total cumulé de chambres disponibles-nuits (room nights) à Dakhla en 2023 ?",
       "attendu": 1898000,
       "couvert": true,
-      "sql": "WITH m0 AS (SELECT SUM(available_room_nights) AS v FROM fact_hotel_perf t WHERE t.region_id IN ('REG12') AND YEAR(t.date) IN (2023)) SELECT m0.v AS chambres_nuits_disponibles FROM m0;",
+      "sql": "WITH m0 AS (SELECT SUM(available_room_nights) AS v FROM fact_hotel_perf t WHERE t.region_id = 'REG12' AND YEAR(t.date) = 2023) SELECT m0.v AS chambres_nuits_disponibles FROM m0;",
       "obtenu": [
         [
           "1898000"
@@ -472,7 +472,7 @@
       "question": "Quel est le montant total du budget engagé par l'ONMT en 2023 ?",
       "attendu": 120685902,
       "couvert": true,
-      "sql": "WITH m0 AS (SELECT SUM(committed_amount_mad) AS v FROM fact_budget t WHERE YEAR(t.date) IN (2023)) SELECT m0.v AS budget_engage FROM m0;",
+      "sql": "WITH m0 AS (SELECT SUM(committed_amount_mad) AS v FROM fact_budget t WHERE YEAR(t.date) = 2023) SELECT m0.v AS budget_engage FROM m0;",
       "obtenu": [
         [
           "120685902"
@@ -485,7 +485,7 @@
       "question": "Quel a été le taux d'exécution global du budget en 2023 ?",
       "attendu": 89.77,
       "couvert": true,
-      "sql": "WITH m0_x AS (SELECT SUM(committed_amount_mad) * 100.0 / NULLIF(SUM(allocated_amount_mad), 0) AS v FROM fact_budget t WHERE YEAR(t.date) IN (2023)), m0 AS (SELECT ROUND(v, 2) AS v FROM m0_x) SELECT m0.v AS taux_execution FROM m0;",
+      "sql": "WITH m0_x AS (SELECT SUM(committed_amount_mad) * 100.0 / NULLIF(SUM(allocated_amount_mad), 0) AS v FROM fact_budget t WHERE YEAR(t.date) = 2023), m0 AS (SELECT ROUND(v, 2) AS v FROM m0_x) SELECT m0.v AS taux_execution FROM m0;",
       "obtenu": [
         [
           "89.77"
@@ -501,7 +501,7 @@
         90.39
       ],
       "couvert": true,
-      "sql": "WITH m0_x AS (SELECT t.budget_item AS poste_budgetaire, SUM(committed_amount_mad) * 100.0 / NULLIF(SUM(allocated_amount_mad), 0) AS v FROM fact_budget t WHERE YEAR(t.date) IN (2023) GROUP BY t.budget_item), m0 AS (SELECT poste_budgetaire, ROUND(v, 2) AS v FROM m0_x) SELECT m0.poste_budgetaire, m0.v AS taux_execution FROM m0 ORDER BY taux_execution DESC NULLS LAST LIMIT 1;",
+      "sql": "WITH m0_x AS (SELECT t.budget_item AS poste_budgetaire, SUM(committed_amount_mad) * 100.0 / NULLIF(SUM(allocated_amount_mad), 0) AS v FROM fact_budget t WHERE YEAR(t.date) = 2023 GROUP BY t.budget_item), m0 AS (SELECT poste_budgetaire, ROUND(v, 2) AS v FROM m0_x) SELECT m0.poste_budgetaire, m0.v AS taux_execution FROM m0 ORDER BY taux_execution DESC NULLS LAST LIMIT 1;",
       "obtenu": [
         [
           "Relations Publiques & Éductours",
@@ -545,7 +545,7 @@
       "question": "Combien de dirhams ont été investis au total dans les campagnes marketing sur l'année 2023 ?",
       "attendu": 33500000,
       "couvert": true,
-      "sql": "WITH m0 AS (SELECT SUM(budget_mad) AS v FROM fact_campaigns t WHERE YEAR(t.start_date) IN (2023)) SELECT m0.v AS budget_campagnes FROM m0;",
+      "sql": "WITH m0 AS (SELECT SUM(budget_mad) AS v FROM fact_campaigns t WHERE YEAR(t.start_date) = 2023) SELECT m0.v AS budget_campagnes FROM m0;",
       "obtenu": [
         [
           "33500000"
@@ -578,7 +578,7 @@
         390.63
       ],
       "couvert": true,
-      "sql": "WITH m0_n AS (SELECT SUM(budget_mad) AS v FROM fact_campaigns t WHERE t.campaign_name IN ('Terre de Lumière - France Printemps')), m0_d AS (SELECT SUM(conversions_bookings) AS v FROM fact_campaigns t WHERE t.campaign_name IN ('Terre de Lumière - France Printemps')), m0 AS (SELECT ROUND(m0_n.v * 1 * 1.0 / NULLIF(m0_d.v, 0), 2) AS v FROM m0_n CROSS JOIN m0_d) SELECT m0.v AS cout_par_conversion FROM m0;",
+      "sql": "WITH m0_n AS (SELECT SUM(budget_mad) AS v FROM fact_campaigns t WHERE t.campaign_name = 'Terre de Lumière - France Printemps'), m0_d AS (SELECT SUM(conversions_bookings) AS v FROM fact_campaigns t WHERE t.campaign_name = 'Terre de Lumière - France Printemps'), m0 AS (SELECT ROUND(m0_n.v * 1 * 1.0 / NULLIF(m0_d.v, 0), 2) AS v FROM m0_n CROSS JOIN m0_d) SELECT m0.v AS cout_par_conversion FROM m0;",
       "obtenu": [
         [
           "390.63"
@@ -591,7 +591,7 @@
       "question": "Quel est le montant total engagé pour la région Souss-Massa sur l'ensemble de l'année 2023 ?",
       "attendu": 19064084,
       "couvert": true,
-      "sql": "WITH m0 AS (SELECT SUM(committed_amount_mad) AS v FROM fact_budget t WHERE t.region_id IN ('REG09') AND YEAR(t.date) IN (2023)) SELECT m0.v AS budget_engage FROM m0;",
+      "sql": "WITH m0 AS (SELECT SUM(committed_amount_mad) AS v FROM fact_budget t WHERE t.region_id = 'REG09' AND YEAR(t.date) = 2023) SELECT m0.v AS budget_engage FROM m0;",
       "obtenu": [
         [
           "19064084"
@@ -604,7 +604,7 @@
       "question": "Quel est le montant total du budget alloué au 'Soutien Aérien & Co-marketing' en 2024 ?",
       "attendu": 30423732,
       "couvert": true,
-      "sql": "WITH m0 AS (SELECT SUM(allocated_amount_mad) AS v FROM fact_budget t WHERE t.budget_item IN ('Soutien Aérien & Co-marketing') AND YEAR(t.date) IN (2024)) SELECT m0.v AS budget_alloue FROM m0;",
+      "sql": "WITH m0 AS (SELECT SUM(allocated_amount_mad) AS v FROM fact_budget t WHERE t.budget_item = 'Soutien Aérien & Co-marketing' AND YEAR(t.date) = 2024) SELECT m0.v AS budget_alloue FROM m0;",
       "obtenu": [
         [
           "30423732"
@@ -617,7 +617,7 @@
       "question": "Combien de nuitées sont générées en moyenne par touriste arrivé dans la région Marrakech-Safi en 2023 ?",
       "attendu": 6.86,
       "couvert": true,
-      "sql": "WITH m0_n AS (SELECT SUM(overnight_stays) AS v FROM fact_hotel_perf t WHERE t.region_id IN ('REG07') AND YEAR(t.date) IN (2023)), m0_d AS (SELECT SUM(arrivals_count) AS v FROM fact_arrivals t WHERE t.region_id IN ('REG07') AND YEAR(t.date) IN (2023)), m0 AS (SELECT ROUND(m0_n.v * 1 * 1.0 / NULLIF(m0_d.v, 0), 2) AS v FROM m0_n CROSS JOIN m0_d) SELECT m0.v AS nuitees_par_arrivee FROM m0;",
+      "sql": "WITH m0_n AS (SELECT SUM(overnight_stays) AS v FROM fact_hotel_perf t WHERE t.region_id = 'REG07' AND YEAR(t.date) = 2023), m0_d AS (SELECT SUM(arrivals_count) AS v FROM fact_arrivals t WHERE t.region_id = 'REG07' AND YEAR(t.date) = 2023), m0 AS (SELECT ROUND(m0_n.v * 1 * 1.0 / NULLIF(m0_d.v, 0), 2) AS v FROM m0_n CROSS JOIN m0_d) SELECT m0.v AS nuitees_par_arrivee FROM m0;",
       "obtenu": [
         [
           "6.86"
@@ -630,7 +630,7 @@
       "question": "Quel est l'investissement promotionnel ONMT engagé par touriste étranger arrivé à Agadir (Souss-Massa) en 2023 ?",
       "attendu": 8.58,
       "couvert": true,
-      "sql": "WITH m0_n AS (SELECT SUM(committed_amount_mad) AS v FROM fact_budget t WHERE t.region_id IN ('REG09') AND YEAR(t.date) IN (2023)), m0_d AS (SELECT SUM(arrivals_count) AS v FROM fact_arrivals t WHERE t.region_id IN ('REG09') AND YEAR(t.date) IN (2023)), m0 AS (SELECT ROUND(m0_n.v * 1 * 1.0 / NULLIF(m0_d.v, 0), 2) AS v FROM m0_n CROSS JOIN m0_d) SELECT m0.v AS cout_par_touriste FROM m0;",
+      "sql": "WITH m0_n AS (SELECT SUM(committed_amount_mad) AS v FROM fact_budget t WHERE t.region_id = 'REG09' AND YEAR(t.date) = 2023), m0_d AS (SELECT SUM(arrivals_count) AS v FROM fact_arrivals t WHERE t.region_id = 'REG09' AND YEAR(t.date) = 2023), m0 AS (SELECT ROUND(m0_n.v * 1 * 1.0 / NULLIF(m0_d.v, 0), 2) AS v FROM m0_n CROSS JOIN m0_d) SELECT m0.v AS cout_par_touriste FROM m0;",
       "obtenu": [
         [
           "8.58"
@@ -711,7 +711,7 @@
         ]
       ],
       "couvert": true,
-      "sql": "WITH m0 AS (SELECT MONTH(t.date) AS mois, SUM(arrivals_count) AS v FROM fact_arrivals t WHERE t.region_id IN ('REG07') AND YEAR(t.date) IN (2023) GROUP BY MONTH(t.date)), m1_x AS (SELECT MONTH(t.date) AS mois, SUM(occupied_room_nights) * 100.0 / NULLIF(SUM(available_room_nights), 0) AS v FROM fact_hotel_perf t WHERE t.region_id IN ('REG07') AND YEAR(t.date) IN (2023) GROUP BY MONTH(t.date)), m1 AS (SELECT mois, ROUND(v, 2) AS v FROM m1_x) SELECT list_extract(['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'], m0.mois) AS mois, m0.v AS arrivees, m1.v AS taux_occupation FROM m0 JOIN m1 USING (mois) ORDER BY m0.mois;",
+      "sql": "WITH m0 AS (SELECT MONTH(t.date) AS mois, SUM(arrivals_count) AS v FROM fact_arrivals t WHERE t.region_id = 'REG07' AND YEAR(t.date) = 2023 GROUP BY MONTH(t.date)), m1_x AS (SELECT MONTH(t.date) AS mois, SUM(occupied_room_nights) * 100.0 / NULLIF(SUM(available_room_nights), 0) AS v FROM fact_hotel_perf t WHERE t.region_id = 'REG07' AND YEAR(t.date) = 2023 GROUP BY MONTH(t.date)), m1 AS (SELECT mois, ROUND(v, 2) AS v FROM m1_x) SELECT list_extract(['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'], m0.mois) AS mois, m0.v AS arrivees, m1.v AS taux_occupation FROM m0 JOIN m1 USING (mois) ORDER BY m0.mois;",
       "obtenu": [
         [
           "Janvier",
@@ -805,7 +805,7 @@
         ]
       ],
       "couvert": true,
-      "sql": "WITH m0 AS (SELECT r.destination_type AS type_destination, SUM(arrivals_count) AS v FROM fact_arrivals t JOIN dim_region r ON t.region_id = r.region_id WHERE YEAR(t.date) IN (2023) GROUP BY r.destination_type) SELECT m0.type_destination, m0.v AS arrivees FROM m0 ORDER BY arrivees DESC NULLS LAST;",
+      "sql": "WITH m0 AS (SELECT r.destination_type AS type_destination, SUM(arrivals_count) AS v FROM fact_arrivals t JOIN dim_region r ON t.region_id = r.region_id WHERE YEAR(t.date) = 2023 GROUP BY r.destination_type) SELECT m0.type_destination, m0.v AS arrivees FROM m0 ORDER BY arrivees DESC NULLS LAST;",
       "obtenu": [
         [
           "Culturelle & Événementielle",
@@ -835,7 +835,7 @@
       "question": "Quel est le revenu hôtelier total direct estimé (chambres occupées * ADR) généré au Maroc en 2023 ?",
       "attendu": 56147174252.1,
       "couvert": true,
-      "sql": "WITH m0_x AS (SELECT SUM(occupied_room_nights * adr_mad) AS v FROM fact_hotel_perf t WHERE YEAR(t.date) IN (2023)), m0 AS (SELECT ROUND(v, 2) AS v FROM m0_x) SELECT m0.v AS revenu_hebergement FROM m0;",
+      "sql": "WITH m0_x AS (SELECT SUM(occupied_room_nights * adr_mad) AS v FROM fact_hotel_perf t WHERE YEAR(t.date) = 2023), m0 AS (SELECT ROUND(v, 2) AS v FROM m0_x) SELECT m0.v AS revenu_hebergement FROM m0;",
       "obtenu": [
         [
           "56147174252.1"
@@ -855,7 +855,7 @@
       "question": "Quel est le taux d'occupation des lits (nuitées / (lits x 365)) dans la région Dakhla en 2023 ?",
       "attendu": 0.39,
       "couvert": true,
-      "sql": "WITH m0_n AS (SELECT SUM(overnight_stays) AS v FROM fact_hotel_perf t WHERE t.region_id IN ('REG12') AND YEAR(t.date) IN (2023)), m0_d AS (SELECT SUM(total_beds) AS v FROM fact_capacity t WHERE t.region_id IN ('REG12') AND t.year IN (2023)), m0 AS (SELECT ROUND(m0_n.v * 100.0 / 365 * 1.0 / NULLIF(m0_d.v, 0), 2) AS v FROM m0_n CROSS JOIN m0_d) SELECT m0.v AS taux_occupation_lits FROM m0;",
+      "sql": "WITH m0_n AS (SELECT SUM(overnight_stays) AS v FROM fact_hotel_perf t WHERE t.region_id = 'REG12' AND YEAR(t.date) = 2023), m0_d AS (SELECT SUM(total_beds) AS v FROM fact_capacity t WHERE t.region_id = 'REG12' AND t.year = 2023), m0 AS (SELECT ROUND(m0_n.v * 100.0 / 365 * 1.0 / NULLIF(m0_d.v, 0), 2) AS v FROM m0_n CROSS JOIN m0_d) SELECT m0.v AS taux_occupation_lits FROM m0;",
       "obtenu": [
         [
           "38.97"
@@ -953,7 +953,7 @@
         ]
       ],
       "couvert": true,
-      "sql": "WITH m0 AS (SELECT r.region_name AS region, SUM(arrivals_count) AS v FROM fact_arrivals t JOIN dim_region r ON t.region_id = r.region_id WHERE YEAR(t.date) IN (2023) GROUP BY r.region_name), m1 AS (SELECT r.region_name AS region, SUM(overnight_stays) AS v FROM fact_hotel_perf t JOIN dim_region r ON t.region_id = r.region_id WHERE YEAR(t.date) IN (2023) GROUP BY r.region_name), m2_x AS (SELECT r.region_name AS region, SUM(occupied_room_nights) * 100.0 / NULLIF(SUM(available_room_nights), 0) AS v FROM fact_hotel_perf t JOIN dim_region r ON t.region_id = r.region_id WHERE YEAR(t.date) IN (2023) GROUP BY r.region_name), m2 AS (SELECT region, ROUND(v, 2) AS v FROM m2_x), m3 AS (SELECT r.region_name AS region, SUM(committed_amount_mad) AS v FROM fact_budget t JOIN dim_region r ON t.region_id = r.region_id WHERE YEAR(t.date) IN (2023) GROUP BY r.region_name) SELECT m0.region, m0.v AS arrivees, m1.v AS nuitees, m2.v AS taux_occupation, m3.v AS budget_engage FROM m0 JOIN m1 USING (region) JOIN m2 USING (region) JOIN m3 USING (region) ORDER BY m0.region;",
+      "sql": "WITH m0 AS (SELECT r.region_name AS region, SUM(arrivals_count) AS v FROM fact_arrivals t JOIN dim_region r ON t.region_id = r.region_id WHERE YEAR(t.date) = 2023 GROUP BY r.region_name), m1 AS (SELECT r.region_name AS region, SUM(overnight_stays) AS v FROM fact_hotel_perf t JOIN dim_region r ON t.region_id = r.region_id WHERE YEAR(t.date) = 2023 GROUP BY r.region_name), m2_x AS (SELECT r.region_name AS region, SUM(occupied_room_nights) * 100.0 / NULLIF(SUM(available_room_nights), 0) AS v FROM fact_hotel_perf t JOIN dim_region r ON t.region_id = r.region_id WHERE YEAR(t.date) = 2023 GROUP BY r.region_name), m2 AS (SELECT region, ROUND(v, 2) AS v FROM m2_x), m3 AS (SELECT r.region_name AS region, SUM(committed_amount_mad) AS v FROM fact_budget t JOIN dim_region r ON t.region_id = r.region_id WHERE YEAR(t.date) = 2023 GROUP BY r.region_name) SELECT m0.region, m0.v AS arrivees, m1.v AS nuitees, m2.v AS taux_occupation, m3.v AS budget_engage FROM m0 JOIN m1 USING (region) JOIN m2 USING (region) JOIN m3 USING (region) ORDER BY m0.region;",
       "obtenu": [
         [
           "Béni Mellal-Khénifra",

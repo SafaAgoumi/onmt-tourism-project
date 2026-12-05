@@ -69,7 +69,7 @@ def link_entities(question: str, catalog: Optional[DataCatalog] = None) -> List[
 
     # 1. Entités nommées (événements, campagnes, partenaires, compagnies, postes, villes de départ)
     for norm_value, column, value in sorted(cat.entity_values, key=lambda e: -len(e[0])):
-        for form in {norm_value, _entity_prefix(norm_value)}:
+        for form in dict.fromkeys((norm_value, _entity_prefix(norm_value))):  # nom complet d'abord
             if contains_phrase(q, form):
                 add(form, column, value, value)
                 break
@@ -103,4 +103,14 @@ def link_entities(question: str, catalog: Optional[DataCatalog] = None) -> List[
                 if any(word_matches_name(tok, f) for f in forms):
                     add(tok, "market_id", mid, cat.market_labels.get(mid, mid))
                     break
-    return hints
+    return _drop_nested(hints)
+
+
+def _drop_nested(hints: List[EntityHint]) -> List[EntityHint]:
+    """Retire une entité dont la mention est incluse dans la mention d'une autre :
+    dans « salon FITUR Madrid 2022 », « Madrid » fait partie du nom de l'événement,
+    ce n'est pas une ville de départ ; dans « Terre de Lumière - France Printemps »,
+    « France » fait partie du nom de la campagne, ce n'est pas un marché à filtrer."""
+    norms = [normalize(h.mention) for h in hints]
+    return [h for h, n in zip(hints, norms)
+            if not any(len(o) > len(n) and contains_phrase(o, n) for o in norms)]

@@ -85,6 +85,17 @@ class TestEntites(unittest.TestCase):
         self.assertNotIn("budget_item", {c for c, _ in self.hints("Nombre de vols depuis Paris en 2023")})
         self.assertIn("budget_item", {c for c, _ in self.hints("Budget engagé pour les salons en 2023")})
 
+    def test_entite_incluse_dans_une_autre_ignoree(self):
+        """« Madrid » fait partie du nom de l'événement, « France » du nom de la campagne."""
+        self.assertEqual(self.hints("Budget consacré au salon FITUR Madrid 2022"),
+                         {("event_name", "FITUR Madrid 2022")})
+        self.assertEqual(
+            self.hints("Coût par conversion de la campagne 'Terre de Lumière - France Printemps'"),
+            {("campaign_name", "Terre de Lumière - France Printemps")})
+
+    def test_entite_seule_gardee(self):
+        self.assertIn(("origin_city", "Madrid"), self.hints("Vols au départ de Madrid en 2023"))
+
 
 class TestComparateur(unittest.TestCase):
     def test_valeur_unique(self):
