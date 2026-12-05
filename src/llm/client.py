@@ -7,6 +7,7 @@ et intègre un moteur déterministe de secours pour les tests automatisés hors-
 import os
 import re
 import json
+import time
 import urllib.request
 import urllib.error
 from abc import ABC, abstractmethod
@@ -55,6 +56,28 @@ class OllamaClient(BaseLLMClient):
         self.model = model
         self.num_ctx = num_ctx
         self.timeout_s = timeout_s      # sur processeur seul, la 1re requête charge le modèle (lent)
+        # Durée pendant laquelle Ollama garde le modèle en mémoire après une requête
+        # (« 30m », « -1 » = toujours). None : réglage d'Ollama (5 minutes). L'API le
+        # règle pour éviter de recharger le modèle ; l'évaluation garde le défaut.
+        self.keep_alive: Optional[str] = None
+
+    def _options(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        if self.keep_alive is not None:
+            payload["keep_alive"] = self.keep_alive
+        return payload
+
+    def preload(self) -> float:
+        """Charge le modèle en mémoire sans rien générer (requête sans prompt) ; renvoie
+        la durée du chargement. Sert à ne pas faire payer le chargement à la 1re question."""
+        start = time.perf_counter()
+        # mêmes options que les vraies requêtes : un num_ctx différent ferait recharger le modèle
+        payload = self._options({"model": self.model, "stream": False,
+                                 "options": {"num_ctx": self.num_ctx}})
+        req = urllib.request.Request(f"{self.base_url}/api/generate", data=json.dumps(payload).encode("utf-8"),
+                                     headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=self.timeout_s) as resp:
+            resp.read()
+        return time.perf_counter() - start
 
     def installed_models(self) -> List[str]:
         req = urllib.request.Request(f"{self.base_url}/api/tags", headers={"User-Agent": "TourismCopilot"})
@@ -72,12 +95,12 @@ class OllamaClient(BaseLLMClient):
 
     def generate(self, prompt: str, temperature: float = 0.0) -> str:
         url = f"{self.base_url}/api/generate"
-        payload = {
+        payload = self._options({
             "model": self.model,
             "prompt": prompt,
             "stream": False,
             "options": {"temperature": temperature, "num_ctx": self.num_ctx}
-        }
+        })
         data = json.dumps(payload).encode("utf-8")
         req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
         
@@ -89,8 +112,8 @@ class OllamaClient(BaseLLMClient):
         """Réponse contrainte par un schéma JSON (« structured outputs » d'Ollama) :
         le décodage ne peut produire qu'un objet conforme (noms de mesures pris dans la
         liste, types respectés). Utilisé par la couche de mesures (src/llm/kpi_router.py)."""
-        payload = {"model": self.model, "prompt": prompt, "stream": False, "format": schema,
-                   "options": {"temperature": 0.0, "num_ctx": self.num_ctx}}
+        payload = self._options({"model": self.model, "prompt": prompt, "stream": False, "format": schema,
+                                 "options": {"temperature": 0.0, "num_ctx": self.num_ctx}})
         req = urllib.request.Request(f"{self.base_url}/api/generate", data=json.dumps(payload).encode("utf-8"),
                                      headers={"Content-Type": "application/json"})
         with urllib.request.urlopen(req, timeout=self.timeout_s) as resp:

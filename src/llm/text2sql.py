@@ -15,6 +15,7 @@ from src.llm.client import BaseLLMClient, get_llm_client, extract_sql_from_respo
 from src.semantic.entity_linker import link_entities
 from src.llm.provenance import explain_sql
 from src.llm.sql_repair import repair_sql, warehouse_columns
+from src.llm.deadline import QuestionTimeout
 from src.llm.kpi_router import KPIRouter
 from src.semantic.metrics import UnsupportedQuery
 import os
@@ -275,6 +276,8 @@ class Text2SQLPipeline:
         name = "Choix d'une mesure (couche KPI)"
         try:
             query, raw, why = self.kpi_router.route(question, hints, allowed)
+        except QuestionTimeout:                         # budget épuisé : pas de repli
+            raise
         except Exception as err:                        # LLM ou JSON indisponible
             step(name, "INDISPONIBLE", f"{type(err).__name__} : {err} ; repli sur le Text-to-SQL")
             return None

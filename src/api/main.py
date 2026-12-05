@@ -20,6 +20,13 @@ Choix expliqués
   d'attente, l'API répond 503 avec « Retry-After » au lieu de bloquer indéfiniment.
 - Les fonctions de traitement sont synchrones (`def`) : FastAPI les exécute dans un fil
   séparé, le serveur reste joignable (/sante) pendant qu'une question est calculée.
+- Chaque question a un budget de temps (API_QUESTION_TIMEOUT, 90 s par défaut) : au-delà,
+  le copilote s'arrête et répond « DELAI_DEPASSE » au lieu d'occuper la file plusieurs
+  minutes (src/llm/deadline.py). Les questions de la couche KPI prennent ~15-20 s.
+- Au démarrage, le modèle est chargé en mémoire puis une question de préchauffage est
+  posée (profil « prechauffage », visible dans l'audit) ; API_PRECHARGER=0 pour
+  désactiver. Le modèle reste chargé API_KEEP_ALIVE (30 min par défaut) après la
+  dernière question : la première vraie question ne paie pas ces coûts.
 - Chaque refus d'authentification est écrit dans le journal d'audit.
 """
 
@@ -27,6 +34,7 @@ import os
 import threading
 import time
 from collections.abc import Callable
+from contextlib import asynccontextmanager, nullcontext
 from typing import Annotated, Any, Literal
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
@@ -37,10 +45,15 @@ from pydantic import BaseModel, Field
 from src.api.auth import TokenStore
 from src.audit.audit_logger import AuditLogger
 from src.llm.client import LLMUnavailableError, get_llm_client
+from src.llm.deadline import DeadlineLLM, QuestionTimeout
 from src.security.rbac import UserContext
 
 MAX_ROWS = int(os.getenv("API_MAX_ROWS", "500"))
 QUEUE_TIMEOUT_S = float(os.getenv("API_QUEUE_TIMEOUT", "180"))
+QUESTION_TIMEOUT_S = float(os.getenv("API_QUESTION_TIMEOUT", "90"))
+KEEP_ALIVE = os.getenv("API_KEEP_ALIVE", "30m")
+PRELOAD = os.getenv("API_PRECHARGER", "1") != "0"
+WARMUP_QUESTION = "Quel est le nombre total d'arrivées touristiques en 2023 ?"
 
 
 class Question(BaseModel):
@@ -49,7 +62,7 @@ class Question(BaseModel):
 
 
 class Reponse(BaseModel):
-    status: str = Field(description="SUCCESS, REFUS, BLOCKED_RBAC ou ERROR")
+    status: str = Field(description="SUCCESS, REFUS, BLOCKED_RBAC, ERROR ou DELAI_DEPASSE")
     answer: str | None = None
     answer_detail: str | None = None
     refusal_reason: str | None = None
@@ -68,11 +81,22 @@ class Reponse(BaseModel):
 def create_app(pipeline=None, llm_client=None, tokens: TokenStore | None = None,
                audit: AuditLogger | None = None,
                alerts_provider: Callable[[], list] | None = None,
-               queue_timeout_s: float = QUEUE_TIMEOUT_S) -> FastAPI:
+               queue_timeout_s: float = QUEUE_TIMEOUT_S,
+               question_timeout_s: float = QUESTION_TIMEOUT_S,
+               preload: bool | None = None) -> FastAPI:
     """Fabrique de l'application. Les tests injectent un pipeline et des jetons de test ;
-    en production tout est construit à la première utilisation (Ollama n'est pas
-    contacté au démarrage)."""
-    app = FastAPI(title="Copilote ONMT (version pédagogique)", version="0.1.0",
+    en production le pipeline est construit à la première question, et le modèle est
+    préchargé en tâche de fond au démarrage (sans bloquer le démarrage)."""
+    if preload is None:
+        preload = PRELOAD and pipeline is None and llm_client is None
+
+    @asynccontextmanager
+    async def lifespan(_app):
+        if preload:
+            threading.Thread(target=preload_model, daemon=True).start()
+        yield
+
+    app = FastAPI(title="Copilote ONMT (version pédagogique)", version="0.1.0", lifespan=lifespan,
                   description="Questions en français sur les données touristiques, "
                               "réponses sourcées, contrôle d'accès par profil.")
     store = tokens if tokens is not None else TokenStore.load()
@@ -80,14 +104,36 @@ def create_app(pipeline=None, llm_client=None, tokens: TokenStore | None = None,
     bearer = HTTPBearer(auto_error=False)
     copilot_turn = threading.Semaphore(1)        # une question à la fois
     build_lock = threading.Lock()
-    state: dict[str, Any] = {"pipeline": pipeline, "llm": llm_client, "alerts": None, "rbac": None}
+    state: dict[str, Any] = {"pipeline": pipeline, "llm": llm_client, "alerts": None, "rbac": None,
+                             "prechargement": {"etat": "desactive"}}
 
     # -- construction paresseuse -------------------------------------------------
     def get_llm():
         with build_lock:
             if state["llm"] is None:
-                state["llm"] = get_llm_client()           # LLMUnavailableError si Ollama absent
+                client = get_llm_client()                 # LLMUnavailableError si Ollama absent
+                if hasattr(client, "keep_alive"):
+                    client.keep_alive = KEEP_ALIVE        # garder le modèle chargé
+                state["llm"] = DeadlineLLM(client)        # budget de temps par question
             return state["llm"]
+
+    def preload_model():
+        """1. Charger le modèle en mémoire. 2. Poser une question de préchauffage : la
+        première question paie aussi la lecture du long prompt de la couche KPI (Ollama
+        la garde ensuite en cache) et le chargement des catalogues côté Python. Mesuré :
+        > 45 s pour la 1re question sans préchauffage, 13 à 22 s ensuite."""
+        state["prechargement"] = {"etat": "en cours"}
+        try:
+            llm = get_llm()
+            loading = llm.preload() if callable(getattr(llm, "preload", None)) else 0.0
+            info = {"etat": "fait", "chargement_s": round(loading, 1)}
+            state["prechargement"] = {**info, "etat": "en cours"}
+            start = time.perf_counter()
+            with copilot_turn:                            # les vraies questions attendent
+                get_pipeline().ask(WARMUP_QUESTION, UserContext("prechauffage", "Direction"))
+            state["prechargement"] = {**info, "prechauffage_s": round(time.perf_counter() - start, 1)}
+        except Exception as e:                            # noqa: BLE001 — affiché dans /sante
+            state["prechargement"] = {"etat": "echec", "erreur": f"{type(e).__name__} : {e}"}
 
     def get_pipeline():
         if state["pipeline"] is None:
@@ -131,6 +177,16 @@ def create_app(pipeline=None, llm_client=None, tokens: TokenStore | None = None,
 
     CurrentUser = Annotated[UserContext, Depends(current_user)]
 
+    def timeout_response(question: str, user: UserContext) -> dict[str, Any]:
+        audit_log.log_event(user.user_id, user.role, "DELAI_DEPASSE", "DELAI", region_id=user.region_id,
+                            prompt_text=question, details={"budget_s": question_timeout_s})
+        return {"status": "DELAI_DEPASSE",
+                "answer": (f"La question a dépassé le temps maximal ({question_timeout_s:g} s) et a "
+                           "été arrêtée. Elle demande sans doute un calcul que le copilote ne "
+                           "connaît pas comme indicateur : reformulez-la plus simplement ou "
+                           "découpez-la en plusieurs questions."),
+                "data": []}
+
     # -- points d'entrée ---------------------------------------------------------
     @app.get("/sante", summary="État du service (sans jeton)")
     def sante():
@@ -143,7 +199,8 @@ def create_app(pipeline=None, llm_client=None, tokens: TokenStore | None = None,
             llm_info = {"pret": False, "erreur": str(e)}
         entrepot = DEFAULT_DB_PATH.exists()
         return {"statut": "ok" if entrepot and llm_info["pret"] else "degrade",
-                "entrepot": entrepot, "llm": llm_info,
+                "entrepot": entrepot, "llm": llm_info, "prechargement": state["prechargement"],
+                "delai_question_s": question_timeout_s,
                 "utilisateurs_configures": len(store.users)}
 
     @app.get("/moi", summary="Profil associé au jeton")
@@ -163,8 +220,12 @@ def create_app(pipeline=None, llm_client=None, tokens: TokenStore | None = None,
                                 headers={"Retry-After": "30"})
         waited = time.perf_counter() - start
         start = time.perf_counter()
+        budget = getattr(getattr(pipe, "llm", None), "budget", None)
         try:
-            res = pipe.ask(body.question, user)
+            with budget(question_timeout_s) if budget else nullcontext():
+                res = pipe.ask(body.question, user)
+        except QuestionTimeout:
+            res = timeout_response(body.question, user)
         except LLMUnavailableError as e:                 # Ollama arrêté en cours de route
             raise HTTPException(503, f"LLM local indisponible : {e}") from e
         finally:

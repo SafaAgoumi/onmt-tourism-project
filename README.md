@@ -117,7 +117,7 @@ Trois choix à retenir :
 - **Une question à la fois.** Sur un processeur sans carte graphique, deux générations
   en parallèle ne vont pas plus vite et doublent la mémoire. Les questions attendent leur
   tour ; après `API_QUEUE_TIMEOUT` secondes (180 par défaut), l'API répond 503 avec
-  `Retry-After`.
+  `Retry-After`. Chaque question a en plus un budget de temps (voir plus bas).
 - **Tout est tracé.** Jetons refusés (`AUTH_REFUSEE`), réponses et alertes diffusées vont
   dans le journal d'audit. L'écriture du journal est verrouillée : sans verrou, deux
   requêtes simultanées pouvaient prendre le même numéro de ligne (test
@@ -164,9 +164,30 @@ Ce que ça montre :
   questions, on attend rarement plus de quelques secondes. C'est une question lente qui
   bloque les autres, pas le nombre d'utilisateurs.
 - **Limite de la mesure** : 14 questions, c'est peu ; les percentiles hauts dépendent
-  des 2 questions lentes tirées au hasard. Pour un service partagé, les pistes sont
-  connues : précharger le modèle au démarrage, borner le temps d'une question (refuser
-  proprement plutôt que d'occuper le copilote 4 minutes), et une carte graphique.
+  des 2 questions lentes tirées au hasard.
+
+### Préchauffage et limite de temps par question
+
+Deux corrections tirées de ce test de charge :
+
+- **Préchauffage au démarrage.** Le serveur charge le modèle (~7 s), puis pose une
+  question de préchauffage (profil `prechauffage`, visible dans l'audit). Charger le
+  modèle ne suffisait pas : la première question payait aussi la lecture du long prompt
+  de la couche KPI (Ollama la garde ensuite en cache) et le chargement des catalogues.
+  Mesuré sur un serveur démarré à froid : préchauffage 78 s en tâche de fond, puis
+  13,5 s et 16,3 s pour les deux premières vraies questions, au lieu de plus de 45 s
+  pour la première sans préchauffage. Le préchargement utilise la même fenêtre de
+  contexte que les questions (8 192) : sinon Ollama rechargerait le modèle à la première
+  question. `/sante` affiche l'état (`prechargement`).
+- **Budget de temps par question** (`API_QUESTION_TIMEOUT`, 90 s par défaut,
+  `src/llm/deadline.py`). Avant chaque appel au modèle, on vérifie le temps restant ;
+  pendant l'appel, le délai réseau est ramené à ce temps restant. Au-delà, la question
+  s'arrête avec le statut `DELAI_DEPASSE` et un message qui invite à la reformuler ;
+  l'événement est tracé dans l'audit. Avec un budget de 45 s, G42 (hors couche KPI) est
+  arrêtée après ~50 s au lieu d'occuper le copilote jusqu'à 4 minutes. 90 s laisse passer
+  les questions KPI (13-22 s) et les questions Text-to-SQL qui aboutissent (25-45 s dans
+  l'évaluation). Le dépassement de quelques secondes vient de ce que le temps n'est
+  vérifié qu'aux appels du modèle.
 
 ## Alertes proactives
 
@@ -411,5 +432,5 @@ pays CLDR en français, villes OpenFlights) sont versionnés. Pour les reconstru
 | Réponses sourcées et raisonnement affiché | ✅ sources citées sur 100 % des réponses chiffrées |
 | Alertes proactives (`src/monitoring/alerts.py`) | ✅ 6/6 anomalies injectées retrouvées, 0 fausse alerte |
 | Assistant documentaire RAG (`src/rag/`) | 🟨 recherche embeddings succès@1 77 % / @3 100 % (BM25 62 % / 81 %), hybride tables gold@5 100 % ; réponses bien sourcées 21/26, hors corpus refusées 3/4 ; RAGAS (juge local 3B) : fidélité indicative seulement, pertinence inexploitable |
-| API HTTP (`src/api/`, FastAPI) | ✅ jetons par profil, une question à la fois (503 au-delà de l'attente), alertes filtrées par périmètre ; k6 : API seule 0,08 s par question, avec le LLM local médiane 16 s (KPI) mais jusqu'à 4 min hors couche KPI |
+| API HTTP (`src/api/`, FastAPI) | ✅ jetons par profil, une question à la fois (503 au-delà de l'attente), alertes filtrées par périmètre ; k6 : API seule 0,08 s par question, avec le LLM local médiane 16 s (KPI) mais jusqu'à 4 min hors couche KPI, d'où un budget de 90 s par question et un préchauffage au démarrage |
 | Multi-agents, rapports, interface | ⬜ à faire |

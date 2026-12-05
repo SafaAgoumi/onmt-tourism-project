@@ -7,6 +7,7 @@ le SQL de la question gold la plus proche) ; on teste la plomberie, pas la quali
 import gc
 import tempfile
 import threading
+import time
 import unittest
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -38,6 +39,7 @@ ALERTS = [FakeAlert("A1", "fact_arrivals", {"region_id": "REG09"}, "critique"),
 
 class ApiTestCase(unittest.TestCase):
     pipeline = None          # None : vrai pipeline avec la doublure de LLM
+    question_timeout_s = 90
 
     @classmethod
     def setUpClass(cls):
@@ -55,7 +57,8 @@ class ApiTestCase(unittest.TestCase):
             pipeline = Text2SQLPipeline(llm_client=OfflineGoldBenchmarkClient(), audit_logger=cls.audit,
                                         schema_selector=SchemaSelector(mode="complet"), kpi_router=False)
         cls.app = create_app(pipeline=pipeline, llm_client=object(), tokens=TokenStore.load(users),
-                             audit=cls.audit, alerts_provider=lambda: ALERTS, queue_timeout_s=0.2)
+                             audit=cls.audit, alerts_provider=lambda: ALERTS, queue_timeout_s=0.2,
+                             question_timeout_s=cls.question_timeout_s)
         cls.client = TestClient(cls.app)
 
     @classmethod
@@ -174,6 +177,80 @@ class TestAlertes(ApiTestCase):
         self.get("/alertes", "souss")
         last = self.audit.get_recent_logs(1)[0]
         self.assertEqual(last["action_type"], "ALERTES_DIFFUSEES")
+
+
+class DeadlinePipeline:
+    """Pipeline factice dont le modèle dépasse le budget de temps."""
+
+    class Slow:
+        timeout_s = 300
+
+        def generate(self, prompt, temperature=0.0):
+            time.sleep(0.4)
+            return ""
+
+    def __init__(self):
+        from src.llm.deadline import DeadlineLLM
+        self.llm = DeadlineLLM(self.Slow())
+
+    def ask(self, question, user):
+        self.llm.generate("p")              # 0,4 s : épuise le budget de 0,2 s
+        self.llm.generate("p")              # QuestionTimeout
+        return {"status": "SUCCESS", "data": []}
+
+
+class TestDelai(ApiTestCase):
+    pipeline = DeadlinePipeline()
+    question_timeout_s = 0.2
+
+    def test_question_trop_longue_arretee_proprement(self):
+        r = self.ask("une question bien trop longue à calculer")
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json()["status"], "DELAI_DEPASSE")
+        last = self.audit.get_recent_logs(1)[0]
+        self.assertEqual((last["action_type"], last["status"]), ("DELAI_DEPASSE", "DELAI"))
+        # la file est libérée : la question suivante n'attend pas
+        self.assertEqual(self.ask("encore une question").json()["attente_s"], 0)
+
+
+class PreloadLLM:
+    model = "fake"
+
+    def preload(self):
+        return 1.5
+
+
+class RecordingPipeline:
+    def __init__(self):
+        self.asked = []
+
+    def ask(self, question, user):
+        self.asked.append((question, user.user_id))
+        return {"status": "SUCCESS", "data": []}
+
+
+class TestPrechargement(unittest.TestCase):
+    def test_modele_precharge_puis_question_de_prechauffage(self):
+        pipeline = RecordingPipeline()
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+            app = create_app(pipeline=pipeline, llm_client=PreloadLLM(), tokens=TokenStore([]),
+                             audit=AuditLogger(Path(tmp) / "audit.db"), preload=True)
+            with TestClient(app) as client:          # « with » : démarrage de l'application
+                for _ in range(50):
+                    etat = client.get("/sante").json()["prechargement"]
+                    if etat["etat"] != "en cours":
+                        break
+                    time.sleep(0.05)
+        self.assertEqual((etat["etat"], etat["chargement_s"]), ("fait", 1.5))
+        self.assertIn("prechauffage_s", etat)
+        self.assertEqual([u for _, u in pipeline.asked], ["prechauffage"])
+
+    def test_sans_prechargement_quand_on_injecte_un_pipeline(self):
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+            app = create_app(pipeline=SlowPipeline(), llm_client=PreloadLLM(), tokens=TokenStore([]),
+                             audit=AuditLogger(Path(tmp) / "audit.db"))
+            with TestClient(app) as client:
+                self.assertEqual(client.get("/sante").json()["prechargement"]["etat"], "desactive")
 
 
 if __name__ == "__main__":
