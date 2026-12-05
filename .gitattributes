@@ -1,3 +1,8 @@
 # Les scripts shell exécutés dans le conteneur Linux doivent garder des fins de ligne LF
 *.sh text eol=lf
 Dockerfile text eol=lf
+
+# Fichiers binaires : jamais de conversion des fins de ligne (un PDF modifié devient illisible)
+*.pdf binary
+*.png binary
+*.parquet binary
