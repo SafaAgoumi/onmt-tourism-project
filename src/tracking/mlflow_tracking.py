@@ -22,7 +22,7 @@ import json
 import os
 import subprocess
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 # MLflow 3 stocke le suivi dans une base (SQLite : un seul fichier local) et les pièces
@@ -48,12 +48,12 @@ def mlflow_available() -> bool:
         return False
 
 
-def git_info() -> Dict[str, str]:
+def git_info() -> dict[str, str]:
     """Commit courant et présence de modifications non commitées (traçabilité du code testé)."""
     def run(*args):
         try:
             return subprocess.run(["git", *args], cwd=BASE_DIR, capture_output=True,
-                                  text=True, timeout=10).stdout.strip()
+                                  text=True, timeout=10, check=False).stdout.strip()
         except (OSError, subprocess.SubprocessError):
             return ""
     commit = run("rev-parse", "--short", "HEAD") or "inconnu"
@@ -67,9 +67,9 @@ def prompt_version() -> str:
     return hashlib.sha256((SYSTEM_PROMPT_TEXT2SQL + FEW_SHOT_EXAMPLES).encode("utf-8")).hexdigest()[:10]
 
 
-def flatten_metrics(summary: Dict[str, Any], prefix: str = "") -> Dict[str, float]:
+def flatten_metrics(summary: dict[str, Any], prefix: str = "") -> dict[str, float]:
     """{'jeux': {'gold': {'exacts': 26}}} -> {'jeux.gold.exacts': 26.0} (MLflow veut des nombres à plat)."""
-    out: Dict[str, float] = {}
+    out: dict[str, float] = {}
     for key, value in summary.items():
         name = f"{prefix}{key}"
         if isinstance(value, dict):
@@ -104,8 +104,8 @@ def setup_experiment(kind: str):
     return mlflow.set_experiment(name)
 
 
-def log_run(kind: str, run_name: str, params: Dict[str, Any], metrics: Dict[str, float],
-            artifact: Optional[Path] = None, tags: Optional[Dict[str, str]] = None) -> Optional[str]:
+def log_run(kind: str, run_name: str, params: dict[str, Any], metrics: dict[str, float],
+            artifact: Path | None = None, tags: dict[str, str] | None = None) -> str | None:
     """Enregistre un run. Renvoie son identifiant, ou None si MLflow est absent."""
     if not mlflow_available():
         print("ℹ MLflow non installé : run non enregistré (python -m pip install mlflow).")
@@ -123,7 +123,7 @@ def log_run(kind: str, run_name: str, params: Dict[str, Any], metrics: Dict[str,
         return run.info.run_id
 
 
-def e2e_metrics(summary: Dict[str, Any]) -> Dict[str, float]:
+def e2e_metrics(summary: dict[str, Any]) -> dict[str, float]:
     """Métriques lisibles d'une évaluation de bout en bout (taux en %), en plus des comptes bruts."""
     metrics = flatten_metrics(summary.get("jeux", {}), "jeux.")
     metrics.update(flatten_metrics(summary.get("latence_s", {}), "latence_s."))
@@ -149,5 +149,5 @@ def e2e_metrics(summary: Dict[str, Any]) -> Dict[str, float]:
     return metrics
 
 
-def load_report(path: Path) -> Dict[str, Any]:
+def load_report(path: Path) -> dict[str, Any]:
     return json.loads(Path(path).read_text(encoding="utf-8"))

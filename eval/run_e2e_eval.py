@@ -43,13 +43,13 @@ sys.stdout.reconfigure(encoding="utf-8")
 BASE_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE_DIR))
 
-from src.audit.audit_logger import AuditLogger  # noqa: E402
-from src.llm.client import OfflineGoldBenchmarkClient, LLMUnavailableError, get_llm_client  # noqa: E402
-from src.llm.text2sql import Text2SQLPipeline  # noqa: E402
-from src.security.rbac import UserContext  # noqa: E402
-from src.semantic.catalog import normalize  # noqa: E402
-from src.tracking.mlflow_tracking import e2e_metrics, git_info, log_run, prompt_version  # noqa: E402
-from src.llm.provenance import same_sources  # noqa: E402
+from src.audit.audit_logger import AuditLogger
+from src.llm.client import LLMUnavailableError, OfflineGoldBenchmarkClient, get_llm_client
+from src.llm.provenance import same_sources
+from src.llm.text2sql import Text2SQLPipeline
+from src.security.rbac import UserContext
+from src.semantic.catalog import normalize
+from src.tracking.mlflow_tracking import e2e_metrics, git_info, log_run, prompt_version
 
 EVAL_DIR = BASE_DIR / "eval"
 RESULTS_DIR = EVAL_DIR / "results"
@@ -274,7 +274,7 @@ def summarize(results, label, params=None):
 
     times = [r["seconds"] for r in results]
     if times:
-        p95 = sorted(times)[max(0, int(round(0.95 * len(times))) - 1)]
+        p95 = sorted(times)[max(0, round(0.95 * len(times)) - 1)]
         print(f"Latence : médiane {statistics.median(times):.1f} s ; 95e centile {p95:.1f} s")
         summary["latence_s"] = {"mediane": statistics.median(times), "p95": p95}
 

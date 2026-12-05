@@ -12,12 +12,13 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE_DIR))
 sys.path.insert(0, str(BASE_DIR / "eval"))
 
-import duckdb  # noqa: E402
-from run_e2e_eval import result_matches  # noqa: E402
-from src.llm.prompts import FEW_SHOT_EXAMPLES, build_schema, build_text2sql_prompt  # noqa: E402
-from src.llm.text2sql import LLM_REFUSAL_RE  # noqa: E402
-from src.semantic.catalog import normalize  # noqa: E402
-from src.semantic.entity_linker import link_entities  # noqa: E402
+import duckdb
+from run_e2e_eval import result_matches
+
+from src.llm.prompts import FEW_SHOT_EXAMPLES, build_schema, build_text2sql_prompt
+from src.llm.text2sql import LLM_REFUSAL_RE
+from src.semantic.catalog import normalize
+from src.semantic.entity_linker import link_entities
 
 WAREHOUSE = BASE_DIR / "data" / "warehouse.duckdb"
 GOLD = BASE_DIR / "eval" / "questions_gold.jsonl"
@@ -26,7 +27,7 @@ GOLD = BASE_DIR / "eval" / "questions_gold.jsonl"
 class TestPrompt(unittest.TestCase):
     def test_exemples_differents_des_questions_gold(self):
         """Sinon l'évaluation mesurerait la mémoire du modèle, pas sa compréhension."""
-        examples = [normalize(q) for q in re.findall(r"^Question : (.*)$", FEW_SHOT_EXAMPLES, re.M)]
+        examples = [normalize(q) for q in re.findall(r"^Question : (.*)$", FEW_SHOT_EXAMPLES, re.MULTILINE)]
         gold = [normalize(json.loads(l)["question"]) for l in GOLD.read_text(encoding="utf-8").splitlines()]
 
         def jaccard(a, b):
@@ -38,7 +39,7 @@ class TestPrompt(unittest.TestCase):
     def test_exemples_sql_executables(self):
         con = duckdb.connect(str(WAREHOUSE), read_only=True)
         try:
-            for sql in re.findall(r"^SQL : ((?:SELECT|WITH).*)$", FEW_SHOT_EXAMPLES, re.M):
+            for sql in re.findall(r"^SQL : ((?:SELECT|WITH).*)$", FEW_SHOT_EXAMPLES, re.MULTILINE):
                 self.assertTrue(con.execute(sql).fetchall())
         finally:
             con.close()

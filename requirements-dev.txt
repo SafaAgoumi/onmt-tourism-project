@@ -1,7 +1,7 @@
 # Outils de développement : tests, qualité du code, notebooks
 -r requirements.txt
 pytest>=8.0
-ruff>=0.6
+ruff>=0.17          # règles par défaut utilisées par ruff.toml
 mlflow>=2.15
 chromadb>=0.5
 jupyter

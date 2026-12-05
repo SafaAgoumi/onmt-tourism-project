@@ -24,7 +24,7 @@ import os
 import re
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Set
+from typing import Any
 
 import duckdb
 import sqlparse
@@ -78,7 +78,10 @@ class RegionViolationException(SecurityException):
 class QueryResult(list):
     """Lignes du résultat (une liste, comme avant) + noms des colonnes (`columns`),
     pour que l'interface puisse afficher un tableau lisible."""
-    columns: List[str] = []
+
+    def __init__(self, rows=(), columns=None):
+        super().__init__(rows)
+        self.columns: list[str] = list(columns or [])
 
 
 # ==============================================================================
@@ -89,7 +92,7 @@ class QueryResult(list):
 class UserContext:
     user_id: str
     role: str                         # 'Direction', 'Analyste', 'Regional'
-    region_id: Optional[str] = None   # ex. 'REG09' pour le délégué de Souss-Massa
+    region_id: str | None = None   # ex. 'REG09' pour le délégué de Souss-Massa
 
     def __post_init__(self):
         valid_roles = ["Direction", "Analyste", "Regional"]
@@ -106,8 +109,8 @@ class UserContext:
 # ==============================================================================
 
 class RBACEngine:
-    def __init__(self, matrix_path: Optional[Path] = None, db_path: Optional[Path] = None,
-                 sandbox_dir: Optional[Path] = None):
+    def __init__(self, matrix_path: Path | None = None, db_path: Path | None = None,
+                 sandbox_dir: Path | None = None):
         self.matrix_path = matrix_path or CONFIG_PATH
         self.db_path = Path(db_path or DEFAULT_DB_PATH)
         self.sandbox_dir = Path(sandbox_dir or DEFAULT_SANDBOX_DIR)
@@ -115,16 +118,16 @@ class RBACEngine:
         self._tables_columns = self._read_warehouse_schema()
 
     # -- configuration -----------------------------------------------------------
-    def _load_matrix(self) -> Dict[str, Any]:
+    def _load_matrix(self) -> dict[str, Any]:
         if not self.matrix_path.exists():
             raise FileNotFoundError(f"Fichier de configuration RBAC introuvable: {self.matrix_path}")
         with open(self.matrix_path, "r", encoding="utf-8") as f:
             return (yaml.safe_load(f) or {}).get("roles", {})
 
-    def _read_warehouse_schema(self) -> Dict[str, Set[str]]:
+    def _read_warehouse_schema(self) -> dict[str, set[str]]:
         con = duckdb.connect(str(self.db_path), read_only=True)
         try:
-            schema: Dict[str, Set[str]] = {}
+            schema: dict[str, set[str]] = {}
             for table, column in con.execute(
                     "SELECT table_name, column_name FROM information_schema.columns "
                     "WHERE table_schema = 'main'").fetchall():
@@ -133,12 +136,12 @@ class RBACEngine:
         finally:
             con.close()
 
-    def allowed_tables(self, user: UserContext) -> Set[str]:
+    def allowed_tables(self, user: UserContext) -> set[str]:
         tables = self.matrix.get(user.role, {}).get("tables", {})
         allowed = set(tables.get("allowed", [])) - set(tables.get("forbidden", []))
         return allowed & set(self._tables_columns)
 
-    def _row_filter_column(self, user: UserContext) -> Optional[str]:
+    def _row_filter_column(self, user: UserContext) -> str | None:
         rf = self.matrix.get(user.role, {}).get("row_filtering", {})
         return rf.get("column") if rf.get("enabled") else None
 
@@ -189,18 +192,18 @@ class RBACEngine:
         stmt = statements[0]
         text = stmt.value.strip().rstrip(";").strip()
         is_select = stmt.get_type() == "SELECT" or (
-            stmt.get_type() == "UNKNOWN" and text.startswith("(") and re.match(r"\(\s*select\b", text, re.I))
+            stmt.get_type() == "UNKNOWN" and text.startswith("(") and re.match(r"\(\s*select\b", text, re.IGNORECASE))
         if not is_select:
             first = text.split()[0].upper() if text else "?"
             raise DangerousQueryException(
                 f"Opération non autorisée : seules les lectures SELECT sont permises (détecté : '{first}').")
         return text
 
-    def _referenced_known_tables(self, sql: str) -> Set[str]:
+    def _referenced_known_tables(self, sql: str) -> set[str]:
         lowered = sql.lower()
         return {t for t in self._tables_columns if re.search(rf"\b{t}\b", lowered)}
 
-    def explain_violation(self, sql: str, user: UserContext, prompt_text: Optional[str] = None) -> None:
+    def explain_violation(self, sql: str, user: UserContext, prompt_text: str | None = None) -> None:
         """Lève une exception explicite pour les violations visibles (meilleur message, meilleure trace).
         NB : ce n'est pas la barrière de sécurité, c'est le bac à sable."""
         allowed = self.allowed_tables(user)
@@ -214,7 +217,7 @@ class RBACEngine:
                         f"Violation d'étanchéité territoriale : le profil régional ({user.region_id}) "
                         f"a tenté d'accéder aux données de la région '{code.upper()}'.")
             if prompt_text:
-                from src.semantic.catalog import get_catalog, normalize, contains_phrase
+                from src.semantic.catalog import contains_phrase, get_catalog, normalize
                 q = normalize(prompt_text)
                 for place, region in get_catalog(str(self.db_path)).moroccan_places.items():
                     if region and region != user.region_id and len(place) >= 4 and contains_phrase(q, place):
@@ -222,15 +225,15 @@ class RBACEngine:
                             f"Violation d'étanchéité territoriale : le profil régional ({user.region_id}) "
                             f"a demandé des données sur « {place.title()} » ({region}).")
 
-    def validate(self, sql: str, user: UserContext, prompt_text: Optional[str] = None) -> str:
+    def validate(self, sql: str, user: UserContext, prompt_text: str | None = None) -> str:
         """Vérifications explicatives sans exécution (utile aux tests et à l'évaluation)."""
         text = self.check_statement(sql)
         self.explain_violation(text, user, prompt_text)
         return text
 
     # -- exécution -------------------------------------------------------------
-    def execute_query(self, sql: str, user: UserContext, prompt_text: Optional[str] = None,
-                      audit_logger: Optional[AuditLogger] = None) -> List[Any]:
+    def execute_query(self, sql: str, user: UserContext, prompt_text: str | None = None,
+                      audit_logger: AuditLogger | None = None) -> list[Any]:
         """Exécute `sql` dans le bac à sable du profil et trace l'opération dans l'audit."""
         audit = audit_logger or AuditLogger()
         try:

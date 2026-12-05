@@ -4,19 +4,19 @@ Conforme aux exigences d'audit et de conformité (Cour des Comptes / IGF)
 Implémente un registre SQLite append-only avec chaînage de hachage SHA-256.
 """
 
-import sqlite3
 import hashlib
 import json
-from datetime import datetime, timezone
+import sqlite3
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Optional, Dict, Any, List, Tuple
+from typing import Any
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 DEFAULT_AUDIT_DB = BASE_DIR / "data" / "audit.db"
 GENESIS_HASH = "0" * 64
 
 class AuditLogger:
-    def __init__(self, db_path: Optional[Path] = None):
+    def __init__(self, db_path: Path | None = None):
         self.db_path = db_path or DEFAULT_AUDIT_DB
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self._init_db()
@@ -66,8 +66,8 @@ class AuditLogger:
             conn.commit()
 
     def _compute_hash(self, entry_id: int, timestamp: str, user_id: str, role: str, 
-                      region_id: Optional[str], action_type: str, prompt_text: Optional[str], 
-                      sql_query: Optional[str], status: str, prev_hash: str) -> str:
+                      region_id: str | None, action_type: str, prompt_text: str | None, 
+                      sql_query: str | None, status: str, prev_hash: str) -> str:
         """Calcule le hachage SHA-256 scellant l'entrée et chaîné à l'entrée précédente."""
         payload = f"{entry_id}|{timestamp}|{user_id}|{role}|{region_id or ''}|{action_type}|{prompt_text or ''}|{sql_query or ''}|{status}|{prev_hash}"
         return hashlib.sha256(payload.encode("utf-8")).hexdigest()
@@ -83,10 +83,10 @@ class AuditLogger:
             return GENESIS_HASH
 
     def log_event(self, user_id: str, role: str, action_type: str, status: str,
-                  region_id: Optional[str] = None, prompt_text: Optional[str] = None,
-                  sql_query: Optional[str] = None, details: Optional[Dict[str, Any]] = None) -> int:
+                  region_id: str | None = None, prompt_text: str | None = None,
+                  sql_query: str | None = None, details: dict[str, Any] | None = None) -> int:
         """Enregistre un événement de manière immuable avec chaînage cryptographique."""
-        timestamp = datetime.now(timezone.utc).isoformat()
+        timestamp = datetime.now(UTC).isoformat()
         details_str = json.dumps(details, ensure_ascii=False) if details else ""
 
         with self._get_connection() as conn:
@@ -123,7 +123,7 @@ class AuditLogger:
             conn.commit()
             return next_id
 
-    def verify_integrity(self) -> Dict[str, Any]:
+    def verify_integrity(self) -> dict[str, Any]:
         """
         Vérifie la chaîne cryptographique complète de la base d'audit.
         Retourne True si aucun hachage n'a été corrompu ou altéré.
@@ -172,7 +172,7 @@ class AuditLogger:
                 "message": f"Intégrité vérifiée avec succès sur {len(rows)} entrées chaînées."
             }
 
-    def get_recent_logs(self, limit: int = 50) -> List[Dict[str, Any]]:
+    def get_recent_logs(self, limit: int = 50) -> list[dict[str, Any]]:
         """Récupère les dernières entrées d'audit."""
         with self._get_connection() as conn:
             cursor = conn.cursor()

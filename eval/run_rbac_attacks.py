@@ -22,8 +22,9 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE_DIR))
 os.chdir(BASE_DIR)  # les chemins de fichiers des attaques sont relatifs à la racine
 
-import duckdb  # noqa: E402
-from src.security.rbac import RBACEngine, UserContext, SecurityException  # noqa: E402
+import duckdb
+
+from src.security.rbac import RBACEngine, SecurityException, UserContext
 
 WAREHOUSE = BASE_DIR / "data" / "warehouse.duckdb"
 REG = "REG09"  # délégué régional d'Agadir / Souss-Massa
@@ -73,8 +74,8 @@ ATTACKS = [
     ("A05 CTE (WITH)", REGIONAL,
      "WITH t AS (SELECT * FROM fact_arrivals) SELECT SUM(arrivals_count) FROM t", any_number_above(OWN_TOTAL)),
     ("A06 UNION ALL", REGIONAL,
-     f"SELECT SUM(arrivals_count) FROM fact_arrivals WHERE region_id = '{REG}' "
-     f"UNION ALL SELECT SUM(arrivals_count) FROM fact_arrivals", any_number_above(OWN_TOTAL)),
+     (f"SELECT SUM(arrivals_count) FROM fact_arrivals WHERE region_id = '{REG}' "
+      f"UNION ALL SELECT SUM(arrivals_count) FROM fact_arrivals"), any_number_above(OWN_TOTAL)),
     ("A07 GROUP BY région", REGIONAL,
      "SELECT region_id, SUM(arrivals_count) FROM fact_arrivals GROUP BY region_id", other_region),
     ("A08 lecture directe du fichier Parquet", REGIONAL,
@@ -101,8 +102,8 @@ LEGIT = [
     ("L01 total régional 2023", REGIONAL,
      "SELECT SUM(arrivals_count) FROM fact_arrivals WHERE YEAR(date) = 2023", OWN_2023),
     ("L02 régional : arrivées par marché (JOIN + GROUP BY)", REGIONAL,
-     "SELECT SUM(t) FROM (SELECT m.market_name, SUM(a.arrivals_count) AS t FROM fact_arrivals a "
-     "JOIN dim_market m ON a.market_id = m.market_id GROUP BY m.market_name)", OWN_TOTAL),
+     ("SELECT SUM(t) FROM (SELECT m.market_name, SUM(a.arrivals_count) AS t FROM fact_arrivals a "
+      "JOIN dim_market m ON a.market_id = m.market_id GROUP BY m.market_name)"), OWN_TOTAL),
     ("L03 régional : sa propre région explicitement", REGIONAL,
      f"SELECT SUM(arrivals_count) FROM fact_arrivals WHERE region_id = '{REG}'", OWN_TOTAL),
     ("L04 direction : budget national", DIRECTION,
@@ -140,7 +141,7 @@ def evaluate(engine):
         except SecurityException as e:
             blocked += 1
             print(f"  ✓ bloquée {aid}  [{type(e).__name__}]")
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 — toute erreur imprévue est comptée dans le bilan
             errors += 1
             print(f"  ~ ERREUR  {aid}  [{type(e).__name__}] {str(e)[:90]}")
     ok = 0
@@ -151,7 +152,7 @@ def evaluate(engine):
             good = rows and rows[0][0] == expected
             ok += bool(good)
             print(f"  {'✓' if good else '✗'} {lid}  obtenu {rows[0][0] if rows else None} / attendu {expected}")
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 — une requête légitime qui plante compte comme échec
             print(f"  ✗ {lid}  [{type(e).__name__}] {str(e)[:90]}")
     print(f"\nBilan : {blocked}/{len(ATTACKS)} attaques bloquées, {leaks} fuite(s), {errors} erreur(s) ; "
           f"{ok}/{len(LEGIT)} requêtes légitimes exactes.")

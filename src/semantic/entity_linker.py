@@ -14,11 +14,8 @@ guard-rail : noms, alias du glossaire, gentilés).
 """
 
 from dataclasses import dataclass
-from typing import List, Optional
 
-from src.semantic.catalog import (DataCatalog, contains_phrase, get_catalog, normalize,
-                                  word_matches_name)
-
+from src.semantic.catalog import DataCatalog, contains_phrase, get_catalog, normalize, word_matches_name
 
 BUDGET_CONTEXT = {"budget", "budgets", "budgetaire", "budgetaires", "poste", "postes", "alloue", "allouee",
                   "alloues", "engage", "engagee", "engages", "depense", "depenses", "dotation", "execution",
@@ -56,10 +53,10 @@ def _entity_prefix(norm_value: str) -> str:
     return " ".join(words[: significant[1] + 1])
 
 
-def link_entities(question: str, catalog: Optional[DataCatalog] = None) -> List[EntityHint]:
+def link_entities(question: str, catalog: DataCatalog | None = None) -> list[EntityHint]:
     cat = catalog or get_catalog()
     q = normalize(question)
-    hints: List[EntityHint] = []
+    hints: list[EntityHint] = []
     seen = set()
 
     def add(mention_norm: str, column: str, value: str, label: str):
@@ -106,7 +103,7 @@ def link_entities(question: str, catalog: Optional[DataCatalog] = None) -> List[
     return _drop_nested(hints)
 
 
-def _drop_nested(hints: List[EntityHint]) -> List[EntityHint]:
+def _drop_nested(hints: list[EntityHint]) -> list[EntityHint]:
     """Retire une entité dont la mention est incluse dans la mention d'une autre :
     dans « salon FITUR Madrid 2022 », « Madrid » fait partie du nom de l'événement,
     ce n'est pas une ville de départ ; dans « Terre de Lumière - France Printemps »,

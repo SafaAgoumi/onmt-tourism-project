@@ -18,7 +18,7 @@ aura besoin pour juger la fidélité de la réponse à ses sources.
 """
 
 import re
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 NOT_FOUND = "Je ne trouve pas cette information dans la documentation du projet."
 
@@ -55,7 +55,7 @@ class DocAssistant:
                                for i, h in enumerate(hits, 1))
         return PROMPT.format(not_found=NOT_FOUND, extraits=extraits, question=question)
 
-    def ask(self, question: str, kinds: Optional[List[str]] = None) -> Dict[str, Any]:
+    def ask(self, question: str, kinds: list[str] | None = None) -> dict[str, Any]:
         hits = self.retriever.search(question, self.k, kinds)
         contexts = [h.chunk.text for h in hits]
         if not hits:

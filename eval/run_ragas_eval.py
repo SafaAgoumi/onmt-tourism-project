@@ -142,7 +142,7 @@ def main():
     for s in scores:
         lab = labels.get(s["id"])
         etiquette = f"{'oui' if lab['fidele'] else 'NON'} / {'oui' if lab['pertinente'] else 'NON'}" if lab else "—"
-        fmt = lambda v: "échec" if v is None else f"{v:.2f}"  # noqa: E731
+        fmt = lambda v: "échec" if v is None else f"{v:.2f}"
         print(f"  {s['id']:<5} {fmt(s['fidelite']):>9} {fmt(s['pertinence']):>11}   {etiquette}")
 
     summary = {
@@ -181,7 +181,7 @@ def main():
                 params={"juge": JUDGE_MODEL, "embeddings": EMBED_MODEL, "seuil": SEUIL,
                         "reponses": len(scores), **git_info()},
                 metrics=metrics, artifact=out, tags={"type": "ragas"})
-    except Exception as exc:  # le suivi ne doit jamais faire échouer l'évaluation
+    except Exception as exc:  # noqa: BLE001 — le suivi MLflow ne doit jamais faire échouer l'évaluation
         print(f"ℹ Suivi MLflow ignoré : {exc}")
 
 

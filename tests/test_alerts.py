@@ -17,11 +17,10 @@ import duckdb
 BASE_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE_DIR))
 
-from eval.run_alert_eval import score  # noqa: E402
-from src.audit.audit_logger import AuditLogger  # noqa: E402
-from src.monitoring.alerts import (DEFAULT_DB, Detector, anomalous_cells, deliver,  # noqa: E402
-                                   detect_alerts, most_explanatory)
-from src.security.rbac import RBACEngine, UserContext  # noqa: E402
+from eval.run_alert_eval import score
+from src.audit.audit_logger import AuditLogger
+from src.monitoring.alerts import DEFAULT_DB, Detector, anomalous_cells, deliver, detect_alerts, most_explanatory
+from src.security.rbac import RBACEngine, UserContext
 
 ANOMALIES = json.loads((BASE_DIR / "eval" / "anomalies.json").read_text(encoding="utf-8"))
 

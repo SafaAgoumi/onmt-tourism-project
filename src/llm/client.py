@@ -4,15 +4,16 @@ Gère la communication avec Ollama (Llama 3.1 8B, Qwen 2.5 7B), les API cloud (G
 et intègre un moteur déterministe de secours pour les tests automatisés hors-ligne.
 """
 
+import http.client
+import json
 import os
 import re
-import json
 import time
-import urllib.request
 import urllib.error
+import urllib.request
 from abc import ABC, abstractmethod
-from typing import Optional, Dict, Any, List
 from pathlib import Path
+from typing import Any
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 GOLD_QUESTIONS_PATH = BASE_DIR / "eval" / "questions_gold.jsonl"
@@ -36,7 +37,6 @@ class BaseLLMClient(ABC):
     @abstractmethod
     def generate(self, prompt: str, temperature: float = 0.0) -> str:
         """Génère une réponse textuelle à partir d'un prompt."""
-        pass
 
 class LLMUnavailableError(RuntimeError):
     """Aucun LLM local joignable : on échoue explicitement plutôt que de répondre au hasard."""
@@ -59,9 +59,9 @@ class OllamaClient(BaseLLMClient):
         # Durée pendant laquelle Ollama garde le modèle en mémoire après une requête
         # (« 30m », « -1 » = toujours). None : réglage d'Ollama (5 minutes). L'API le
         # règle pour éviter de recharger le modèle ; l'évaluation garde le défaut.
-        self.keep_alive: Optional[str] = None
+        self.keep_alive: str | None = None
 
-    def _options(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+    def _options(self, payload: dict[str, Any]) -> dict[str, Any]:
         if self.keep_alive is not None:
             payload["keep_alive"] = self.keep_alive
         return payload
@@ -79,7 +79,7 @@ class OllamaClient(BaseLLMClient):
             resp.read()
         return time.perf_counter() - start
 
-    def installed_models(self) -> List[str]:
+    def installed_models(self) -> list[str]:
         req = urllib.request.Request(f"{self.base_url}/api/tags", headers={"User-Agent": "TourismCopilot"})
         with urllib.request.urlopen(req, timeout=3) as resp:
             return [m["name"] for m in json.loads(resp.read().decode("utf-8")).get("models", [])]
@@ -90,7 +90,7 @@ class OllamaClient(BaseLLMClient):
             req = urllib.request.Request(f"{self.base_url}/api/tags", headers={"User-Agent": "TourismCopilot"})
             with urllib.request.urlopen(req, timeout=2) as resp:
                 return resp.status == 200
-        except Exception:
+        except (OSError, http.client.HTTPException, ValueError):
             return False
 
     def generate(self, prompt: str, temperature: float = 0.0) -> str:
@@ -108,7 +108,7 @@ class OllamaClient(BaseLLMClient):
             result = json.loads(resp.read().decode("utf-8"))
             return result.get("response", "")
 
-    def generate_json(self, prompt: str, schema: Dict[str, Any]) -> Dict[str, Any]:
+    def generate_json(self, prompt: str, schema: dict[str, Any]) -> dict[str, Any]:
         """Réponse contrainte par un schéma JSON (« structured outputs » d'Ollama) :
         le décodage ne peut produire qu'un objet conforme (noms de mesures pris dans la
         liste, types respectés). Utilisé par la couche de mesures (src/llm/kpi_router.py)."""
@@ -127,11 +127,11 @@ class OfflineGoldBenchmarkClient(BaseLLMClient):
     Ne JAMAIS l'utiliser pour mesurer la qualité du système : le score serait circulaire.
     """
 
-    def __init__(self, gold_path: Optional[Path] = None):
+    def __init__(self, gold_path: Path | None = None):
         self.gold_path = gold_path or GOLD_QUESTIONS_PATH
         self.knowledge_base = self._load_gold()
 
-    def _load_gold(self) -> List[Dict[str, Any]]:
+    def _load_gold(self) -> list[dict[str, Any]]:
         records = []
         if self.gold_path.exists():
             with open(self.gold_path, "r", encoding="utf-8") as f:

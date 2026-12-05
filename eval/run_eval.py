@@ -6,6 +6,7 @@ Tests execution against questions_gold.jsonl and questions_pieges.jsonl
 import json
 import sys
 from pathlib import Path
+
 import duckdb
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -31,9 +32,9 @@ def run_benchmark():
             total += 1
             q = json.loads(line)
             try:
-                res = con.execute(q["sql"]).fetchall()
+                con.execute(q["sql"]).fetchall()
                 passed += 1
-            except Exception as e:
+            except duckdb.Error as e:
                 print(f"Question #{q['id']} failed: {e}")
                 
     print(f"Gold Questions Result: {passed}/{total} queries executed successfully.")

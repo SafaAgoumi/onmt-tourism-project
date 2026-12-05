@@ -27,10 +27,9 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE_DIR))
 
-from src.llm.provenance import explain_sql  # noqa: E402
-from src.rag.corpus import build_corpus  # noqa: E402
-from src.rag.retrievers import (DEFAULT_EMBED_MODEL, EmbeddingUnavailableError,  # noqa: E402
-                                get_retriever)
+from src.llm.provenance import explain_sql
+from src.rag.corpus import build_corpus
+from src.rag.retrievers import DEFAULT_EMBED_MODEL, EmbeddingUnavailableError, get_retriever
 
 QUESTIONS = BASE_DIR / "eval" / "questions_docs.jsonl"
 GOLD = BASE_DIR / "eval" / "questions_gold.jsonl"
@@ -160,7 +159,7 @@ def main():
                 params={"corpus_fiches": len(chunks), "modele_embeddings": DEFAULT_EMBED_MODEL,
                         "methodes": ",".join(retrievers), "generation": args.generation, **git_info()},
                 metrics=metrics, artifact=out)
-    except Exception as exc:  # le suivi ne doit jamais faire échouer l'évaluation
+    except Exception as exc:  # noqa: BLE001 — le suivi MLflow ne doit jamais faire échouer l'évaluation
         print(f"ℹ Suivi MLflow ignoré : {exc}")
 
 

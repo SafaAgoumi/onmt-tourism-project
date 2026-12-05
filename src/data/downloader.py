@@ -1,8 +1,8 @@
-import os
-import sys
-import zipfile
-import urllib.request
 import csv
+import http.client
+import os
+import urllib.request
+import zipfile
 
 # Racine du projet (src/data/downloader.py -> remonter de 2 niveaux) ; données brutes dans data/raw
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -49,7 +49,7 @@ for ind_code, ind_name in wb_indicators:
             z.extractall(ind_folder)
             extracted = z.namelist()
         print(f"  Extracted {len(extracted)} files in {ind_folder}: {extracted}")
-    except Exception as e:
+    except (OSError, http.client.HTTPException, zipfile.BadZipFile) as e:
         print(f"  [ERROR] Failed to download {ind_code}: {e}")
 
 # ==========================================
@@ -62,7 +62,7 @@ backup_hotel_url = "https://raw.githubusercontent.com/scostap/hotel-booking-data
 
 try:
     download_file(hotel_url, hotel_csv_path)
-except Exception as e:
+except (OSError, http.client.HTTPException) as e:
     print(f"  Primary URL failed ({e}), trying backup...")
     download_file(backup_hotel_url, hotel_csv_path)
 
@@ -95,7 +95,7 @@ for filename, url in of_files:
         with open(target_path, "r", encoding="utf-8", errors="ignore") as f:
             lines = sum(1 for _ in f)
         print(f"  {filename}: {lines:,} records")
-    except Exception as e:
+    except (OSError, http.client.HTTPException) as e:
         print(f"  [ERROR] Failed to download {filename}: {e}")
 
 print("\n--- DOWNLOAD COMPLETE ---")

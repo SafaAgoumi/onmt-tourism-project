@@ -13,8 +13,8 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE_DIR))
 
-from src.semantic.catalog import get_catalog, normalize, word_matches_name  # noqa: E402
-from src.llm.guardrails import ScopeGuardRail, SQLGroundingCheck, check_result  # noqa: E402
+from src.llm.guardrails import ScopeGuardRail, SQLGroundingCheck, check_result
+from src.semantic.catalog import get_catalog, normalize, word_matches_name
 
 
 class TestNormalisationEtGentiles(unittest.TestCase):

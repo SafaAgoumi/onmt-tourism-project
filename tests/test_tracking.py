@@ -13,9 +13,9 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE_DIR))
 sys.path.insert(0, str(BASE_DIR / "eval"))
 
-from import_results_mlflow import infer_params  # noqa: E402
-from src.tracking.mlflow_tracking import (e2e_metrics, flatten_metrics, log_run,  # noqa: E402
-                                          mlflow_available, prompt_version)
+from import_results_mlflow import infer_params
+
+from src.tracking.mlflow_tracking import e2e_metrics, flatten_metrics, log_run, mlflow_available, prompt_version
 
 SUMMARY = {
     "modele": "qwen2.5-coder:3b",

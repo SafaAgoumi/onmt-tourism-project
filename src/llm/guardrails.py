@@ -27,19 +27,19 @@ cas, la réponse est moins bonne, mais aucune donnée n'est exposée. La SÉCURI
 """
 
 import re
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
-from typing import Any, Iterable, List, Optional, Sequence
+from typing import Any
 
-from src.semantic.catalog import (DataCatalog, get_catalog, normalize, contains_phrase,
-                                  mentions_name, word_matches_name)
+from src.semantic.catalog import DataCatalog, contains_phrase, get_catalog, mentions_name, normalize, word_matches_name
 
 
 @dataclass
 class GuardRailResult:
     is_allowed: bool
-    refusal_reason: Optional[str] = None
-    refusal_message: Optional[str] = None
-    detected_entities: Optional[dict] = None
+    refusal_reason: str | None = None
+    refusal_message: str | None = None
+    detected_entities: dict | None = None
 
 
 def _refuse(reason: str, message: str) -> GuardRailResult:
@@ -81,7 +81,7 @@ MASK = "_"
 # ==============================================================================
 
 class ScopeGuardRail:
-    def __init__(self, catalog: Optional[DataCatalog] = None):
+    def __init__(self, catalog: DataCatalog | None = None):
         self.catalog = catalog or get_catalog()
         cat = self.catalog
         # Noms des marchés suivis, triés du plus long au plus court (« emirats arabes unis » avant « emirats »)
@@ -106,7 +106,7 @@ class ScopeGuardRail:
         tokens = [MASK if any(word_matches_name(t, w) for w in single_words) else t for t in tokens]
         return " ".join(tokens)
 
-    def _year_belongs_to_entity(self, tokens: List[str], i: int) -> bool:
+    def _year_belongs_to_entity(self, tokens: list[str], i: int) -> bool:
         """« CAN 2025 », « FITUR Madrid 2022 » : l'année fait partie du nom d'une entité existante."""
         if i == 0:
             return False
@@ -120,7 +120,7 @@ class ScopeGuardRail:
                 return True
         return False
 
-    def _city_at(self, tokens: Sequence[str], start: int) -> Optional[str]:
+    def _city_at(self, tokens: Sequence[str], start: int) -> str | None:
         for n in (3, 2, 1):
             phrase = " ".join(tokens[start:start + n])
             if len(tokens[start:start + n]) == n and phrase in self.catalog.world_cities and len(phrase) >= 4:
@@ -225,7 +225,7 @@ def normalize_keep_wildcards(pattern: str) -> str:
 
 
 class SQLGroundingCheck:
-    def __init__(self, catalog: Optional[DataCatalog] = None):
+    def __init__(self, catalog: DataCatalog | None = None):
         self.catalog = catalog or get_catalog()
 
     def _value_exists(self, column: str, value: str, op: str) -> bool:
@@ -237,7 +237,7 @@ class SQLGroundingCheck:
             return any(rx.match(v) for v in values)
         return normalize(value.replace("''", "'")) in values
 
-    def columns_containing(self, value: str) -> List[str]:
+    def columns_containing(self, value: str) -> list[str]:
         """Colonnes dont les valeurs contiennent exactement `value` (« MKT04 » -> [market_id, ...])."""
         v = normalize(value.replace("''", "'"))
         return sorted(c for c, vals in self.catalog.categorical_values.items() if v in vals)
@@ -292,7 +292,7 @@ class SQLGroundingCheck:
 # COUCHE C : le résultat
 # ==============================================================================
 
-def check_result(rows: List[Sequence[Any]]) -> GuardRailResult:
+def check_result(rows: list[Sequence[Any]]) -> GuardRailResult:
     if not rows:
         return _refuse("AUCUNE_DONNEE", "aucun enregistrement ne correspond à cette demande dans les données.")
     if all(v is None for row in rows for v in row):

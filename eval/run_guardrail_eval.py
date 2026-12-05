@@ -24,7 +24,7 @@ sys.stdout.reconfigure(encoding="utf-8")
 BASE_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE_DIR))
 
-from src.llm.guardrails import ScopeGuardRail  # noqa: E402
+from src.llm.guardrails import ScopeGuardRail
 
 EVAL_DIR = BASE_DIR / "eval"
 

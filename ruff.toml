@@ -1,0 +1,10 @@
+# Ruff : vérification du style et des erreurs courantes (python -m ruff check .)
+# Règles par défaut de Ruff (>= 0.17), pour la version de Python de l'image Docker.
+
+target-version = "py312"
+line-length = 120
+
+
+# Les notebooks sont des brouillons d'exploration : Ruff y réécrirait toute la mise en
+# forme JSON pour quelques imports inutilisés.
+extend-exclude = ["notebooks"]

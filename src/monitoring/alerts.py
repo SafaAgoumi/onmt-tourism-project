@@ -39,9 +39,10 @@ Limite assumée : avec 3 années de données, la référence utilise toutes les 
 import hashlib
 import math
 import statistics
+from collections.abc import Sequence
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any
 
 import duckdb
 
@@ -61,8 +62,8 @@ class Detector:
     label: str
     table: str
     numerator: str
-    denominator: Optional[str]
-    keys: Tuple[str, ...]
+    denominator: str | None
+    keys: tuple[str, ...]
     unit: str = ""
     scale: float = 1.0
 
@@ -72,7 +73,7 @@ class Detector:
                 and set(self.keys) < set(other.keys))
 
 
-DETECTORS: List[Detector] = [
+DETECTORS: list[Detector] = [
     Detector("arrivees_marche", "Arrivées touristiques", "fact_arrivals",
              "SUM(arrivals_count)", None, ("market_id",)),
     Detector("arrivees_region", "Arrivées touristiques", "fact_arrivals",
@@ -95,7 +96,7 @@ DETECTORS: List[Detector] = [
 class Cell:
     """Une observation mensuelle d'un détecteur, avec son écart à l'attendu."""
     detector: Detector
-    keys: Dict[str, str]
+    keys: dict[str, str]
     year: int
     month: int
     value: float
@@ -115,10 +116,10 @@ class Alert:
     indicateur: str
     table: str
     module: str
-    perimetre: Dict[str, str]          # clés techniques : {'region_id': 'REG09'}
+    perimetre: dict[str, str]          # clés techniques : {'region_id': 'REG09'}
     perimetre_libelle: str             # « Souss-Massa (REG09) »
     periode: str                       # « février 2023 » ou « janvier à mars 2024 »
-    mois: List[str]                    # ['2023-02']
+    mois: list[str]                    # ['2023-02']
     observe: float
     attendu: float
     ecart_pct: float
@@ -127,9 +128,9 @@ class Alert:
     sens: str
     message: str
     sql: str
-    sources: Dict[str, Any] = field(default_factory=dict)
+    sources: dict[str, Any] = field(default_factory=dict)
 
-    def as_dict(self) -> Dict[str, Any]:
+    def as_dict(self) -> dict[str, Any]:
         return asdict(self)
 
 
@@ -154,17 +155,17 @@ def _robust_scale(values: Sequence[float]) -> float:
     return 1.4826 * mad
 
 
-def compute_cells(con, det: Detector) -> List[Cell]:
+def compute_cells(con, det: Detector) -> list[Cell]:
     rows = _fetch(con, det)
     nk = len(det.keys)
-    totals: Dict[Tuple[int, int], List[float]] = {}
+    totals: dict[tuple[int, int], list[float]] = {}
     for *k, y, m, num, den in rows:
         t = totals.setdefault((y, m), [0.0, 0.0])
         t[0] += num or 0
         t[1] += den or 0
 
     # part relative r = v / P (P = les autres cellules du même mois)
-    ratios: Dict[Tuple[Tuple[str, ...], int], Dict[int, Tuple[float, float, float]]] = {}
+    ratios: dict[tuple[tuple[str, ...], int], dict[int, tuple[float, float, float]]] = {}
     for row in rows:
         k, (y, m, num, den) = tuple(row[:nk]), row[nk:]
         if not den or not num:
@@ -175,7 +176,7 @@ def compute_cells(con, det: Detector) -> List[Cell]:
         v, p = num / den, peers_num / peers_den
         ratios.setdefault((k, m), {})[y] = (v, p, v / p)
 
-    cells: List[Cell] = []
+    cells: list[Cell] = []
     for (k, m), by_year in ratios.items():
         if len(by_year) < MIN_ANNEES:
             continue
@@ -195,7 +196,7 @@ def compute_cells(con, det: Detector) -> List[Cell]:
 
 
 def anomalous_cells(con, detectors: Sequence[Detector] = DETECTORS,
-                    z_min: float = Z_MIN, effet_min: float = EFFET_MIN) -> List[Cell]:
+                    z_min: float = Z_MIN, effet_min: float = EFFET_MIN) -> list[Cell]:
     out = []
     for det in detectors:
         out += [c for c in compute_cells(con, det) if abs(c.z) >= z_min and abs(c.deviation) >= effet_min]
@@ -211,7 +212,7 @@ def _mirrors(child: Cell, parent: Cell) -> bool:
     return child.sign == parent.sign and abs(child.deviation - parent.deviation) <= 0.5 * abs(parent.deviation)
 
 
-def most_explanatory(cells: List[Cell]) -> List[Cell]:
+def most_explanatory(cells: list[Cell]) -> list[Cell]:
     drop = set()
     for i, parent in enumerate(cells):
         children = [j for j, c in enumerate(cells)
@@ -227,8 +228,8 @@ def most_explanatory(cells: List[Cell]) -> List[Cell]:
     return [c for i, c in enumerate(cells) if i not in drop]
 
 
-def _episodes(cells: List[Cell]) -> List[List[Cell]]:
-    groups: Dict[Tuple, List[Cell]] = {}
+def _episodes(cells: list[Cell]) -> list[list[Cell]]:
+    groups: dict[tuple, list[Cell]] = {}
     for c in cells:
         groups.setdefault((c.detector.name, tuple(sorted(c.keys.items())), c.sign), []).append(c)
     episodes = []
@@ -255,7 +256,7 @@ def _severity(dev: float) -> str:
     return "critique" if a >= 0.25 else "élevée" if a >= 0.15 else "modérée"
 
 
-def _period_label(ep: List[Cell]) -> str:
+def _period_label(ep: list[Cell]) -> str:
     first, last = ep[0], ep[-1]
     if len(ep) == 1:
         return f"{MOIS[first.month - 1]} {first.year}"
@@ -264,7 +265,7 @@ def _period_label(ep: List[Cell]) -> str:
     return f"{MOIS[first.month - 1]} {first.year} à {MOIS[last.month - 1]} {last.year}"
 
 
-def _labels(keys: Dict[str, str], catalog) -> str:
+def _labels(keys: dict[str, str], catalog) -> str:
     parts = []
     for k, v in keys.items():
         if k == "region_id":
@@ -285,7 +286,7 @@ def _signed(x: float) -> str:
     return f"{x:+.1f}".replace(".", ",")
 
 
-def _sql(det: Detector, keys: Dict[str, str], ep: List[Cell]) -> str:
+def _sql(det: Detector, keys: dict[str, str], ep: list[Cell]) -> str:
     value = f"{det.numerator}" if not det.denominator else \
         f"ROUND({det.numerator} * {det.scale} / NULLIF({det.denominator}, 0), 2)"
     where = " AND ".join(f"{k} = '{v.replace(chr(39), chr(39) * 2)}'" for k, v in keys.items())
@@ -294,7 +295,7 @@ def _sql(det: Detector, keys: Dict[str, str], ep: List[Cell]) -> str:
             f"WHERE {where} AND date IN ({months}) GROUP BY annee, mois ORDER BY annee, mois")
 
 
-def _build_alert(ep: List[Cell], catalog) -> Alert:
+def _build_alert(ep: list[Cell], catalog) -> Alert:
     from src.llm.provenance import explain_sql
 
     det, keys = ep[0].detector, ep[0].keys
@@ -333,7 +334,7 @@ SEVERITY_ORDER = {"critique": 0, "élevée": 1, "modérée": 2}
 
 
 def detect_alerts(db_path: Path = DEFAULT_DB, detectors: Sequence[Detector] = DETECTORS,
-                  z_min: float = Z_MIN, effet_min: float = EFFET_MIN) -> List[Alert]:
+                  z_min: float = Z_MIN, effet_min: float = EFFET_MIN) -> list[Alert]:
     """Analyse l'entrepôt complet (tâche de fond) et renvoie les alertes, les plus graves d'abord."""
     from src.semantic.catalog import get_catalog
 
@@ -351,7 +352,7 @@ def detect_alerts(db_path: Path = DEFAULT_DB, detectors: Sequence[Detector] = DE
 # 4. Diffusion selon le profil (RBAC) et traçabilité
 # ------------------------------------------------------------------------------
 
-def alerts_for_user(alerts: List[Alert], user, rbac_engine) -> List[Alert]:
+def alerts_for_user(alerts: list[Alert], user, rbac_engine) -> list[Alert]:
     """Un profil ne voit que les alertes dont il pourrait lui-même interroger les données."""
     allowed = rbac_engine.allowed_tables(user)
     visible = [a for a in alerts if a.table in allowed]
@@ -360,7 +361,7 @@ def alerts_for_user(alerts: List[Alert], user, rbac_engine) -> List[Alert]:
     return visible
 
 
-def deliver(alerts: List[Alert], user, rbac_engine, audit_logger=None) -> List[Alert]:
+def deliver(alerts: list[Alert], user, rbac_engine, audit_logger=None) -> list[Alert]:
     visible = alerts_for_user(alerts, user, rbac_engine)
     if audit_logger is not None:
         audit_logger.log_event(
@@ -370,7 +371,7 @@ def deliver(alerts: List[Alert], user, rbac_engine, audit_logger=None) -> List[A
     return visible
 
 
-def bulletin(alerts: List[Alert]) -> str:
+def bulletin(alerts: list[Alert]) -> str:
     if not alerts:
         return "Aucune alerte sur votre périmètre."
     icons = {"critique": "🔴", "élevée": "🟠", "modérée": "🟡"}

@@ -26,8 +26,8 @@ est une option (SCHEMA_FILTER=hybride|bm25, ou --schema dans l'évaluation).
 """
 
 import os
+from collections.abc import Iterable
 from pathlib import Path
-from typing import Iterable, List, Optional, Tuple
 
 DIMENSIONS = ("dim_region", "dim_market", "dim_date")
 DEFAULT_MODE = os.getenv("SCHEMA_FILTER", "complet")      # complet | hybride | bm25
@@ -35,7 +35,7 @@ DEFAULT_K = int(os.getenv("SCHEMA_K", "5"))
 
 
 class SchemaSelector:
-    def __init__(self, mode: str = DEFAULT_MODE, k: int = DEFAULT_K, db_path: Optional[Path] = None,
+    def __init__(self, mode: str = DEFAULT_MODE, k: int = DEFAULT_K, db_path: Path | None = None,
                  retriever=None):
         if retriever is not None:               # moteur fourni (tests) : on filtre avec lui
             mode = getattr(retriever, "name", "personnalisé")
@@ -56,14 +56,14 @@ class SchemaSelector:
                 self._retriever, self.method = get_retriever("bm25", chunks), "bm25 (repli)"
         return self._retriever
 
-    def select(self, question: str, allowed: Iterable[str]) -> Tuple[List[str], str]:
+    def select(self, question: str, allowed: Iterable[str]) -> tuple[list[str], str]:
         """Renvoie (tables à décrire au LLM, méthode utilisée)."""
         allowed = set(allowed)
         if self.mode == "complet":
             return sorted(allowed), "complet"
         try:
             hits = self._get_retriever().search(question, 20, kinds=["table"])
-        except Exception:                       # recherche en panne : schéma complet
+        except Exception:  # noqa: BLE001 — recherche en panne : schéma complet
             return sorted(allowed), "complet (recherche indisponible)"
         facts = [h.chunk.meta["table"] for h in hits
                  if h.chunk.meta.get("table") in allowed and h.chunk.meta["table"] not in DIMENSIONS]

@@ -17,7 +17,6 @@ import hashlib
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Dict, List
 
 import duckdb
 import yaml
@@ -39,20 +38,20 @@ class Chunk:
     title: str
     text: str
     source: str        # fichier (et section) d'origine, relatif au projet
-    meta: Dict[str, str] = field(default_factory=dict)
+    meta: dict[str, str] = field(default_factory=dict)
 
 
 def _rel(path: Path) -> str:
     return path.relative_to(BASE_DIR).as_posix()
 
 
-def kpi_chunks() -> List[Chunk]:
+def kpi_chunks() -> list[Chunk]:
     path = SEMANTIC_DIR / "kpis.yaml"
     data = yaml.safe_load(path.read_text(encoding="utf-8"))
     out = []
     for k in data.get("kpis", []):
-        lines = [f"KPI {k.get('name')} (code {k.get('code')}), catégorie {k.get('category')}, "
-                 f"unité {k.get('unit')}.",
+        lines = [(f"KPI {k.get('name')} (code {k.get('code')}), catégorie {k.get('category')}, "
+                  f"unité {k.get('unit')}."),
                  f"Définition : {k.get('description', '')}",
                  f"Formule : {k.get('formula', '')}"]
         if k.get("sql_template"):
@@ -65,7 +64,7 @@ def kpi_chunks() -> List[Chunk]:
     return out
 
 
-def table_chunks(db_path: Path = DEFAULT_DB) -> List[Chunk]:
+def table_chunks(db_path: Path = DEFAULT_DB) -> list[Chunk]:
     from src.llm.prompts import COLUMN_NOTES, TABLE_NOTES
 
     glossary = yaml.safe_load((SEMANTIC_DIR / "glossary.yaml").read_text(encoding="utf-8")) or {}
@@ -76,7 +75,7 @@ def table_chunks(db_path: Path = DEFAULT_DB) -> List[Chunk]:
                            "WHERE table_schema = 'main' ORDER BY table_name, ordinal_position").fetchall()
     finally:
         con.close()
-    by_table: Dict[str, List[str]] = {}
+    by_table: dict[str, list[str]] = {}
     for t, c, dtype in cols:
         note = COLUMN_NOTES.get(c)
         by_table.setdefault(t, []).append(f"{c} ({dtype}{' : ' + note if note else ''})")
@@ -89,7 +88,7 @@ def table_chunks(db_path: Path = DEFAULT_DB) -> List[Chunk]:
     return out
 
 
-def glossary_chunks() -> List[Chunk]:
+def glossary_chunks() -> list[Chunk]:
     path = SEMANTIC_DIR / "glossary.yaml"
     data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
     out = []
@@ -103,7 +102,7 @@ def glossary_chunks() -> List[Chunk]:
     return out
 
 
-def rbac_chunks() -> List[Chunk]:
+def rbac_chunks() -> list[Chunk]:
     path = BASE_DIR / "config" / "rbac_matrix.yaml"
     data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
     out = []
@@ -120,7 +119,7 @@ def rbac_chunks() -> List[Chunk]:
     return out
 
 
-def doc_chunks() -> List[Chunk]:
+def doc_chunks() -> list[Chunk]:
     out = []
     for path in DOCS:
         if not path.exists():
@@ -142,7 +141,7 @@ def doc_chunks() -> List[Chunk]:
     return out
 
 
-def build_corpus(db_path: Path = DEFAULT_DB) -> List[Chunk]:
+def build_corpus(db_path: Path = DEFAULT_DB) -> list[Chunk]:
     chunks = kpi_chunks() + table_chunks(db_path) + glossary_chunks() + rbac_chunks() + doc_chunks()
     ids = [c.id for c in chunks]
     duplicates = {i for i in ids if ids.count(i) > 1}
@@ -151,9 +150,9 @@ def build_corpus(db_path: Path = DEFAULT_DB) -> List[Chunk]:
     return chunks
 
 
-def corpus_fingerprint(chunks: List[Chunk]) -> str:
+def corpus_fingerprint(chunks: list[Chunk]) -> str:
     """Change dès qu'une fiche change : sert à savoir s'il faut réindexer."""
     h = hashlib.sha256()
     for c in chunks:
-        h.update(f"{c.id}\x00{c.text}\x00".encode("utf-8"))
+        h.update(f"{c.id}\x00{c.text}\x00".encode())
     return h.hexdigest()[:16]

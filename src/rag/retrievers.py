@@ -18,9 +18,9 @@ import math
 import os
 import urllib.request
 from collections import Counter
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable, Dict, List, Optional, Sequence
 
 from src.rag.corpus import BASE_DIR, Chunk, build_corpus, corpus_fingerprint
 from src.semantic.catalog import normalize
@@ -30,9 +30,7 @@ DEFAULT_EMBED_MODEL = os.getenv("EMBED_MODEL", "embeddinggemma")
 OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
 
 # Mots vides français : ils n'aident pas à distinguer les fiches.
-STOPWORDS = set("""le la les l un une des de du d et ou a au aux en dans par pour sur avec sans est sont
-quel quelle quels quelles que qui quoi comment combien ce cette ces se sa son ses leur leurs il elle on
-ne pas plus moins y the of to is""".split())
+STOPWORDS = {"le", "la", "les", "l", "un", "une", "des", "de", "du", "d", "et", "ou", "a", "au", "aux", "en", "dans", "par", "pour", "sur", "avec", "sans", "est", "sont", "quel", "quelle", "quels", "quelles", "que", "qui", "quoi", "comment", "combien", "ce", "cette", "ces", "se", "sa", "son", "ses", "leur", "leurs", "il", "elle", "on", "ne", "pas", "plus", "moins", "y", "the", "of", "to", "is"}
 
 # Instructions de tâche attendues par certains modèles d'embeddings (requête vs document).
 EMBED_PREFIXES = {
@@ -48,7 +46,7 @@ class Hit:
     rank: int
 
 
-def tokenize(text: str) -> List[str]:
+def tokenize(text: str) -> list[str]:
     return [t for t in normalize(text).split() if t not in STOPWORDS and len(t) > 1]
 
 
@@ -69,7 +67,7 @@ class BM25Retriever:
         self.tf = [Counter(d) for d in self.docs]
         self.k1, self.b = k1, b
 
-    def search(self, query: str, k: int = 5, kinds: Optional[Sequence[str]] = None) -> List[Hit]:
+    def search(self, query: str, k: int = 5, kinds: Sequence[str] | None = None) -> list[Hit]:
         q = tokenize(query)
         scored = []
         for i, (tf, doc) in enumerate(zip(self.tf, self.docs)):
@@ -95,11 +93,11 @@ class EmbeddingUnavailableError(RuntimeError):
 
 
 def ollama_embedder(model: str = DEFAULT_EMBED_MODEL, base_url: str = OLLAMA_BASE_URL,
-                    timeout_s: int = 300) -> Callable[[List[str], bool], List[List[float]]]:
+                    timeout_s: int = 300) -> Callable[[list[str], bool], list[list[float]]]:
     """Renvoie une fonction (textes, est_requete) -> vecteurs, servie par Ollama en local."""
     q_prefix, d_prefix = next((p for m, p in EMBED_PREFIXES.items() if model.startswith(m)), ("", ""))
 
-    def embed(texts: List[str], is_query: bool = False) -> List[List[float]]:
+    def embed(texts: list[str], is_query: bool = False) -> list[list[float]]:
         prefix = q_prefix if is_query else d_prefix
         body = json.dumps({"model": model, "input": [prefix + t for t in texts]}).encode("utf-8")
         req = urllib.request.Request(f"{base_url}/api/embed", data=body,
@@ -129,7 +127,7 @@ class ChromaRetriever:
             raise EmbeddingUnavailableError("ChromaDB non installé : python -m pip install chromadb") from exc
         self.chunks = {c.id: c for c in chunks}
         self.embed = embed
-        self._query_cache: Dict[str, List[List[float]]] = {}
+        self._query_cache: dict[str, list[list[float]]] = {}
         model = getattr(embed, "model_name", "inconnu")
         self.client = chromadb.PersistentClient(path=str(index_dir))
         collection_name = "onmt_" + "".join(ch if ch.isalnum() else "_" for ch in model)[:50]
@@ -139,7 +137,7 @@ class ChromaRetriever:
         if (self.collection.metadata or {}).get("fingerprint") != fingerprint or self.collection.count() != len(chunks):
             self._reindex(list(chunks), collection_name, fingerprint, batch_size)
 
-    def _reindex(self, chunks: List[Chunk], name: str, fingerprint: str, batch_size: int):
+    def _reindex(self, chunks: list[Chunk], name: str, fingerprint: str, batch_size: int):
         self.client.delete_collection(name)
         self.collection = self.client.create_collection(
             name, metadata={"hnsw:space": "cosine", "fingerprint": fingerprint})
@@ -151,7 +149,7 @@ class ChromaRetriever:
                 embeddings=self.embed([f"{c.title}\n{c.text}" for c in batch], False),
                 metadatas=[{"kind": c.kind, "title": c.title, "source": c.source} for c in batch])
 
-    def search(self, query: str, k: int = 5, kinds: Optional[Sequence[str]] = None) -> List[Hit]:
+    def search(self, query: str, k: int = 5, kinds: Sequence[str] | None = None) -> list[Hit]:
         where = {"kind": {"$in": list(kinds)}} if kinds else None
         if query not in self._query_cache:              # une question = un seul calcul de vecteur
             self._query_cache[query] = self.embed([query], True)
@@ -173,9 +171,9 @@ class HybridRetriever:
     def __init__(self, *retrievers, k_rrf: int = 60, depth: int = 20):
         self.retrievers, self.k_rrf, self.depth = retrievers, k_rrf, depth
 
-    def search(self, query: str, k: int = 5, kinds: Optional[Sequence[str]] = None) -> List[Hit]:
-        scores: Dict[str, float] = {}
-        chunks: Dict[str, Chunk] = {}
+    def search(self, query: str, k: int = 5, kinds: Sequence[str] | None = None) -> list[Hit]:
+        scores: dict[str, float] = {}
+        chunks: dict[str, Chunk] = {}
         for r in self.retrievers:
             for h in r.search(query, self.depth, kinds):
                 scores[h.chunk.id] = scores.get(h.chunk.id, 0.0) + 1.0 / (self.k_rrf + h.rank)
@@ -184,8 +182,8 @@ class HybridRetriever:
         return [Hit(chunks[i], scores[i], r) for r, i in enumerate(best, 1)]
 
 
-def get_retriever(mode: str = "hybride", chunks: Optional[Sequence[Chunk]] = None,
-                  embed: Optional[Callable] = None):
+def get_retriever(mode: str = "hybride", chunks: Sequence[Chunk] | None = None,
+                  embed: Callable | None = None):
     """mode : 'bm25', 'embeddings' ou 'hybride'. Les deux derniers exigent ChromaDB et Ollama."""
     chunks = list(chunks) if chunks is not None else build_corpus()
     if mode == "bm25":

@@ -9,9 +9,9 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE_DIR))
 
-from src.rag.corpus import Chunk  # noqa: E402
-from src.rag.retrievers import Hit  # noqa: E402
-from src.rag.schema_linking import DIMENSIONS, SchemaSelector  # noqa: E402
+from src.rag.corpus import Chunk
+from src.rag.retrievers import Hit
+from src.rag.schema_linking import DIMENSIONS, SchemaSelector
 
 ALL = set(DIMENSIONS) | {"fact_arrivals", "fact_hotel_perf", "fact_budget", "fact_events",
                          "fact_capacity", "fact_campaigns", "fact_partnerships"}
@@ -31,8 +31,8 @@ class FixedRetriever:
 
 
 class TestSchemaSelector(unittest.TestCase):
-    ORDER = ["fact_budget", "dim_region", "fact_arrivals", "fact_events", "fact_hotel_perf",
-             "fact_capacity", "fact_campaigns"]
+    ORDER = ("fact_budget", "dim_region", "fact_arrivals", "fact_events", "fact_hotel_perf",
+             "fact_capacity", "fact_campaigns")
 
     def test_garde_k_tables_de_faits_plus_les_dimensions(self):
         tables, method = SchemaSelector(k=2, retriever=FixedRetriever(self.ORDER)).select("q", ALL)

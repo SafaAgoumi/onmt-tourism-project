@@ -18,7 +18,6 @@ import unicodedata
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
-from typing import Dict, List, Optional, Set, Tuple
 
 import duckdb
 import yaml
@@ -79,7 +78,7 @@ GENERIC_GEO_WORDS = {
 }
 
 
-def _stems(word: str) -> List[str]:
+def _stems(word: str) -> list[str]:
     """Radicaux d'un nom de pays : turquie -> [turqu, turc], japon -> [japon]."""
     stem = word
     for ending in ("ie", "e", "a"):
@@ -106,7 +105,7 @@ def word_matches_name(token: str, name_word: str) -> bool:
     return False
 
 
-def distinctive_word(normalized_name: str) -> Optional[str]:
+def distinctive_word(normalized_name: str) -> str | None:
     """Mot porteur d'un nom composé : « coree du sud » -> « coree », « iles cocos » -> « cocos »."""
     for w in normalized_name.split():
         if w not in GENERIC_GEO_WORDS and len(w) >= 4:
@@ -130,26 +129,26 @@ def mentions_name(question_norm: str, name_norm: str) -> bool:
 
 @dataclass
 class DataCatalog:
-    years: Set[int]
-    markets: Dict[str, str]                 # nom ou alias normalisé -> market_id
-    market_names: List[str]                 # noms officiels (pour les messages)
-    moroccan_places: Dict[str, str]         # lieu normalisé -> region_id
-    region_names: List[str]
-    origin_cities: Set[str]                 # villes de départ des vols (normalisées)
-    named_entities: Set[str]                # événements, campagnes, partenaires, compagnies
-    foreign_countries: Dict[str, str]       # pays hors périmètre : nom normalisé -> nom français
-    world_cities: Set[str]                  # villes étrangères connues (normalisées)
-    categorical_values: Dict[str, Set[str]] = field(default_factory=dict)  # colonne -> valeurs normalisées
+    years: set[int]
+    markets: dict[str, str]                 # nom ou alias normalisé -> market_id
+    market_names: list[str]                 # noms officiels (pour les messages)
+    moroccan_places: dict[str, str]         # lieu normalisé -> region_id
+    region_names: list[str]
+    origin_cities: set[str]                 # villes de départ des vols (normalisées)
+    named_entities: set[str]                # événements, campagnes, partenaires, compagnies
+    foreign_countries: dict[str, str]       # pays hors périmètre : nom normalisé -> nom français
+    world_cities: set[str]                  # villes étrangères connues (normalisées)
+    categorical_values: dict[str, set[str]] = field(default_factory=dict)  # colonne -> valeurs normalisées
     # Libellés pour la reconnaissance d'entités (src/semantic/entity_linker.py)
-    region_labels: Dict[str, str] = field(default_factory=dict)            # REG07 -> Marrakech-Safi
-    market_labels: Dict[str, str] = field(default_factory=dict)            # MKT04 -> Allemagne
-    entity_values: List[Tuple[str, str, str]] = field(default_factory=list)  # (normalisé, colonne, valeur exacte)
-    budget_aliases: Dict[str, str] = field(default_factory=dict)           # « digital » -> poste budgétaire
+    region_labels: dict[str, str] = field(default_factory=dict)            # REG07 -> Marrakech-Safi
+    market_labels: dict[str, str] = field(default_factory=dict)            # MKT04 -> Allemagne
+    entity_values: list[tuple[str, str, str]] = field(default_factory=list)  # (normalisé, colonne, valeur exacte)
+    budget_aliases: dict[str, str] = field(default_factory=dict)           # « digital » -> poste budgétaire
 
     # --------------------------------------------------------------------------
     @classmethod
-    def from_duckdb(cls, db_path: Optional[Path] = None,
-                    glossary_path: Optional[Path] = None) -> "DataCatalog":
+    def from_duckdb(cls, db_path: Path | None = None,
+                    glossary_path: Path | None = None) -> "DataCatalog":
         con = duckdb.connect(str(db_path or DEFAULT_DB_PATH), read_only=True)
         try:
             return cls._build(con, glossary_path or GLOSSARY_PATH)
@@ -163,16 +162,16 @@ class DataCatalog:
             glossary = yaml.safe_load(glossary_path.read_text(encoding="utf-8")) or {}
         entities = glossary.get("entities", {})
 
-        def column(sql: str) -> List:
+        def column(sql: str) -> list:
             return [r[0] for r in con.execute(sql).fetchall() if r[0] is not None]
 
         # 1. Périmètre temporel
         years = {int(y) for y in column("SELECT DISTINCT year FROM dim_date")}
 
         # 2. Marchés émetteurs : noms et codes de dim_market + alias du glossaire
-        markets: Dict[str, str] = {}
+        markets: dict[str, str] = {}
         market_names = []
-        market_labels: Dict[str, str] = {}
+        market_labels: dict[str, str] = {}
         for mid, code, name in con.execute(
                 "SELECT market_id, market_code, market_name FROM dim_market ORDER BY market_id").fetchall():
             markets[normalize(name)] = mid
@@ -184,9 +183,9 @@ class DataCatalog:
 
         # 3. Territoire marocain : régions (et chaque partie de leur nom), villes du glossaire,
         #    villes de destination des vols
-        places: Dict[str, str] = {}
+        places: dict[str, str] = {}
         region_names = []
-        region_labels: Dict[str, str] = {}
+        region_labels: dict[str, str] = {}
         for rid, name, pole in con.execute(
                 "SELECT region_id, region_name, pole_touristique FROM dim_region ORDER BY region_id").fetchall():
             region_names.append(name)
@@ -208,7 +207,7 @@ class DataCatalog:
         # 4. Entités nommées légitimes, même si elles contiennent un nom étranger ou une année
         #    (« FITUR Madrid 2022 », « Ahead of CAN 2025 », « Ryanair »)
         named = set()
-        entity_values: List[Tuple[str, str, str]] = []
+        entity_values: list[tuple[str, str, str]] = []
         for table, col in (("fact_events", "event_name"), ("fact_campaigns", "campaign_name"),
                            ("fact_partnerships", "partner_name"), ("fact_air_connectivity", "airline_name"),
                            ("fact_budget", "budget_item")):
@@ -248,7 +247,7 @@ class DataCatalog:
         world_cities -= {w.rstrip("s") for w in domain_vocab}
 
         # 6. Valeurs de toutes les colonnes textuelles catégorielles (pour vérifier le SQL généré)
-        categorical: Dict[str, Set[str]] = {}
+        categorical: dict[str, set[str]] = {}
         for table, col in con.execute(
                 "SELECT table_name, column_name FROM information_schema.columns "
                 "WHERE data_type = 'VARCHAR'").fetchall():
@@ -267,6 +266,6 @@ class DataCatalog:
 
 
 @lru_cache(maxsize=4)
-def get_catalog(db_path: Optional[str] = None) -> DataCatalog:
+def get_catalog(db_path: str | None = None) -> DataCatalog:
     """Catalogue mis en cache (construit une fois par processus, ~0,1 s)."""
     return DataCatalog.from_duckdb(Path(db_path) if db_path else None)

@@ -21,7 +21,6 @@ import re
 from dataclasses import asdict, dataclass, field
 from functools import lru_cache
 from pathlib import Path
-from typing import Dict, List, Optional
 
 import duckdb
 import yaml
@@ -49,12 +48,12 @@ FILTER_LABELS = {"region_id": "région", "target_region_id": "région ciblée", 
 
 @dataclass
 class Provenance:
-    tables: List[Dict[str, str]] = field(default_factory=list)    # {table, module, fichier}
-    columns: List[str] = field(default_factory=list)
-    filters: List[str] = field(default_factory=list)
-    formulas: List[Dict[str, str]] = field(default_factory=list)  # {nom, expression}
+    tables: list[dict[str, str]] = field(default_factory=list)    # {table, module, fichier}
+    columns: list[str] = field(default_factory=list)
+    filters: list[str] = field(default_factory=list)
+    formulas: list[dict[str, str]] = field(default_factory=list)  # {nom, expression}
 
-    def as_dict(self) -> Dict:
+    def as_dict(self) -> dict:
         return asdict(self)
 
     def as_text(self) -> str:
@@ -74,10 +73,10 @@ class Provenance:
 # ------------------------------------------------------------------------------
 
 @lru_cache(maxsize=4)
-def _schema(db_path: str) -> Dict[str, List[str]]:
+def _schema(db_path: str) -> dict[str, list[str]]:
     con = duckdb.connect(db_path, read_only=True)
     try:
-        out: Dict[str, List[str]] = {}
+        out: dict[str, list[str]] = {}
         for t, c in con.execute("SELECT table_name, column_name FROM information_schema.columns "
                                 "WHERE table_schema = 'main' ORDER BY table_name, ordinal_position").fetchall():
             out.setdefault(t, []).append(c)
@@ -87,7 +86,7 @@ def _schema(db_path: str) -> Dict[str, List[str]]:
 
 
 @lru_cache(maxsize=1)
-def _modules() -> Dict[str, str]:
+def _modules() -> dict[str, str]:
     data = yaml.safe_load(GLOSSARY_PATH.read_text(encoding="utf-8")) or {}
     return data.get("modules", {})
 
@@ -121,27 +120,27 @@ def _value_label(column: str, value: str, cat: DataCatalog) -> str:
     return value
 
 
-def _filters(sql: str, cat: DataCatalog) -> List[str]:
+def _filters(sql: str, cat: DataCatalog) -> list[str]:
     no_comments = re.sub(r"--[^\n]*", " ", sql)
-    out: List[str] = []
+    out: list[str] = []
 
     def add(text):
         if text not in out:
             out.append(text)
 
     for col, op, val in re.findall(
-            r"(?:\b\w+\.)?\b(\w+)\s*(=|<>|!=|\bI?LIKE\b)\s*'((?:[^']|'')*)'", no_comments, re.I):
+            r"(?:\b\w+\.)?\b(\w+)\s*(=|<>|!=|\bI?LIKE\b)\s*'((?:[^']|'')*)'", no_comments, re.IGNORECASE):
         if re.fullmatch(r"\d{4}-\d{2}-\d{2}", val):
             continue
         label = FILTER_LABELS.get(col.lower(), col)
         sign = {"=": "=", "<>": "≠", "!=": "≠"}.get(op, "contient")
         shown = val.strip("%") if sign == "contient" else _value_label(col.lower(), val, cat)
         add(f"{label} {sign} {shown}")
-    for col, items in re.findall(r"(?:\b\w+\.)?\b(\w+)\s+IN\s*\(([^()]*'[^()]*)\)", no_comments, re.I):
+    for col, items in re.findall(r"(?:\b\w+\.)?\b(\w+)\s+IN\s*\(([^()]*'[^()]*)\)", no_comments, re.IGNORECASE):
         vals = [_value_label(col.lower(), v, cat) for v in re.findall(r"'((?:[^']|'')*)'", items)]
         add(f"{FILTER_LABELS.get(col.lower(), col)} ∈ {', '.join(vals)}")
     for fn, op, vals in re.findall(r"\b(YEAR|MONTH|QUARTER)\s*\(\s*[\w.]+\s*\)\s*(=|>=|<=|>|<|IN)\s*\(?\s*"
-                                   r"(\d+(?:\s*,\s*\d+)*)", no_comments, re.I):
+                                   r"(\d+(?:\s*,\s*\d+)*)", no_comments, re.IGNORECASE):
         nums = [int(v) for v in re.findall(r"\d+", vals)]
         fn = fn.upper()
         if fn == "YEAR":
@@ -152,19 +151,19 @@ def _filters(sql: str, cat: DataCatalog) -> List[str]:
             label, shown = "trimestre", [f"T{n}" for n in nums]
         sign = "∈" if op.upper() == "IN" or len(nums) > 1 else op
         add(f"{label} {sign} {', '.join(shown)}")
-    for op, val in re.findall(r"(?:\b\w+\.)?\byear\s*(=|>=|<=|>|<)\s*(\d{4})", no_comments, re.I):
+    for op, val in re.findall(r"(?:\b\w+\.)?\byear\s*(=|>=|<=|>|<)\s*(\d{4})", no_comments, re.IGNORECASE):
         add(f"année {op} {val}")
-    for col, op, val in re.findall(r"(?:\b\w+\.)?\b(\w+)\s*(>=|<=|>|<)\s*'(\d{4}-\d{2}-\d{2})'", no_comments, re.I):
+    for col, op, val in re.findall(r"(?:\b\w+\.)?\b(\w+)\s*(>=|<=|>|<)\s*'(\d{4}-\d{2}-\d{2})'", no_comments, re.IGNORECASE):
         add(f"{col} {op} {val}")
-    for col, op, val in re.findall(r"(?:\b\w+\.)?\b(\w+)\s*(>=|<=|>|<)\s*(\d+(?:\.\d+)?)\b", no_comments, re.I):
-        if col.lower() not in ("year",) and not re.search(rf"\b(YEAR|MONTH|QUARTER)\s*\(\s*[\w.]*{col}", no_comments, re.I):
+    for col, op, val in re.findall(r"(?:\b\w+\.)?\b(\w+)\s*(>=|<=|>|<)\s*(\d+(?:\.\d+)?)\b", no_comments, re.IGNORECASE):
+        if col.lower() not in ("year",) and not re.search(rf"\b(YEAR|MONTH|QUARTER)\s*\(\s*[\w.]*{col}", no_comments, re.IGNORECASE):
             add(f"{_column_label(col)} {op} {val}")
     return out
 
 
 def _unwrap(expr: str, fn: str) -> str:
     """ROUND(x, 2) -> x ; NULLIF(x, 0) -> x ; COALESCE(x, 0) -> x (garde le 1er argument)."""
-    pattern = re.compile(rf"\b{fn}\s*\(", re.I)
+    pattern = re.compile(rf"\b{fn}\s*\(", re.IGNORECASE)
     while True:
         m = pattern.search(expr)
         if not m:
@@ -188,21 +187,21 @@ def _humanize(expr: str, columns: set) -> str:
         expr = _unwrap(expr, fn)
     expr = re.sub(r"\b[A-Za-z_]\w*\.([A-Za-z_]\w*)\b", r"\1", expr)     # a.col -> col (pas « 100.0 »)
     expr = re.sub(r"\s*\*\s*1\.0\b", "", expr)                          # conversion en décimal
-    expr = re.sub(r"\bCOUNT\s*\(\s*DISTINCT\s+(\w+)\s*\)", r"nombre distinct(\1)", expr, flags=re.I)
-    expr = re.sub(r"\bCOUNT\s*\(\s*\*\s*\)", "nombre de lignes", expr, flags=re.I)
+    expr = re.sub(r"\bCOUNT\s*\(\s*DISTINCT\s+(\w+)\s*\)", r"nombre distinct(\1)", expr, flags=re.IGNORECASE)
+    expr = re.sub(r"\bCOUNT\s*\(\s*\*\s*\)", "nombre de lignes", expr, flags=re.IGNORECASE)
     for fn, label in FUNCTION_LABELS.items():
-        expr = re.sub(rf"\b{fn}\s*\(", f"{label}(", expr, flags=re.I)
+        expr = re.sub(rf"\b{fn}\s*\(", f"{label}(", expr, flags=re.IGNORECASE)
     expr = re.sub(r"\b(\w+)\b", lambda m: _column_label(m.group(1)) if m.group(1) in columns else m.group(1), expr)
     expr = expr.replace("*", "×").replace("100.0", "100")
     return re.sub(r"\s+", " ", expr).strip()
 
 
-def _formulas(sql: str, columns: set) -> List[Dict[str, str]]:
+def _formulas(sql: str, columns: set) -> list[dict[str, str]]:
     original = re.sub(r"--[^\n]*", lambda m: " " * len(m.group(0)), sql)
     s = _mask_strings(sql)
-    out: List[Dict[str, str]] = []
-    renames: Dict[str, str] = {}          # « est_revenue_generated_mad AS rev » : rev -> son libellé
-    for m in re.finditer(r"\bAS\s+(\w+)\b", s, re.I):
+    out: list[dict[str, str]] = []
+    renames: dict[str, str] = {}          # « est_revenue_generated_mad AS rev » : rev -> son libellé
+    for m in re.finditer(r"\bAS\s+(\w+)\b", s, re.IGNORECASE):
         j, depth = m.start() - 1, 0
         while j >= 0:
             c = s[j]
@@ -212,30 +211,28 @@ def _formulas(sql: str, columns: set) -> List[Dict[str, str]]:
                 if depth == 0:
                     break
                 depth -= 1
-            elif c == "," and depth == 0:
-                break
-            elif depth == 0 and re.search(r"\b(SELECT|DISTINCT)\s*$", s[max(0, j - 9):j + 1], re.I):
+            elif c == "," and depth == 0 or depth == 0 and re.search(r"\b(SELECT|DISTINCT)\s*$", s[max(0, j - 9):j + 1], re.IGNORECASE):
                 break
             j -= 1
         masked = s[j + 1:m.start()].strip()
-        expr = re.sub(r"^(SELECT|DISTINCT)\b", "", original[j + 1:m.start()].strip(), flags=re.I).strip()
-        plain = re.fullmatch(r"(?:SELECT\s+|DISTINCT\s+)?(?:[A-Za-z_]\w*\.)?(\w+)", masked, re.I)
+        expr = re.sub(r"^(SELECT|DISTINCT)\b", "", original[j + 1:m.start()].strip(), flags=re.IGNORECASE).strip()
+        plain = re.fullmatch(r"(?:SELECT\s+|DISTINCT\s+)?(?:[A-Za-z_]\w*\.)?(\w+)", masked, re.IGNORECASE)
         if plain and plain.group(1) in columns:
             renames[m.group(1)] = _column_label(plain.group(1))
             continue
-        if "(" in masked and re.search(r"\b(SUM|AVG|COUNT|MIN|MAX)\s*\(|[*/]", masked, re.I):
+        if "(" in masked and re.search(r"\b(SUM|AVG|COUNT|MIN|MAX)\s*\(|[*/]", masked, re.IGNORECASE):
             item = {"nom": m.group(1), "expression": _humanize(expr, columns)}
             if item not in out:
                 out.append(item)
     return _inline_intermediates(out, renames)
 
 
-def _inline_intermediates(formulas: List[Dict[str, str]],
-                          renames: Optional[Dict[str, str]] = None) -> List[Dict[str, str]]:
+def _inline_intermediates(formulas: list[dict[str, str]],
+                          renames: dict[str, str] | None = None) -> list[dict[str, str]]:
     """« nights_per_arrival = n / a » avec n = somme(nuitées) : on remplace n et a par leur
     définition, puis on ne garde que les formules finales (celles qu'aucune autre n'utilise)."""
     used = set()
-    resolved: Dict[str, str] = dict(renames or {})
+    resolved: dict[str, str] = dict(renames or {})
     for f in formulas:
         expr = f["expression"]
         for name, definition in resolved.items():
@@ -248,8 +245,8 @@ def _inline_intermediates(formulas: List[Dict[str, str]],
     return [f for f in formulas if f["nom"] not in used]
 
 
-def explain_sql(sql: str, catalog: Optional[DataCatalog] = None,
-                db_path: Optional[Path] = None) -> Provenance:
+def explain_sql(sql: str, catalog: DataCatalog | None = None,
+                db_path: Path | None = None) -> Provenance:
     """Sources, champs, filtres et formules d'une requête SQL exécutée."""
     cat = catalog or get_catalog()
     schema = _schema(str(db_path or DEFAULT_DB_PATH))
@@ -280,7 +277,7 @@ def explain_sql(sql: str, catalog: Optional[DataCatalog] = None,
 KEY_FILTER_PREFIXES = ("région", "marché", "année", "mois", "trimestre")
 
 
-def source_signature(sql: str, catalog: Optional[DataCatalog] = None) -> Dict[str, frozenset]:
+def source_signature(sql: str, catalog: DataCatalog | None = None) -> dict[str, frozenset]:
     """Ce qui doit coïncider pour dire que deux requêtes s'appuient sur les mêmes sources :
     les tables de faits interrogées et les filtres clés (région, marché, période)."""
     p = explain_sql(sql, catalog)
@@ -290,5 +287,5 @@ def source_signature(sql: str, catalog: Optional[DataCatalog] = None) -> Dict[st
     }
 
 
-def same_sources(sql_obtained: str, sql_reference: str, catalog: Optional[DataCatalog] = None) -> bool:
+def same_sources(sql_obtained: str, sql_reference: str, catalog: DataCatalog | None = None) -> bool:
     return source_signature(sql_obtained, catalog) == source_signature(sql_reference, catalog)

@@ -16,9 +16,9 @@ import yaml
 BASE_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE_DIR))
 
-from src.rag.assistant import NOT_FOUND, DocAssistant  # noqa: E402
-from src.rag.corpus import DEFAULT_DB, Chunk, build_corpus  # noqa: E402
-from src.rag.retrievers import BM25Retriever, Hit, HybridRetriever, tokenize  # noqa: E402
+from src.rag.assistant import NOT_FOUND, DocAssistant
+from src.rag.corpus import DEFAULT_DB, Chunk, build_corpus
+from src.rag.retrievers import BM25Retriever, Hit, HybridRetriever, tokenize
 
 try:
     import chromadb  # noqa: F401

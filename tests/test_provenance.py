@@ -11,11 +11,11 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE_DIR))
 
-from src.audit.audit_logger import AuditLogger  # noqa: E402
-from src.llm.client import OfflineGoldBenchmarkClient  # noqa: E402
-from src.llm.provenance import explain_sql, same_sources  # noqa: E402
-from src.llm.text2sql import Text2SQLPipeline  # noqa: E402
-from src.security.rbac import UserContext  # noqa: E402
+from src.audit.audit_logger import AuditLogger
+from src.llm.client import OfflineGoldBenchmarkClient
+from src.llm.provenance import explain_sql, same_sources
+from src.llm.text2sql import Text2SQLPipeline
+from src.security.rbac import UserContext
 
 GOLD = BASE_DIR / "eval" / "questions_gold.jsonl"
 OCCUPATION = ("SELECT ROUND(SUM(occupied_room_nights) * 100.0 / NULLIF(SUM(available_room_nights), 0), 2) "

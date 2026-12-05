@@ -3,6 +3,7 @@ Tests de Validation du Pipeline Text-to-SQL & Guard-Rails - ONMT Tourism Copilot
 Vérifie la génération SQL, le respect du périmètre (10/10 pièges refusés) et l'intégration RBAC/Audit.
 """
 
+import contextlib
 import sys
 import unittest
 from pathlib import Path
@@ -10,11 +11,12 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE_DIR))
 
-from src.security.rbac import UserContext
-from src.llm.guardrails import ScopeGuardRail
-from src.llm.client import OfflineGoldBenchmarkClient, extract_sql_from_response
-from src.llm.text2sql import Text2SQLPipeline
 from src.audit.audit_logger import AuditLogger
+from src.llm.client import OfflineGoldBenchmarkClient
+from src.llm.guardrails import ScopeGuardRail
+from src.llm.text2sql import Text2SQLPipeline
+from src.security.rbac import UserContext
+
 
 class TestText2SQLPipeline(unittest.TestCase):
     @classmethod
@@ -36,11 +38,8 @@ class TestText2SQLPipeline(unittest.TestCase):
     def tearDownClass(cls):
         import gc
         gc.collect()
-        try:
-            if cls.audit_path.exists():
-                cls.audit_path.unlink()
-        except Exception:
-            pass
+        with contextlib.suppress(OSError):          # fichier encore ouvert sous Windows
+            cls.audit_path.unlink(missing_ok=True)
 
     # =========================================================================
     # 1. VALIDATION DU CŒUR SCIENTIFIQUE : LES 10 QUESTIONS PIÈGES HORS PÉRIMÈTRE
@@ -151,7 +150,7 @@ class TestText2SQLPipeline(unittest.TestCase):
 def _ollama_available() -> bool:
     # Même configuration que le pipeline (OLLAMA_BASE_URL, DEFAULT_FAST_MODEL) : dans Docker,
     # Ollama est sur l'hôte (host.docker.internal), pas sur localhost.
-    from src.llm.client import get_llm_client, LLMUnavailableError
+    from src.llm.client import LLMUnavailableError, get_llm_client
     try:
         get_llm_client()
         return True

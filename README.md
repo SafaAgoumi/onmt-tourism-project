@@ -70,6 +70,9 @@ python -m src.data.generator
 # 3. Lancer les tests
 python -m unittest discover -s tests -t .
 
+# 3 bis. Vérifier le style et les erreurs courantes (règles : ruff.toml)
+python -m ruff check .
+
 # 4. Vérifier que les 50 requêtes gold s'exécutent
 python eval/run_eval.py
 
@@ -594,3 +597,4 @@ pays CLDR en français, villes OpenFlights) sont versionnés. Pour les reconstru
 | Notes de conjoncture PDF (`src/reports/`) | ✅ chiffres par les formules validées dans le bac à sable du profil, 2 graphiques, alertes, formules et requêtes en annexe ; phrases par règles, sans LLM |
 | Questions en darija (`src/semantic/darija.py`) | 🟨 lexique darija -> français, lettres latines et arabes : 19/22 bonnes réponses (5/22 sans traduction, 5/22 traduites par le modèle), pièges 4/4, mot inconnu refusé ; réponses en français |
 | Analyse multi-agents (`src/agents/`, LangGraph) | ✅ 3 experts en parallèle (chiffres par la couche KPI, dans le bac à sable du profil), plan et synthèse COMEX par le modèle ; synthèse gardée seulement si tous ses nombres viennent des experts (2 sur 3 à l'essai), sinon synthèse par règles |
+| Qualité du code (Ruff, `ruff.toml`) | ✅ 0 remarque avec les règles par défaut de Ruff ; chaque `except Exception` restant est justifié en commentaire ; mise en forme automatique (`ruff format`) non appliquée |

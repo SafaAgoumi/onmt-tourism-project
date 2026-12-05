@@ -16,9 +16,10 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE_DIR))
 sys.path.insert(0, str(BASE_DIR / "eval"))
 
-import run_rbac_attacks as attacks  # noqa: E402
-from src.audit.audit_logger import AuditLogger  # noqa: E402
-from src.security.rbac import RBACEngine, SecurityException, UserContext  # noqa: E402
+import run_rbac_attacks as attacks
+
+from src.audit.audit_logger import AuditLogger
+from src.security.rbac import RBACEngine, SecurityException, UserContext
 
 
 class _NoStaticChecks(RBACEngine):

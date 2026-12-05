@@ -16,7 +16,7 @@ import duckdb
 BASE_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE_DIR))
 
-from src.llm.sql_repair import repair_sql, warehouse_columns  # noqa: E402
+from src.llm.sql_repair import repair_sql, warehouse_columns
 
 DB = BASE_DIR / "data" / "warehouse.duckdb"
 

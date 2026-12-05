@@ -23,7 +23,7 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE_DIR))
 
-from src.monitoring.alerts import EFFET_MIN, Z_MIN, detect_alerts  # noqa: E402
+from src.monitoring.alerts import EFFET_MIN, Z_MIN, detect_alerts
 
 ANOMALIES = BASE_DIR / "eval" / "anomalies.json"
 RESULTS_DIR = BASE_DIR / "eval" / "results"
@@ -99,10 +99,10 @@ def main():
     try:
         from src.tracking.mlflow_tracking import git_info, log_run
         log_run("alertes", f"z{Z_MIN}_effet{EFFET_MIN:.2f}",
-                params={"z_min": Z_MIN, "effet_min": EFFET_MIN, "detecteurs": len(set(a.detector for a in alerts)),
+                params={"z_min": Z_MIN, "effet_min": EFFET_MIN, "detecteurs": len({a.detector for a in alerts}),
                         **git_info()},
                 metrics={k: float(v) for k, v in summary.items()}, artifact=out)
-    except Exception as exc:  # le suivi ne doit jamais faire échouer l'évaluation
+    except Exception as exc:  # noqa: BLE001 — le suivi MLflow ne doit jamais faire échouer l'évaluation
         print(f"ℹ Suivi MLflow ignoré : {exc}")
 
 

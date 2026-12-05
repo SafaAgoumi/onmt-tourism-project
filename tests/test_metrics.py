@@ -14,9 +14,9 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE_DIR))
 sys.path.insert(0, str(BASE_DIR / "eval"))
 
-from src.semantic import calculator  # noqa: E402
-from src.semantic.entity_linker import link_entities  # noqa: E402
-from src.semantic.metrics import MetricCompiler, MetricQuery, UnsupportedQuery  # noqa: E402
+from src.semantic import calculator
+from src.semantic.entity_linker import link_entities
+from src.semantic.metrics import MetricCompiler, MetricQuery, UnsupportedQuery
 
 DB = BASE_DIR / "data" / "warehouse.duckdb"
 
@@ -157,7 +157,7 @@ class TestRefine(unittest.TestCase):
         return KPIRouter(None).refine(question, MetricQuery(**kw))
 
     def test_quel_mois_ajoute_le_regroupement(self):
-        q, notes = self.refine("Quel mois a enregistré le record d'arrivées en 2023 ?",
+        q, _notes = self.refine("Quel mois a enregistré le record d'arrivées en 2023 ?",
                                mesures=["arrivees"], annees=[2023], ordre="desc", limite=1)
         self.assertEqual(q.par, ["mois"])
 

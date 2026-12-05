@@ -11,26 +11,26 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE_DIR))
 
-import duckdb
 from src.semantic.calculator import (
-    get_connection,
-    compute_kpi,
-    calculate_revpar,
     calculate_adr,
-    calculate_occupancy_rate,
     calculate_alos,
-    calculate_domestic_share,
     calculate_bed_occupancy,
-    calculate_market_share,
-    calculate_tcam,
-    calculate_ism,
-    calculate_hhi,
-    calculate_gini,
-    calculate_load_factor,
     calculate_budget_execution,
+    calculate_campaign_roi,
     calculate_cost_per_tourist,
-    calculate_campaign_roi
+    calculate_domestic_share,
+    calculate_gini,
+    calculate_hhi,
+    calculate_ism,
+    calculate_load_factor,
+    calculate_market_share,
+    calculate_occupancy_rate,
+    calculate_revpar,
+    calculate_tcam,
+    compute_kpi,
+    get_connection,
 )
+
 
 class TestSemanticKPIs(unittest.TestCase):
     @classmethod

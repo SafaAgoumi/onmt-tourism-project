@@ -3,16 +3,16 @@ Calculateur Déterministe de la Couche Sémantique - ONMT Tourism Copilot
 Implémente les calculs exacts des 15 KPIs essentiels sur DuckDB
 """
 
-import math
 from pathlib import Path
-from typing import Optional, Dict, Any, List
+from typing import Any
+
 import duckdb
 import numpy as np
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 DEFAULT_DB_PATH = BASE_DIR / "data" / "warehouse.duckdb"
 
-def get_connection(db_path: Optional[Path] = None):
+def get_connection(db_path: Path | None = None):
     p = db_path or DEFAULT_DB_PATH
     return duckdb.connect(str(p), read_only=True)
 
@@ -20,7 +20,7 @@ def get_connection(db_path: Optional[Path] = None):
 # 1. MODULE PERFORMANCE HÔTELIÈRE
 # ==============================================================================
 
-def calculate_revpar(con, year: Optional[int] = None, region_id: Optional[str] = None, **kwargs) -> float:
+def calculate_revpar(con, year: int | None = None, region_id: str | None = None, **kwargs) -> float:
     """Calcule le RevPAR moyen (MAD) avec filtres optionnels."""
     clauses = []
     if year:
@@ -33,7 +33,7 @@ def calculate_revpar(con, year: Optional[int] = None, region_id: Optional[str] =
     res = con.execute(query).fetchone()[0]
     return float(res) if res is not None else 0.0
 
-def calculate_adr(con, year: Optional[int] = None, region_id: Optional[str] = None, **kwargs) -> float:
+def calculate_adr(con, year: int | None = None, region_id: str | None = None, **kwargs) -> float:
     """Calcule le Prix Moyen par Chambre louée ADR (MAD)."""
     clauses = []
     if year:
@@ -46,7 +46,7 @@ def calculate_adr(con, year: Optional[int] = None, region_id: Optional[str] = No
     res = con.execute(query).fetchone()[0]
     return float(res) if res is not None else 0.0
 
-def calculate_occupancy_rate(con, year: Optional[int] = None, region_id: Optional[str] = None, **kwargs) -> float:
+def calculate_occupancy_rate(con, year: int | None = None, region_id: str | None = None, **kwargs) -> float:
     """Calcule le Taux d'Occupation Hôtelier (TO en %)."""
     clauses = []
     if year:
@@ -62,7 +62,7 @@ def calculate_occupancy_rate(con, year: Optional[int] = None, region_id: Optiona
     res = con.execute(query).fetchone()[0]
     return float(res) if res is not None else 0.0
 
-def calculate_alos(con, year: Optional[int] = None, region_id: Optional[str] = None, **kwargs) -> float:
+def calculate_alos(con, year: int | None = None, region_id: str | None = None, **kwargs) -> float:
     """Calcule la Durée Moyenne de Séjour (ALOS / DMS en jours)."""
     clauses = []
     if year:
@@ -83,7 +83,7 @@ def calculate_alos(con, year: Optional[int] = None, region_id: Optional[str] = N
     res = con.execute(query).fetchone()[0]
     return float(res) if res is not None else 0.0
 
-def calculate_domestic_share(con, year: Optional[int] = None, region_id: Optional[str] = None, **kwargs) -> float:
+def calculate_domestic_share(con, year: int | None = None, region_id: str | None = None, **kwargs) -> float:
     """Calcule la Part du Tourisme Interne (PTI en %)."""
     clauses = []
     if year:
@@ -99,7 +99,7 @@ def calculate_domestic_share(con, year: Optional[int] = None, region_id: Optiona
     res = con.execute(query).fetchone()[0]
     return float(res) if res is not None else 0.0
 
-def calculate_bed_occupancy(con, year: int = 2023, region_id: Optional[str] = None, **kwargs) -> float:
+def calculate_bed_occupancy(con, year: int = 2023, region_id: str | None = None, **kwargs) -> float:
     """Calcule le Taux d'Utilisation des Lits (PTR en %)."""
     clauses_cap = [f"year = {year}"]
     clauses_perf = [f"YEAR(date) = {year}"]
@@ -126,7 +126,7 @@ def calculate_bed_occupancy(con, year: int = 2023, region_id: Optional[str] = No
 # 2. MODULE COMMERCIAL & AÉRIEN
 # ==============================================================================
 
-def calculate_market_share(con, year: int = 2023, market_id: Optional[str] = None, **kwargs) -> Any:
+def calculate_market_share(con, year: int = 2023, market_id: str | None = None, **kwargs) -> Any:
     """Calcule la Part de Marché (PDM en %) d'un marché ou de l'ensemble."""
     if market_id:
         query = f"""
@@ -152,7 +152,7 @@ def calculate_market_share(con, year: int = 2023, market_id: Optional[str] = Non
 
 def calculate_tcam(con, year_start: int = 2022, year_end: int = 2024, **kwargs) -> float:
     """Calcule le Taux de Croissance Annuel Moyen (TCAM / CAGR en %)."""
-    if "year" in kwargs and kwargs["year"]:
+    if kwargs.get("year"):
         year_end = kwargs["year"]
         year_start = 2022
     if year_start == year_end:
@@ -169,7 +169,7 @@ def calculate_tcam(con, year_start: int = 2022, year_end: int = 2024, **kwargs) 
     res = con.execute(query).fetchone()[0]
     return float(res) if res is not None else 0.0
 
-def calculate_ism(con, year: int = 2023, **kwargs) -> List[Dict[str, Any]]:
+def calculate_ism(con, year: int = 2023, **kwargs) -> list[dict[str, Any]]:
     """Calcule l'Indice de Saisonnalité Mensuelle (ISM en base 100)."""
     query = f"""
         WITH ann AS (
@@ -222,7 +222,7 @@ def calculate_gini(con, year: int = 2023, **kwargs) -> float:
     gini = (2.0 * np.sum(index * arr) / (n * np.sum(arr))) - (n + 1.0) / n
     return round(float(gini), 3)
 
-def calculate_load_factor(con, year: Optional[int] = None, region_id: Optional[str] = None, **kwargs) -> float:
+def calculate_load_factor(con, year: int | None = None, region_id: str | None = None, **kwargs) -> float:
     """Calcule le Coefficient de Remplissage Aérien (Load Factor / ATI en %)."""
     clauses = []
     if year:
@@ -242,7 +242,7 @@ def calculate_load_factor(con, year: Optional[int] = None, region_id: Optional[s
 # 3. MODULE FINANCE & PILOTAGE
 # ==============================================================================
 
-def calculate_budget_execution(con, year: Optional[int] = None, region_id: Optional[str] = None, budget_item: Optional[str] = None, **kwargs) -> float:
+def calculate_budget_execution(con, year: int | None = None, region_id: str | None = None, budget_item: str | None = None, **kwargs) -> float:
     """Calcule le Taux d'Exécution Budgétaire (TEB en %)."""
     clauses = []
     if year:
@@ -260,7 +260,7 @@ def calculate_budget_execution(con, year: Optional[int] = None, region_id: Optio
     res = con.execute(query).fetchone()[0]
     return float(res) if res is not None else 0.0
 
-def calculate_cost_per_tourist(con, year: Optional[int] = 2023, region_id: Optional[str] = None, **kwargs) -> float:
+def calculate_cost_per_tourist(con, year: int | None = 2023, region_id: str | None = None, **kwargs) -> float:
     """Calcule le Coût d'Acquisition par Touriste (CAT en MAD/touriste)."""
     clauses_bgt = []
     clauses_arr = []
@@ -286,7 +286,7 @@ def calculate_cost_per_tourist(con, year: Optional[int] = 2023, region_id: Optio
     res = con.execute(query).fetchone()[0]
     return float(res) if res is not None else 0.0
 
-def calculate_campaign_roi(con, campaign_id: Optional[str] = None, **kwargs) -> Any:
+def calculate_campaign_roi(con, campaign_id: str | None = None, **kwargs) -> Any:
     """Calcule le ROI des Campagnes Marketing."""
     where_sql = f"WHERE campaign_id = '{campaign_id}'" if campaign_id else ""
     query = f"""

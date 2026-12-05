@@ -11,11 +11,11 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE_DIR))
 
-from src.audit.audit_logger import AuditLogger  # noqa: E402
-from src.llm.client import BaseLLMClient  # noqa: E402
-from src.llm.guardrails import SQLGroundingCheck  # noqa: E402
-from src.llm.text2sql import Text2SQLPipeline  # noqa: E402
-from src.security.rbac import UserContext  # noqa: E402
+from src.audit.audit_logger import AuditLogger
+from src.llm.client import BaseLLMClient
+from src.llm.guardrails import SQLGroundingCheck
+from src.llm.text2sql import Text2SQLPipeline
+from src.security.rbac import UserContext
 
 GOOD = ("SELECT SUM(a.arrivals_count) FROM fact_arrivals a JOIN dim_market m ON a.market_id = m.market_id "
         "WHERE m.market_id = 'MKT04' AND YEAR(a.date) = 2024")

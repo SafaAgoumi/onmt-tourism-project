@@ -3,25 +3,27 @@ Tests Unitaires du Module Sécurité (RBAC Backend) & Audit Immuable - ONMT Tour
 Vérifie le respect du contrôle d'accès, l'étanchéité territoriale et l'intégrité de la chaîne SHA-256.
 """
 
-import sys
-import unittest
+import contextlib
 import sqlite3
+import sys
 import tempfile
+import unittest
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE_DIR))
 
 import duckdb
-from src.security.rbac import (
-    RBACEngine,
-    UserContext,
-    SecurityException,
-    DangerousQueryException,
-    UnauthorizedTableException,
-    RegionViolationException
-)
+
 from src.audit.audit_logger import AuditLogger
+from src.security.rbac import (
+    DangerousQueryException,
+    RBACEngine,
+    RegionViolationException,
+    UnauthorizedTableException,
+    UserContext,
+)
+
 
 class TestSecurityAndAudit(unittest.TestCase):
     @classmethod
@@ -42,11 +44,8 @@ class TestSecurityAndAudit(unittest.TestCase):
         cls.con.close()
         import gc
         gc.collect()
-        try:
-            if cls.test_audit_path.exists():
-                cls.test_audit_path.unlink()
-        except Exception:
-            pass
+        with contextlib.suppress(OSError):          # fichier encore ouvert sous Windows
+            cls.test_audit_path.unlink(missing_ok=True)
 
     # =========================================================================
     # 1. TESTS DE SÉCURITÉ CONTRE LES REQUÊTES DESTRUCTRICES (INJECTIONS DDL/DML)

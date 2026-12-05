@@ -18,8 +18,7 @@ sys.stdout.reconfigure(encoding="utf-8")
 BASE_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE_DIR))
 
-from src.tracking.mlflow_tracking import (EXPERIMENTS, e2e_metrics, load_report, log_run,  # noqa: E402
-                                          mlflow_available)
+from src.tracking.mlflow_tracking import EXPERIMENTS, e2e_metrics, load_report, log_run, mlflow_available
 
 RESULTS_DIR = BASE_DIR / "eval" / "results"
 
@@ -54,6 +53,7 @@ def main():
         print("✗ MLflow n'est pas installé : python -m pip install mlflow")
         sys.exit(2)
     import mlflow
+
     from src.tracking.mlflow_tracking import tracking_uri
     mlflow.set_tracking_uri(tracking_uri())
 

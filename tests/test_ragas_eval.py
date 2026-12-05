@@ -11,7 +11,7 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE_DIR))
 
-from eval.run_ragas_eval import LABELS, agreement, load_samples  # noqa: E402
+from eval.run_ragas_eval import LABELS, agreement, load_samples
 
 
 class TestHarnaisRagas(unittest.TestCase):

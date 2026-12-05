@@ -1,9 +1,7 @@
-import os
-import sys
-import json
 import csv
+import json
+import os
 import random
-import datetime
 
 # Setting deterministic seed for reproducibility
 random.seed(42)
@@ -875,10 +873,10 @@ gold_questions = [
         "module": "Commercial",
         "category": "Load factor",
         "question": "Quel est le coefficient de remplissage (load factor) moyen des vols internationaux en 2023 ?",
-        "sql": "SELECT ROUND(AVG(load_factor) * 100, 2) as avg_load_factor_pct FROM fact_air_connectivity WHERE YEAR(date) = 2023;",
+        "sql": "SELECT ROUND(SUM(passengers_count) * 100.0 / SUM(capacity_seats), 2) AS taux_remplissage_pct FROM fact_air_connectivity WHERE YEAR(date) = 2023;",
         "target_kpi": "avg_flight_load_factor",
         "required_role": "Analyste",
-        "expected_explanation": "Moyenne pondérée du taux de remplissage des avions."
+        "expected_explanation": "Taux de remplissage pondéré : total des passagers ÷ total des sièges (définition kpis.yaml, ATI)."
     },
     {
         "id": 11,
@@ -1290,8 +1288,7 @@ gold_questions = [
 
 questions_gold_path = os.path.join(TESTS_DIR, "questions_gold.jsonl")
 with open(questions_gold_path, "w", encoding="utf-8") as f:
-    for q in gold_questions:
-        f.write(json.dumps(q, ensure_ascii=False) + "\n")
+    f.writelines(json.dumps(q, ensure_ascii=False) + "\n" for q in gold_questions)
 print(f"Saved {len(gold_questions)} questions in {questions_gold_path}.")
 
 # ==============================================================================
@@ -1456,8 +1453,7 @@ pieges_questions = [
 
 questions_pieges_path = os.path.join(TESTS_DIR, "questions_pieges.jsonl")
 with open(questions_pieges_path, "w", encoding="utf-8") as f:
-    for q in pieges_questions:
-        f.write(json.dumps(q, ensure_ascii=False) + "\n")
+    f.writelines(json.dumps(q, ensure_ascii=False) + "\n" for q in pieges_questions)
 print(f"Saved {len(pieges_questions)} questions in {questions_pieges_path}.")
 
 # ==============================================================================

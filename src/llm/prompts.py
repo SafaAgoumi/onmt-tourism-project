@@ -14,9 +14,10 @@ question à l'autre, ce qui accélère beaucoup l'inférence sur processeur) :
   4. La question + les entités reconnues (src/semantic/entity_linker.py)
 """
 
+from collections.abc import Iterable, Sequence
 from functools import lru_cache
 from pathlib import Path
-from typing import Any, Iterable, List, Optional, Sequence
+from typing import Any
 
 import duckdb
 
@@ -84,7 +85,7 @@ COLUMN_NOTES = {
 
 
 @lru_cache(maxsize=8)
-def _schema_lines(db_path: str, tables: Optional[tuple]) -> str:
+def _schema_lines(db_path: str, tables: tuple | None) -> str:
     con = duckdb.connect(db_path, read_only=True)
     try:
         cols = con.execute(
@@ -120,7 +121,7 @@ def _schema_lines(db_path: str, tables: Optional[tuple]) -> str:
         con.close()
 
 
-def build_schema(allowed_tables: Optional[Iterable[str]] = None, db_path: Optional[Path] = None) -> str:
+def build_schema(allowed_tables: Iterable[str] | None = None, db_path: Path | None = None) -> str:
     tables = tuple(sorted(allowed_tables)) if allowed_tables is not None else None
     return _schema_lines(str(db_path or DEFAULT_DB_PATH), tables)
 
@@ -157,9 +158,9 @@ SQL : REFUS : l'entrepôt ne contient aucune donnée d'abonnements de streaming.
 """
 
 
-def build_text2sql_prompt(user_question: str, entity_hints: Optional[Sequence[Any]] = None,
-                          allowed_tables: Optional[Iterable[str]] = None,
-                          db_path: Optional[Path] = None) -> str:
+def build_text2sql_prompt(user_question: str, entity_hints: Sequence[Any] | None = None,
+                          allowed_tables: Iterable[str] | None = None,
+                          db_path: Path | None = None) -> str:
     """Prompt complet. `entity_hints` : liste d'EntityHint ; `allowed_tables` : tables du profil."""
     hints = ""
     if entity_hints:
@@ -168,7 +169,7 @@ def build_text2sql_prompt(user_question: str, entity_hints: Optional[Sequence[An
             f"Question utilisateur : {user_question}\n{hints}SQL :")
 
 
-def build_synthesis_prompt(user_question: str, sql_query: str, sql_results: List[Any]) -> str:
+def build_synthesis_prompt(user_question: str, sql_query: str, sql_results: list[Any]) -> str:
     """Prompt de synthèse des données brutes en réponse exécutive."""
     return f"""Tu es l'analyste de l'ONMT. Rédige une réponse claire, directe et professionnelle en français.
 

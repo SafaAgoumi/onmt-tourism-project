@@ -19,15 +19,14 @@ sys.stdout.reconfigure(encoding="utf-8")  # console Windows (cp1252) : afficher 
 BASE_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE_DIR))
 
-from src.security.rbac import (
-    RBACEngine,
-    UserContext,
-    SecurityException,
-    DangerousQueryException,
-    UnauthorizedTableException,
-    RegionViolationException
-)
 from src.audit.audit_logger import AuditLogger
+from src.security.rbac import (
+    DangerousQueryException,
+    RBACEngine,
+    RegionViolationException,
+    UnauthorizedTableException,
+    UserContext,
+)
 
 rbac = RBACEngine()
 audit = AuditLogger()
@@ -94,7 +93,7 @@ for sc in scenarios:
     except sc["expected_exception"] as e:
         success_count += 1
         print(f"✓ BLOQUÉ avec succès : {sc['id']} ({type(e).__name__}) -> {sc['desc']}")
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 — une exception imprévue est signalée, pas fatale
         print(f"⚠️ Exception inattendue pour {sc['id']} : {type(e).__name__} ({e})")
 
 print(f"\nRésultat final : {success_count}/{len(scenarios)} scénarios d'attaque bloqués et journalisés avec succès.")

@@ -4,23 +4,23 @@ Orchestre l'ensemble du cycle de vie d'une requête analytique :
 Guard-Rail Scope Check -> Génération SQL -> Interception RBAC Backend -> DuckDB -> Audit SHA-256 -> Synthèse
 """
 
-from pathlib import Path
-from typing import Optional, Dict, Any, List
-
-from src.security.rbac import RBACEngine, UserContext, SecurityException
-from src.audit.audit_logger import AuditLogger
-from src.llm.guardrails import ScopeGuardRail, GuardRailResult, SQLGroundingCheck, check_result
-from src.llm.prompts import build_text2sql_prompt, build_synthesis_prompt
-from src.llm.client import BaseLLMClient, get_llm_client, extract_sql_from_response
-from src.semantic.darija import traduire as traduire_darija
-from src.semantic.entity_linker import link_entities
-from src.llm.provenance import explain_sql
-from src.llm.sql_repair import repair_sql, warehouse_columns
-from src.llm.deadline import QuestionTimeout
-from src.llm.kpi_router import KPIRouter
-from src.semantic.metrics import UnsupportedQuery
 import os
 import re
+from pathlib import Path
+from typing import Any
+
+from src.audit.audit_logger import AuditLogger
+from src.llm.client import BaseLLMClient, extract_sql_from_response, get_llm_client
+from src.llm.deadline import QuestionTimeout
+from src.llm.guardrails import GuardRailResult, ScopeGuardRail, SQLGroundingCheck, check_result
+from src.llm.kpi_router import KPIRouter
+from src.llm.prompts import build_text2sql_prompt
+from src.llm.provenance import explain_sql
+from src.llm.sql_repair import repair_sql, warehouse_columns
+from src.security.rbac import RBACEngine, SecurityException, UserContext
+from src.semantic.darija import traduire as traduire_darija
+from src.semantic.entity_linker import link_entities
+from src.semantic.metrics import UnsupportedQuery
 
 # Le LLM refuse en commençant sa réponse par « REFUS » (éventuellement dans un bloc ```).
 LLM_REFUSAL_RE = re.compile(r"^\s*(?:```\w*\s*)?(?:SQL\s*:\s*)?REFUS\b\s*:?\s*(.*)", re.IGNORECASE | re.DOTALL)
@@ -32,11 +32,11 @@ DEFAULT_DB_PATH = BASE_DIR / "data" / "warehouse.duckdb"
 
 class Text2SQLPipeline:
     def __init__(self, 
-                 db_path: Optional[Path] = None,
-                 llm_client: Optional[BaseLLMClient] = None,
-                 rbac_engine: Optional[RBACEngine] = None,
-                 audit_logger: Optional[AuditLogger] = None,
-                 guardrail: Optional[ScopeGuardRail] = None,
+                 db_path: Path | None = None,
+                 llm_client: BaseLLMClient | None = None,
+                 rbac_engine: RBACEngine | None = None,
+                 audit_logger: AuditLogger | None = None,
+                 guardrail: ScopeGuardRail | None = None,
                  max_corrections: int = 1,
                  schema_selector=None,
                  kpi_router=None):
@@ -62,7 +62,7 @@ class Text2SQLPipeline:
         self.kpi_router = kpi_router or None
 
     def _refusal(self, user: UserContext, question: str, check: GuardRailResult,
-                 layer: str, sql: Optional[str] = None) -> Dict[str, Any]:
+                 layer: str, sql: str | None = None) -> dict[str, Any]:
         """Trace le refus dans le journal d'audit et construit la réponse standard."""
         self.audit.log_event(
             user_id=user.user_id,
@@ -84,7 +84,7 @@ class Text2SQLPipeline:
             "data": []
         }
 
-    def _format_result_text(self, results: List[Any], sql: str) -> str:
+    def _format_result_text(self, results: list[Any], sql: str) -> str:
         """Formate une réponse textuelle claire à partir du résultat SQL."""
         if not results:
             return "Aucun enregistrement ne correspond aux critères demandés."
@@ -114,7 +114,7 @@ class Text2SQLPipeline:
             
         return "\n".join(rows_str)
 
-    def ask(self, user_question: str, user: UserContext) -> Dict[str, Any]:
+    def ask(self, user_question: str, user: UserContext) -> dict[str, Any]:
         """
         Point d'entrée principal pour traiter une question en langage naturel.
         Garantit le refus déterministe, le contrôle RBAC et la traçabilité.
@@ -124,7 +124,7 @@ class Text2SQLPipeline:
         plus « sources » : fichiers, champs, filtres et formules, extraits du SQL exécuté
         (CPS §7.3 : chaque réponse référence sa source).
         """
-        trace: List[Dict[str, str]] = []
+        trace: list[dict[str, str]] = []
         # Darija (lettres latines ou arabes) : traduite mot à mot en français par un lexique
         # (src/semantic/darija.py) ; toute la suite travaille sur la question comprise.
         traduction = traduire_darija(user_question)
@@ -160,7 +160,7 @@ class Text2SQLPipeline:
                          **({"question_comprise": traduction.francais} if traduction.est_darija else {})})
         return response
 
-    def _ask(self, user_question: str, user: UserContext, trace: List[Dict[str, str]]) -> Dict[str, Any]:
+    def _ask(self, user_question: str, user: UserContext, trace: list[dict[str, str]]) -> dict[str, Any]:
         def step(name: str, outcome: str, detail: str = ""):
             trace.append({"etape": name, "resultat": outcome, "detail": detail})
 
@@ -205,7 +205,7 @@ class Text2SQLPipeline:
         # invalide), on lui renvoie l'erreur une fois pour qu'il corrige (CPS, exigence 11).
         # Jamais de seconde tentative après un refus de sécurité (RBAC) ni après un refus pour
         # donnée inexistante : ce ne sont pas des erreurs à « contourner ».
-        corrections: List[Dict[str, str]] = []
+        corrections: list[dict[str, str]] = []
         current_prompt = prompt
         generated_sql = None
         for attempt in range(1 + self.max_corrections):
@@ -252,7 +252,7 @@ class Text2SQLPipeline:
                     "question": user_question,
                     "sql": generated_sql,
                     "violation_type": type(sec_err).__name__,
-                    "answer": f"Accès refusé par le contrôle de sécurité backend : {str(sec_err)}",
+                    "answer": f"Accès refusé par le contrôle de sécurité backend : {sec_err!s}",
                     "data": []
                 }, corrections)
             if err is not None:
@@ -267,7 +267,7 @@ class Text2SQLPipeline:
                     "question": user_question,
                     "sql": generated_sql,
                     "error": str(err),
-                    "answer": f"Erreur lors de l'exécution de la requête : {str(err)}",
+                    "answer": f"Erreur lors de l'exécution de la requête : {err!s}",
                     "data": []
                 }, corrections)
             step("Contrôle d'accès et exécution (RBAC)", "OK", f"bac à sable {sandbox} : {len(results)} ligne(s)")
@@ -290,7 +290,7 @@ class Text2SQLPipeline:
                 "answer": self._format_result_text(results, generated_sql)
             }, corrections)
 
-    def _try_kpi(self, question: str, hints, allowed, user: UserContext, step) -> Optional[Dict[str, Any]]:
+    def _try_kpi(self, question: str, hints, allowed, user: UserContext, step) -> dict[str, Any] | None:
         """Réponse par la couche de mesures, ou None pour passer au Text-to-SQL.
 
         Le SQL compilé suit le même chemin que celui du LLM : couche B, bac à sable RBAC,
@@ -298,10 +298,10 @@ class Text2SQLPipeline:
         données sont définitifs ; toute autre difficulté renvoie au Text-to-SQL."""
         name = "Choix d'une mesure (couche KPI)"
         try:
-            query, raw, why = self.kpi_router.route(question, hints, allowed)
+            query, _raw, why = self.kpi_router.route(question, hints, allowed)
         except QuestionTimeout:                         # budget épuisé : pas de repli
             raise
-        except Exception as err:                        # LLM ou JSON indisponible
+        except Exception as err:  # noqa: BLE001 — LLM ou JSON indisponible : repli sur le Text-to-SQL
             step(name, "INDISPONIBLE", f"{type(err).__name__} : {err} ; repli sur le Text-to-SQL")
             return None
         if query is None:
@@ -337,7 +337,7 @@ class Text2SQLPipeline:
             return {"status": "BLOCKED_RBAC", "question": question, "sql": sql,
                     "violation_type": type(sec_err).__name__, "indicateur": kpi_info, "corrections": [],
                     "answer": f"Accès refusé par le contrôle de sécurité backend : {sec_err}", "data": []}
-        except Exception as err:
+        except Exception as err:  # noqa: BLE001 — mesure inexécutable : repli sur le Text-to-SQL
             step("Contrôle d'accès et exécution (RBAC)", "ERREUR SQL", f"{str(err).splitlines()[0]} ; "
                  "repli sur le Text-to-SQL")
             return None
@@ -367,7 +367,7 @@ class Text2SQLPipeline:
                                                audit_logger=self.audit), sql, None
             except SecurityException:
                 raise
-            except Exception as err:
+            except Exception as err:  # noqa: BLE001 — l'erreur SQL nourrit la boucle de réparation
                 repair = (repair_sql(sql, str(err), warehouse_columns(str(self.db_path)))
                           if repairs < MAX_REPAIRS else None)
                 # Le SQL réparé doit encore passer la couche B ; sinon on garde l'erreur
@@ -384,6 +384,6 @@ class Text2SQLPipeline:
                 f"Corrige-la. Réponds uniquement par la requête SQL corrigée.\nSQL :")
 
     @staticmethod
-    def _with_corrections(response: Dict[str, Any], corrections: List[Dict[str, str]]) -> Dict[str, Any]:
+    def _with_corrections(response: dict[str, Any], corrections: list[dict[str, str]]) -> dict[str, Any]:
         response["corrections"] = corrections
         return response
