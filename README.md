@@ -295,14 +295,17 @@ maintenant au Text-to-SQL, qui sait refuser.
 Mesuré sur les 90 questions (`qwen2.5-coder:3b`, `KPI_LAYER=0` ou `--sans-kpi` pour
 comparer) :
 
-| | Text-to-SQL seul | Couche KPI | + corrections de la demande |
-|---|---|---|---|
-| Gold | 25/50 | 30/50 | **38/50** |
-| Réponses par la couche KPI (exactes) | — | 42 (30) | 41 (38) |
-| Pièges dev / heldout | 10/10 · 14/15 | 10/10 · 14/15 | 10/10 · 14/15 |
-| Refus abusifs | 4/15 | 2/15 | 2/15 |
-| Erreurs SQL | 9 | 2 | 3 |
-| Latence médiane | 28 s | 31 s | 32 s |
+| | Text-to-SQL seul | Couche KPI | + corrections de la demande | + G10 et entités imbriquées |
+|---|---|---|---|---|
+| Gold | 25/50 | 30/50 | 38/50 | **39/50** |
+| Réponses par la couche KPI (exactes) | — | 42 (30) | 41 (38) | 42 (39) |
+| Pièges dev / heldout | 10/10 · 14/15 | 10/10 · 14/15 | 10/10 · 14/15 | 10/10 · 14/15 |
+| Refus abusifs | 4/15 | 2/15 | 2/15 | 1/15 |
+| Erreurs SQL | 9 | 2 | 3 | 3 |
+| Latence médiane | 28 s | 31 s | 32 s | 13,5 s* |
+
+\* La couche n'a pas été accélérée : la machine était moins chargée pendant ce run.
+Les latences ne se comparent qu'à charge égale.
 
 Les corrections ont été écrites en regardant les erreurs du premier run KPI. Le second
 run les confirme sur un nouveau passage du modèle (38/50), mais pas sur des questions
@@ -313,11 +316,13 @@ passagers ÷ sièges (définition de `kpis.yaml`, norme du transport aérien : u
 pèse plus qu'un petit) et 80,62 % en moyenne des taux par vol, ce qu'attendait la
 question gold. La définition officielle est retenue et la réponse attendue de G10 a été
 corrigée (82,74). Le run ci-dessus avait déjà répondu 82,74 : recompté avec la référence
-corrigée, il donne **39/50** (sans relancer le modèle) ; `eval/run_kpi_eval.py` passe de
-42/45 à 43/45.
+corrigée, il donne 39/50 (sans relancer le modèle) ; `eval/run_kpi_eval.py` passe de
+42/45 à 43/45. Un nouveau run complet, avec en plus les entités imbriquées ignorées
+(« Madrid » dans « FITUR Madrid 2022 »), confirme **39/50** : la question heldout L04
+passe désormais par la couche KPI et un refus abusif disparaît (1/15).
 
 Ce qui reste faux dans la couche KPI : **G20 / G46**, des réponses justes dans un format
-autre que celui attendu. Les 9 questions qui sortent de la couche (partenariats,
+autre que celui attendu, et **G38**, le bon chiffre (390,63) sans le nom de la campagne. Les 9 questions qui sortent de la couche (partenariats,
 croisements ad hoc, filtre ligne à ligne, indice de Herfindahl) restent au Text-to-SQL,
 où le modèle de 3B n'en réussit aucune.
 
@@ -357,7 +362,7 @@ pays CLDR en français, villes OpenFlights) sont versionnés. Pour les reconstru
 | Journal d'audit chaîné | ✅ |
 | Guard-rails de refus (3 couches pilotées par le catalogue de données) | ✅ couche A : 26/27 sur pièges inédits, 0 refus abusif sur 50 gold ; concepts absurdes laissés au LLM |
 | RBAC backend (bac à sable DuckDB par profil, lecture seule, sans accès fichiers) | ✅ 15/15 attaques bloquées, 0 fuite, requêtes légitimes exactes |
-| Text-to-SQL de bout en bout, `qwen2.5-coder:3b` local (`eval/run_e2e_eval.py`) | 🟨 avec la couche KPI : gold 39/50 après correction de G10 (25/50 en Text-to-SQL seul), pièges 10/10 et 14/15, 2/15 refus abusifs, latence médiane 32 s ; filtrage du schéma essayé, sans gain |
+| Text-to-SQL de bout en bout, `qwen2.5-coder:3b` local (`eval/run_e2e_eval.py`) | 🟨 avec la couche KPI : gold 39/50 (25/50 en Text-to-SQL seul), pièges 10/10 et 14/15, 1/15 refus abusif ; filtrage du schéma essayé, sans gain |
 | Réponses sourcées et raisonnement affiché | ✅ sources citées sur 100 % des réponses chiffrées |
 | Alertes proactives (`src/monitoring/alerts.py`) | ✅ 6/6 anomalies injectées retrouvées, 0 fausse alerte |
 | Assistant documentaire RAG (`src/rag/`) | 🟨 recherche embeddings succès@1 77 % / @3 100 % (BM25 62 % / 81 %), hybride tables gold@5 100 % ; réponses bien sourcées 21/26, hors corpus refusées 3/4 ; RAGAS (juge local 3B) : fidélité indicative seulement, pertinence inexploitable |
