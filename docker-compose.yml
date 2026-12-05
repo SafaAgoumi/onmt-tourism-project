@@ -3,6 +3,8 @@
 #   docker compose run --rm tests                 # suite de tests (image légère)
 #   docker compose --profile eval run --rm eval   # évaluation de bout en bout avec le LLM
 #   docker compose --profile eval up mlflow       # interface MLflow : http://localhost:5000
+#   docker compose up api                         # copilote : http://localhost:8000
+#   docker compose run --rm api python -m src.api.auth ajouter dg_01 Direction   # un jeton
 #
 # Prérequis : Ollama lancé sur la machine hôte avec le modèle téléchargé
 # (ollama pull qwen2.5-coder:3b). Aucune donnée ne sort de la machine.
@@ -36,6 +38,21 @@ services:
       target: eval
     image: tourism-copilot:eval
     profiles: ["eval"]
+
+  api:
+    <<: *commun
+    image: tourism-copilot:runtime
+    build:
+      context: .
+      target: runtime
+    environment:
+      LLM_PROVIDER: ollama
+      OLLAMA_BASE_URL: http://host.docker.internal:11434
+      DEFAULT_FAST_MODEL: qwen2.5-coder:3b
+      API_USERS_PATH: /app/data/api_users.yaml   # jetons (empreintes) dans le volume data
+    command: ["uvicorn", "src.api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    ports:
+      - "127.0.0.1:8000:8000"           # joignable depuis cette machine seulement
 
   mlflow:
     <<: *commun

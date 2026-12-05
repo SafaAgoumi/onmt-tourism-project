@@ -1,0 +1,126 @@
+/* Copilote ONMT : feuille de style unique, sans ressource externe (rien ne sort de la machine). */
+
+:root {
+  --fond: #f6f7f9;
+  --surface: #ffffff;
+  --texte: #1d2430;
+  --discret: #5d6878;
+  --bord: #dde2ea;
+  --accent: #0b6e69;          /* vert-bleu, lisible sur blanc (contraste > 4.5:1) */
+  --accent-clair: #e3f2f1;
+  --refus: #9a4a00;
+  --refus-fond: #fff4e8;
+  --erreur: #b42318;
+  --erreur-fond: #fdeceb;
+  --ok: #1e7a3a;
+  --rayon: 10px;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--texte);
+  background: var(--fond);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fond: #12161c;
+    --surface: #1b2129;
+    --texte: #e6e9ee;
+    --discret: #9aa5b4;
+    --bord: #2d3541;
+    --accent: #4fc1b9;
+    --accent-clair: #183634;
+    --refus: #f0a35e;
+    --refus-fond: #2e2216;
+    --erreur: #f28b82;
+    --erreur-fond: #331c1b;
+    --ok: #6fcf8a;
+  }
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }   /* sinon « display: grid » l'emporterait */
+body { margin: 0; }
+h1 { margin: 0 0 .5rem; font-size: 1.5rem; }
+h2 { font-size: 1rem; margin: 0 0 .75rem; }
+button {
+  font: inherit; cursor: pointer; border: 0; border-radius: 8px;
+  background: var(--accent); color: #fff; padding: .6rem 1rem;
+}
+button:disabled { opacity: .55; cursor: progress; }
+button.lien { background: none; color: var(--accent); padding: .25rem .5rem; }
+input, textarea {
+  font: inherit; color: inherit; background: var(--surface);
+  border: 1px solid var(--bord); border-radius: 8px; padding: .6rem .75rem; width: 100%;
+}
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.discret { color: var(--discret); }
+.petit { font-size: .85rem; }
+.erreur { color: var(--erreur); min-height: 1.2em; }
+.visuellement-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.carte { background: var(--surface); border: 1px solid var(--bord); border-radius: var(--rayon); padding: 1.5rem; }
+
+/* Connexion */
+.connexion { min-height: 100vh; display: grid; place-items: center; padding: 1rem; }
+.connexion form { width: min(420px, 100%); display: grid; gap: .6rem; }
+
+/* Mise en page : conversation + alertes */
+.application {
+  display: grid; height: 100vh;
+  grid-template-columns: 1fr 340px; grid-template-rows: auto 1fr;
+  grid-template-areas: "entete entete" "conversation alertes";
+}
+@media (max-width: 900px) {
+  .application { grid-template-columns: 1fr; grid-template-rows: auto 1fr auto;
+                 grid-template-areas: "entete" "conversation" "alertes"; height: auto; min-height: 100vh; }
+}
+.entete {
+  grid-area: entete; display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;
+  padding: .75rem 1.25rem; background: var(--surface); border-bottom: 1px solid var(--bord);
+}
+.profil { background: var(--accent-clair); color: var(--accent); border-radius: 999px; padding: .2rem .7rem; font-size: .9rem; }
+.etat { font-size: .85rem; color: var(--discret); margin-left: auto; }
+.etat.ok::before { content: "● "; color: var(--ok); }
+.etat.attente::before { content: "● "; color: var(--refus); }
+.etat.ko::before { content: "● "; color: var(--erreur); }
+
+.conversation { grid-area: conversation; display: flex; flex-direction: column; min-height: 0; }
+.fil { flex: 1; overflow-y: auto; padding: 1.25rem; display: flex; flex-direction: column; gap: 1rem; }
+.bienvenue { max-width: 720px; }
+.exemples { display: flex; flex-wrap: wrap; gap: .5rem; }
+.exemples button { background: var(--surface); color: var(--accent); border: 1px solid var(--bord); font-size: .9rem; text-align: left; }
+.saisie { display: flex; gap: .75rem; padding: 1rem 1.25rem; border-top: 1px solid var(--bord); background: var(--surface); }
+.saisie textarea { resize: vertical; }
+
+/* Messages */
+.question { align-self: flex-end; max-width: 80%; background: var(--accent); color: #fff;
+            padding: .6rem .9rem; border-radius: var(--rayon) var(--rayon) 2px var(--rayon); white-space: pre-wrap; }
+.reponse { max-width: 900px; background: var(--surface); border: 1px solid var(--bord);
+           border-radius: var(--rayon); padding: 1rem 1.1rem; }
+.reponse.refus { background: var(--refus-fond); border-color: var(--refus); }
+.reponse.erreur-reponse { background: var(--erreur-fond); border-color: var(--erreur); }
+.reponse .texte { white-space: pre-wrap; margin: 0 0 .5rem; font-size: 1.05rem; }
+.reponse .titre-refus { font-weight: 600; color: var(--refus); margin: 0 0 .25rem; }
+.meta { display: flex; flex-wrap: wrap; gap: .5rem; font-size: .8rem; color: var(--discret); margin-bottom: .5rem; }
+.badge { border: 1px solid var(--bord); border-radius: 999px; padding: .05rem .55rem; }
+.badge.kpi { border-color: var(--accent); color: var(--accent); }
+.en-cours { color: var(--discret); font-style: italic; }
+
+table { border-collapse: collapse; margin: .5rem 0; font-size: .9rem; max-width: 100%; display: block; overflow-x: auto; }
+th, td { border-bottom: 1px solid var(--bord); padding: .35rem .7rem; text-align: left; }
+td.nombre { text-align: right; font-variant-numeric: tabular-nums; }
+th { color: var(--discret); font-weight: 600; }
+
+details { margin-top: .4rem; border-top: 1px dashed var(--bord); padding-top: .4rem; }
+summary { cursor: pointer; color: var(--accent); font-size: .9rem; }
+details ul, details ol { margin: .4rem 0; padding-left: 1.3rem; font-size: .9rem; }
+.etape-ok { color: var(--ok); font-weight: 600; }
+.etape-ko { color: var(--refus); font-weight: 600; }
+.etape-neutre { color: var(--discret); font-weight: 600; }
+pre { background: var(--fond); padding: .6rem; border-radius: 6px; overflow-x: auto; font-size: .82rem; white-space: pre-wrap; }
+
+/* Alertes */
+.alertes { grid-area: alertes; border-left: 1px solid var(--bord); padding: 1.25rem; overflow-y: auto; background: var(--surface); }
+.alerte { border-left: 4px solid var(--bord); padding: .4rem .7rem; margin-bottom: .75rem; font-size: .88rem; }
+.alerte.critique { border-color: var(--erreur); }
+.alerte.élevée { border-color: var(--refus); }
+.alerte.modérée { border-color: var(--accent); }
+.alerte .quand { color: var(--discret); font-size: .8rem; }

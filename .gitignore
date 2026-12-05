@@ -37,3 +37,4 @@ mlruns/
 
 # Jetons de l API (empreintes, propres à chaque machine : python -m src.api.auth ajouter ...)
 config/api_users.yaml
+data/api_users.yaml

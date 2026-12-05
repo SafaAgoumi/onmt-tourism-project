@@ -22,6 +22,7 @@ RUN pip install -r requirements.txt
 
 # Code, configuration, jeux d'évaluation et tests
 COPY src/ src/
+COPY app/ app/
 COPY config/ config/
 COPY eval/ eval/
 COPY tests/ tests/

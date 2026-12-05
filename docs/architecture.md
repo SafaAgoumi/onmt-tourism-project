@@ -5,7 +5,7 @@
 ```
                          ┌─────────────────────────────┐
                          │   Interface Utilisateur     │
-                         │    (Streamlit / Chainlit)   │
+                         │ (page web servie par l'API) │
                          └──────────────┬──────────────┘
                                         │
                          ┌──────────────▼──────────────┐

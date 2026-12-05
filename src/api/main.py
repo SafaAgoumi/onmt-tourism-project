@@ -10,6 +10,8 @@ Points d'entrée
 - GET  /moi       le profil associé au jeton (rôle, région, tables accessibles)
 - POST /question  une question en français -> réponse sourcée, ou refus expliqué
 - GET  /alertes   les alertes du monitoring, limitées au périmètre du profil
+- GET  /app/      l'interface de conversation (dossier app/ : HTML, CSS, JS sans
+                  ressource externe) ; « / » y redirige
 
 Choix expliqués
 ---------------
@@ -35,11 +37,14 @@ import threading
 import time
 from collections.abc import Callable
 from contextlib import asynccontextmanager, nullcontext
+from pathlib import Path
 from typing import Annotated, Any, Literal
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.encoders import jsonable_encoder
+from fastapi.responses import RedirectResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from src.api.auth import TokenStore
@@ -48,6 +53,15 @@ from src.llm.client import LLMUnavailableError, get_llm_client
 from src.llm.deadline import DeadlineLLM, QuestionTimeout
 from src.security.rbac import UserContext
 
+APP_DIR = Path(__file__).resolve().parent.parent.parent / "app"
+# En-têtes de l'interface : la page ne charge que ses propres fichiers (aucun script
+# injecté ne peut s'exécuter ni envoyer de données ailleurs) et ne peut pas être
+# affichée dans le cadre d'un autre site.
+UI_HEADERS = {
+    "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+}
 MAX_ROWS = int(os.getenv("API_MAX_ROWS", "500"))
 QUEUE_TIMEOUT_S = float(os.getenv("API_QUEUE_TIMEOUT", "180"))
 QUESTION_TIMEOUT_S = float(os.getenv("API_QUESTION_TIMEOUT", "90"))
@@ -68,6 +82,7 @@ class Reponse(BaseModel):
     refusal_reason: str | None = None
     refusal_layer: str | None = None
     sql: str | None = None
+    colonnes: list[str] = []
     data: list[list[Any]] = []
     lignes_total: int = 0
     tronque: bool = False
@@ -247,6 +262,21 @@ def create_app(pipeline=None, llm_client=None, tokens: TokenStore | None = None,
             visibles = [a for a in visibles if a.severite == severite]
         return jsonable_encoder({"nombre": len(visibles),
                                  "alertes": [a.as_dict() for a in visibles[:limite]]})
+
+    # -- interface ----------------------------------------------------------------
+    if APP_DIR.is_dir():
+        app.mount("/app", StaticFiles(directory=APP_DIR, html=True), name="interface")
+
+        @app.get("/", include_in_schema=False)
+        def accueil():
+            return RedirectResponse("/app/")
+
+        @app.middleware("http")
+        async def ui_headers(request: Request, call_next):
+            response = await call_next(request)
+            if request.url.path.startswith("/app"):
+                response.headers.update(UI_HEADERS)
+            return response
 
     return app
 

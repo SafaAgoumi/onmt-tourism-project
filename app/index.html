@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Copilote ONMT</title>
+  <link rel="stylesheet" href="app.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <!-- Connexion : le jeton fourni par l'administrateur (python -m src.api.auth ajouter ...) -->
+  <main id="connexion" class="connexion">
+    <form id="form-connexion" class="carte">
+      <h1>Copilote ONMT</h1>
+      <p class="discret">Questions en français sur les données touristiques. Tout reste sur
+        cette machine : le modèle de langage est local.</p>
+      <label for="jeton">Votre jeton d'accès</label>
+      <input id="jeton" type="password" autocomplete="off" required>
+      <p class="discret petit">Le jeton est gardé seulement le temps de cet onglet.</p>
+      <button type="submit">Se connecter</button>
+      <p id="erreur-connexion" class="erreur" role="alert"></p>
+    </form>
+  </main>
+
+  <div id="application" class="application" hidden>
+    <header class="entete">
+      <strong>Copilote ONMT</strong>
+      <span id="profil" class="profil"></span>
+      <span id="etat" class="etat" title="État du service"></span>
+      <button id="deconnexion" class="lien" type="button">Se déconnecter</button>
+    </header>
+
+    <section class="conversation" aria-label="Conversation">
+      <div id="fil" class="fil" aria-live="polite">
+        <div class="bienvenue">
+          <p>Posez une question sur les arrivées, l'hôtellerie, l'aérien, les campagnes ou le
+            budget. Chaque réponse cite ses sources et montre son raisonnement.</p>
+          <div id="exemples" class="exemples"></div>
+        </div>
+      </div>
+      <form id="form-question" class="saisie">
+        <label for="question" class="visuellement-cache">Votre question</label>
+        <textarea id="question" rows="2" maxlength="500" required
+                  placeholder="Ex. : Combien de touristes français sont arrivés en 2023 ?"></textarea>
+        <button id="envoyer" type="submit">Envoyer</button>
+      </form>
+    </section>
+
+    <aside class="alertes" aria-label="Alertes">
+      <h2>Alertes de votre périmètre</h2>
+      <div id="liste-alertes" class="discret">Chargement…</div>
+    </aside>
+  </div>
+</body>
+</html>

@@ -122,8 +122,41 @@ class TestQuestion(ApiTestCase):
         regional = self.ask(QUESTION_G01, who="souss", role="Direction").json()["data"][0][0]
         self.assertLess(float(regional), float(national))
 
+    def test_noms_de_colonnes_renvoyes(self):
+        self.assertEqual(self.ask(QUESTION_G01).json()["colonnes"], ["total_arrivals"])
+
     def test_question_trop_courte(self):
         self.assertEqual(self.ask("?").status_code, 422)
+
+
+class TestInterface(ApiTestCase):
+    def test_accueil_redirige_vers_l_interface(self):
+        r = self.client.get("/", follow_redirects=False)
+        self.assertEqual((r.status_code, r.headers["location"]), (307, "/app/"))
+
+    def test_page_servie_avec_en_tetes_de_securite(self):
+        r = self.client.get("/app/")
+        self.assertEqual(r.status_code, 200)
+        self.assertIn("Copilote ONMT", r.text)
+        self.assertIn("default-src 'self'", r.headers["content-security-policy"])
+        self.assertEqual(r.headers["x-content-type-options"], "nosniff")
+        self.assertEqual(self.client.get("/app/app.js").status_code, 200)
+
+    def test_page_sans_ressource_externe_ni_html_injecte(self):
+        """Rien n'est chargé depuis Internet, et le texte des réponses n'est jamais
+        interprété comme du HTML (textContent, pas innerHTML)."""
+        app_dir = Path(__file__).resolve().parent.parent / "app"
+        for name in ("index.html", "app.js", "app.css"):
+            text = (app_dir / name).read_text(encoding="utf-8")
+            self.assertNotRegex(text, r"(src|href)=[\"']https?://", name)
+            self.assertNotIn("@import", text, name)
+        js = (app_dir / "app.js").read_text(encoding="utf-8")
+        for dangerous in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval("):
+            self.assertNotIn(dangerous, js)
+
+    def test_documentation_sans_politique_stricte(self):
+        """/docs charge Swagger depuis un CDN : la politique stricte ne vise que /app."""
+        self.assertNotIn("content-security-policy", self.client.get("/docs").headers)
 
 
 class SlowPipeline:

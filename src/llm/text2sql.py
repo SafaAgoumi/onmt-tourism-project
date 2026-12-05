@@ -264,6 +264,7 @@ class Text2SQLPipeline:
                 "question": user_question,
                 "sql": generated_sql,
                 "data": results,
+                "colonnes": list(getattr(results, "columns", [])),
                 "answer": self._format_result_text(results, generated_sql)
             }, corrections)
 
@@ -327,6 +328,7 @@ class Text2SQLPipeline:
                     "indicateur": kpi_info, "corrections": []}
         step("Vérification du résultat (couche C)", "OK", "résultat non vide")
         return {"status": "SUCCESS", "question": question, "sql": sql, "data": results,
+                "colonnes": list(getattr(results, "columns", [])),
                 "answer": self._format_result_text(results, sql), "indicateur": kpi_info, "corrections": []}
 
     def _execute_with_repair(self, sql: str, user: UserContext, question: str, step):

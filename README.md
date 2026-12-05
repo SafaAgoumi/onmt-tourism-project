@@ -31,7 +31,7 @@ onmpt_pedagogique/
 │   ├── monitoring/    # alertes proactives (détection d'anomalies, diffusion par profil)
 │   ├── reports/       # (à faire) génération de notes / PDF
 │   └── api/           # API FastAPI : jetons, profils, questions, alertes
-├── app/               # (à faire) interface conversationnelle
+├── app/               # interface de conversation (HTML/CSS/JS, servie par l'API sur /app/)
 ├── tests/             # tests unitaires (unittest)
 └── docs/              # architecture, cahier des charges pédagogique
 ```
@@ -83,6 +83,35 @@ python eval/run_rbac_attacks.py
 python -m src.monitoring.alerts --role Regional --region REG09
 python eval/run_alert_eval.py
 ```
+
+## Interface de conversation
+
+```powershell
+python -m src.api.auth ajouter dg_01 Direction     # une fois : créer un jeton
+uvicorn src.api.main:app --port 8000               # puis ouvrir http://localhost:8000
+```
+
+La page (`app/`) est servie par l'API elle-même : rien de plus à installer, et elle
+passe par les mêmes contrôles (jeton, profil, RBAC, audit). Chaque réponse montre :
+le chiffre ou un tableau, un badge « Indicateur validé » (couche KPI) ou « Requête
+générée » (Text-to-SQL), puis, en dépliant, les **sources** (fichiers, filtres,
+formules), le **raisonnement** étape par étape et la **requête SQL**. Les refus
+(question hors périmètre, donnée inexistante, autre région) sont affichés avec leur
+motif. À droite, les alertes du monitoring limitées au profil connecté.
+
+Pourquoi une page simple plutôt que Streamlit ou Chainlit : l'API fait déjà tout le
+travail (jetons, profils, contrôles) ; une page HTML/JS sans dépendance n'ajoute rien à
+installer et ne duplique pas la sécurité. Trois règles :
+
+- **Aucune ressource externe** : ni police, ni bibliothèque, ni CDN. Une politique de
+  sécurité stricte (`Content-Security-Policy: default-src 'self'`) l'impose au
+  navigateur. Seule la page `/docs` (Swagger) charge ses scripts depuis Internet.
+- **Aucun HTML injecté** : le texte des réponses est inséré avec `textContent`, jamais
+  `innerHTML` ; un test le vérifie.
+- **Jeton en `sessionStorage`** : il disparaît à la fermeture de l'onglet.
+
+Avec Docker : `docker compose up api`, puis
+`docker compose run --rm api python -m src.api.auth ajouter dg_01 Direction`.
 
 ## API HTTP
 
@@ -433,4 +462,5 @@ pays CLDR en français, villes OpenFlights) sont versionnés. Pour les reconstru
 | Alertes proactives (`src/monitoring/alerts.py`) | ✅ 6/6 anomalies injectées retrouvées, 0 fausse alerte |
 | Assistant documentaire RAG (`src/rag/`) | 🟨 recherche embeddings succès@1 77 % / @3 100 % (BM25 62 % / 81 %), hybride tables gold@5 100 % ; réponses bien sourcées 21/26, hors corpus refusées 3/4 ; RAGAS (juge local 3B) : fidélité indicative seulement, pertinence inexploitable |
 | API HTTP (`src/api/`, FastAPI) | ✅ jetons par profil, une question à la fois (503 au-delà de l'attente), alertes filtrées par périmètre ; k6 : API seule 0,08 s par question, avec le LLM local médiane 16 s (KPI) mais jusqu'à 4 min hors couche KPI, d'où un budget de 90 s par question et un préchauffage au démarrage |
-| Multi-agents, rapports, interface | ⬜ à faire |
+| Interface de conversation (`app/`) | ✅ connexion par jeton, réponses avec tableau, sources, raisonnement et SQL, refus expliqués, alertes du profil ; aucune ressource externe |
+| Multi-agents, rapports | ⬜ à faire |

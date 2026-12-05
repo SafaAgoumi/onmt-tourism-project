@@ -75,6 +75,12 @@ class RegionViolationException(SecurityException):
     """Tentative d'accès hors du périmètre territorial autorisé."""
 
 
+class QueryResult(list):
+    """Lignes du résultat (une liste, comme avant) + noms des colonnes (`columns`),
+    pour que l'interface puisse afficher un tableau lisible."""
+    columns: List[str] = []
+
+
 # ==============================================================================
 # CONTEXTE UTILISATEUR
 # ==============================================================================
@@ -231,7 +237,9 @@ class RBACEngine:
             text = self.validate(sql, user, prompt_text)
             con = self.sandbox_connection(user)
             try:
-                result = con.execute(text).fetchall()
+                cur = con.execute(text)
+                result = QueryResult(cur.fetchall())
+                result.columns = [d[0] for d in (cur.description or [])]
             except duckdb.PermissionException as e:
                 raise DangerousQueryException(
                     f"Accès à une ressource externe (fichier, extension, base) interdit : {e}") from e
