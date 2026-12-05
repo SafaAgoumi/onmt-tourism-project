@@ -30,7 +30,7 @@ onmpt_pedagogique/
 │   ├── agents/        # (à faire) orchestration multi-agents
 │   ├── monitoring/    # alertes proactives (détection d'anomalies, diffusion par profil)
 │   ├── reports/       # (à faire) génération de notes / PDF
-│   └── api/           # (à faire) API FastAPI
+│   └── api/           # API FastAPI : jetons, profils, questions, alertes
 ├── app/               # (à faire) interface conversationnelle
 ├── tests/             # tests unitaires (unittest)
 └── docs/              # architecture, cahier des charges pédagogique
@@ -83,6 +83,45 @@ python eval/run_rbac_attacks.py
 python -m src.monitoring.alerts --role Regional --region REG09
 python eval/run_alert_eval.py
 ```
+
+## API HTTP
+
+Le copilote est aussi accessible par HTTP, pour une interface ou un outil tiers.
+Tout reste sur la machine : l'API appelle le même pipeline et le même LLM local.
+
+```bash
+# 1. Créer un jeton par collègue (affiché une seule fois ; seule son empreinte
+#    SHA-256 est gardée, dans config/api_users.yaml, fichier hors Git)
+python -m src.api.auth ajouter dg_01 Direction
+python -m src.api.auth ajouter reg_souss Regional --region REG09
+
+# 2. Lancer le serveur, puis ouvrir http://localhost:8000/docs
+uvicorn src.api.main:app --port 8000
+
+# 3. Poser une question
+curl -X POST localhost:8000/question -H "Authorization: Bearer <jeton>"      -H "Content-Type: application/json"      -d '{"question": "Combien de touristes français sont arrivés en 2023 ?"}'
+```
+
+| Point d'entrée | Rôle |
+|---|---|
+| `GET /sante` | entrepôt et LLM prêts ? (sans jeton) |
+| `GET /moi` | profil du jeton : rôle, région, tables accessibles |
+| `POST /question` | réponse sourcée (SQL, sources, raisonnement, formule) ou refus expliqué |
+| `GET /alertes` | alertes du monitoring dans le périmètre du profil (`?severite=critique`) |
+
+Trois choix à retenir :
+
+- **Le profil vient du jeton, jamais de la requête.** Un délégué régional qui écrit
+  `"role": "Direction"` dans sa requête reste limité à sa région (test
+  `test_role_declare_dans_la_requete_ignore`).
+- **Une question à la fois.** Sur un processeur sans carte graphique, deux générations
+  en parallèle ne vont pas plus vite et doublent la mémoire. Les questions attendent leur
+  tour ; après `API_QUEUE_TIMEOUT` secondes (180 par défaut), l'API répond 503 avec
+  `Retry-After`.
+- **Tout est tracé.** Jetons refusés (`AUTH_REFUSEE`), réponses et alertes diffusées vont
+  dans le journal d'audit. L'écriture du journal est verrouillée : sans verrou, deux
+  requêtes simultanées pouvaient prendre le même numéro de ligne (test
+  `test_ecritures_simultanees_chaine_intacte`, qui échoue sans le verrou).
 
 ## Alertes proactives
 
@@ -322,4 +361,5 @@ pays CLDR en français, villes OpenFlights) sont versionnés. Pour les reconstru
 | Réponses sourcées et raisonnement affiché | ✅ sources citées sur 100 % des réponses chiffrées |
 | Alertes proactives (`src/monitoring/alerts.py`) | ✅ 6/6 anomalies injectées retrouvées, 0 fausse alerte |
 | Assistant documentaire RAG (`src/rag/`) | 🟨 recherche embeddings succès@1 77 % / @3 100 % (BM25 62 % / 81 %), hybride tables gold@5 100 % ; réponses bien sourcées 21/26, hors corpus refusées 3/4 ; RAGAS (juge local 3B) : fidélité indicative seulement, pertinence inexploitable |
+| API HTTP (`src/api/`, FastAPI) | ✅ jetons par profil, une question à la fois (503 au-delà de l'attente), alertes filtrées par périmètre ; test de charge k6 à faire |
 | Multi-agents, rapports, interface | ⬜ à faire |

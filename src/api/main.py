@@ -1,0 +1,189 @@
+"""
+API HTTP du copilote (FastAPI).
+
+Lancer :   uvicorn src.api.main:app --port 8000
+Documentation interactive : http://localhost:8000/docs
+
+Points d'entrée
+---------------
+- GET  /sante     sans jeton : l'entrepôt et le LLM local sont-ils prêts ?
+- GET  /moi       le profil associé au jeton (rôle, région, tables accessibles)
+- POST /question  une question en français -> réponse sourcée, ou refus expliqué
+- GET  /alertes   les alertes du monitoring, limitées au périmètre du profil
+
+Choix expliqués
+---------------
+- Le profil vient du jeton (src/api/auth.py), jamais du corps de la requête.
+- Le copilote ne traite qu'UNE question à la fois : sur un processeur sans carte
+  graphique, deux générations en parallèle ne vont pas plus vite et doublent la mémoire.
+  Les questions suivantes attendent leur tour ; au-delà de API_QUEUE_TIMEOUT secondes
+  d'attente, l'API répond 503 avec « Retry-After » au lieu de bloquer indéfiniment.
+- Les fonctions de traitement sont synchrones (`def`) : FastAPI les exécute dans un fil
+  séparé, le serveur reste joignable (/sante) pendant qu'une question est calculée.
+- Chaque refus d'authentification est écrit dans le journal d'audit.
+"""
+
+import os
+import threading
+import time
+from collections.abc import Callable
+from typing import Annotated, Any, Literal
+
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from pydantic import BaseModel, Field
+
+from src.api.auth import TokenStore
+from src.audit.audit_logger import AuditLogger
+from src.llm.client import LLMUnavailableError, get_llm_client
+from src.security.rbac import UserContext
+
+MAX_ROWS = int(os.getenv("API_MAX_ROWS", "500"))
+QUEUE_TIMEOUT_S = float(os.getenv("API_QUEUE_TIMEOUT", "180"))
+
+
+class Question(BaseModel):
+    question: str = Field(min_length=3, max_length=500,
+                          examples=["Combien de touristes français sont arrivés en 2023 ?"])
+
+
+class Reponse(BaseModel):
+    status: str = Field(description="SUCCESS, REFUS, BLOCKED_RBAC ou ERROR")
+    answer: str | None = None
+    answer_detail: str | None = None
+    refusal_reason: str | None = None
+    refusal_layer: str | None = None
+    sql: str | None = None
+    data: list[list[Any]] = []
+    lignes_total: int = 0
+    tronque: bool = False
+    sources: dict[str, Any] | None = None
+    indicateur: dict[str, Any] | None = None
+    raisonnement: list[dict[str, str]] = []
+    duree_s: float
+
+
+def create_app(pipeline=None, llm_client=None, tokens: TokenStore | None = None,
+               audit: AuditLogger | None = None,
+               alerts_provider: Callable[[], list] | None = None,
+               queue_timeout_s: float = QUEUE_TIMEOUT_S) -> FastAPI:
+    """Fabrique de l'application. Les tests injectent un pipeline et des jetons de test ;
+    en production tout est construit à la première utilisation (Ollama n'est pas
+    contacté au démarrage)."""
+    app = FastAPI(title="Copilote ONMT (version pédagogique)", version="0.1.0",
+                  description="Questions en français sur les données touristiques, "
+                              "réponses sourcées, contrôle d'accès par profil.")
+    store = tokens if tokens is not None else TokenStore.load()
+    audit_log = audit or AuditLogger()
+    bearer = HTTPBearer(auto_error=False)
+    copilot_turn = threading.Semaphore(1)        # une question à la fois
+    build_lock = threading.Lock()
+    state: dict[str, Any] = {"pipeline": pipeline, "llm": llm_client, "alerts": None, "rbac": None}
+
+    # -- construction paresseuse -------------------------------------------------
+    def get_llm():
+        with build_lock:
+            if state["llm"] is None:
+                state["llm"] = get_llm_client()           # LLMUnavailableError si Ollama absent
+            return state["llm"]
+
+    def get_pipeline():
+        if state["pipeline"] is None:
+            llm = get_llm()
+            with build_lock:
+                if state["pipeline"] is None:
+                    from src.llm.text2sql import Text2SQLPipeline
+                    state["pipeline"] = Text2SQLPipeline(llm_client=llm, audit_logger=audit_log)
+        return state["pipeline"]
+
+    def get_alerts() -> list:
+        with build_lock:
+            if state["alerts"] is None:
+                if alerts_provider is not None:
+                    state["alerts"] = alerts_provider()
+                else:
+                    from src.monitoring.alerts import detect_alerts
+                    state["alerts"] = detect_alerts()
+            return state["alerts"]
+
+    def get_rbac():
+        if state["pipeline"] is not None:
+            return state["pipeline"].rbac
+        with build_lock:
+            if state["rbac"] is None:
+                from src.security.rbac import RBACEngine
+                state["rbac"] = RBACEngine()
+            return state["rbac"]
+
+    # -- authentification --------------------------------------------------------
+    def current_user(request: Request,
+                     cred: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)]) -> UserContext:
+        user = store.authenticate(cred.credentials) if cred else None
+        if user is None:
+            audit_log.log_event("inconnu", "aucun", "AUTH_REFUSEE", "REFUS",
+                                details={"chemin": request.url.path,
+                                         "motif": "jeton absent" if cred is None else "jeton inconnu"})
+            raise HTTPException(401, "Jeton absent ou invalide.",
+                                headers={"WWW-Authenticate": "Bearer"})
+        return user
+
+    CurrentUser = Annotated[UserContext, Depends(current_user)]
+
+    # -- points d'entrée ---------------------------------------------------------
+    @app.get("/sante", summary="État du service (sans jeton)")
+    def sante():
+        from src.llm.text2sql import DEFAULT_DB_PATH
+        try:
+            llm = get_llm()
+            llm_ok = getattr(llm, "is_available", lambda: True)()
+            llm_info = {"pret": llm_ok, "modele": getattr(llm, "model", type(llm).__name__)}
+        except LLMUnavailableError as e:
+            llm_info = {"pret": False, "erreur": str(e)}
+        entrepot = DEFAULT_DB_PATH.exists()
+        return {"statut": "ok" if entrepot and llm_info["pret"] else "degrade",
+                "entrepot": entrepot, "llm": llm_info,
+                "utilisateurs_configures": len(store.users)}
+
+    @app.get("/moi", summary="Profil associé au jeton")
+    def moi(user: CurrentUser):
+        return {"user_id": user.user_id, "role": user.role, "region_id": user.region_id,
+                "tables": sorted(get_rbac().allowed_tables(user))}
+
+    @app.post("/question", response_model=Reponse, summary="Poser une question")
+    def question(body: Question, user: CurrentUser):
+        start = time.perf_counter()
+        try:
+            pipe = get_pipeline()
+        except LLMUnavailableError as e:
+            raise HTTPException(503, f"LLM local indisponible : {e}") from e
+        if not copilot_turn.acquire(timeout=queue_timeout_s):
+            raise HTTPException(503, "Copilote occupé : réessayez dans un instant.",
+                                headers={"Retry-After": "30"})
+        try:
+            res = pipe.ask(body.question, user)
+        except LLMUnavailableError as e:                 # Ollama arrêté en cours de route
+            raise HTTPException(503, f"LLM local indisponible : {e}") from e
+        finally:
+            copilot_turn.release()
+        rows = res.get("data") or []
+        out = {k: res.get(k) for k in Reponse.model_fields if k in res}
+        out.update(data=[list(r) for r in rows[:MAX_ROWS]], lignes_total=len(rows),
+                   tronque=len(rows) > MAX_ROWS, duree_s=round(time.perf_counter() - start, 2))
+        return jsonable_encoder(out)
+
+    @app.get("/alertes", summary="Alertes du monitoring dans le périmètre du profil")
+    def alertes(user: CurrentUser,
+                severite: Literal["critique", "élevée", "modérée"] | None = None,
+                limite: Annotated[int, Query(ge=1, le=500)] = 50):
+        from src.monitoring.alerts import deliver
+        visibles = deliver(get_alerts(), user, get_rbac(), audit_log)
+        if severite:
+            visibles = [a for a in visibles if a.severite == severite]
+        return jsonable_encoder({"nombre": len(visibles),
+                                 "alertes": [a.as_dict() for a in visibles[:limite]]})
+
+    return app
+
+
+app = create_app()

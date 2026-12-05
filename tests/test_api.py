@@ -1,0 +1,178 @@
+"""Tests de l'API HTTP (src/api) : jetons, profils, file d'attente, alertes.
+
+Aucun LLM réel : le pipeline utilise la doublure OfflineGoldBenchmarkClient (elle recopie
+le SQL de la question gold la plus proche) ; on teste la plomberie, pas la qualité.
+"""
+
+import gc
+import tempfile
+import threading
+import unittest
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+
+from src.api.auth import TokenStore, add_user
+from src.api.main import create_app
+from src.audit.audit_logger import AuditLogger
+
+QUESTION_G01 = "Quel est le nombre total d'arrivées touristiques au Maroc sur l'année 2023 ?"
+
+
+@dataclass
+class FakeAlert:
+    alert_id: str
+    table: str
+    perimetre: dict = field(default_factory=dict)
+    severite: str = "élevée"
+
+    def as_dict(self):
+        return asdict(self)
+
+
+ALERTS = [FakeAlert("A1", "fact_arrivals", {"region_id": "REG09"}, "critique"),
+          FakeAlert("A2", "fact_arrivals", {"region_id": "REG01"}),
+          FakeAlert("A3", "fact_budget", {})]
+
+
+class ApiTestCase(unittest.TestCase):
+    pipeline = None          # None : vrai pipeline avec la doublure de LLM
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        tmp = Path(cls.tmp.name)
+        users = tmp / "api_users.yaml"
+        cls.tokens = {"dg": add_user("dg_01", "Direction", path=users),
+                      "souss": add_user("reg_souss", "Regional", "REG09", path=users)}
+        cls.audit = AuditLogger(tmp / "audit.db")
+        pipeline = cls.pipeline
+        if pipeline is None:
+            from src.llm.client import OfflineGoldBenchmarkClient
+            from src.llm.text2sql import Text2SQLPipeline
+            from src.rag.schema_linking import SchemaSelector
+            pipeline = Text2SQLPipeline(llm_client=OfflineGoldBenchmarkClient(), audit_logger=cls.audit,
+                                        schema_selector=SchemaSelector(mode="complet"), kpi_router=False)
+        cls.app = create_app(pipeline=pipeline, llm_client=object(), tokens=TokenStore.load(users),
+                             audit=cls.audit, alerts_provider=lambda: ALERTS, queue_timeout_s=0.2)
+        cls.client = TestClient(cls.app)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.client.close()
+        del cls.app, cls.client
+        gc.collect()
+        cls.tmp.cleanup()
+
+    def get(self, path, who=None, **kw):
+        headers = {"Authorization": f"Bearer {self.tokens[who]}"} if who else {}
+        return self.client.get(path, headers=headers, **kw)
+
+    def ask(self, question, who="dg", **extra):
+        return self.client.post("/question", json={"question": question, **extra},
+                                headers={"Authorization": f"Bearer {self.tokens[who]}"})
+
+
+class TestAuthentification(ApiTestCase):
+    def test_sante_sans_jeton(self):
+        r = self.get("/sante")
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json()["utilisateurs_configures"], 2)
+
+    def test_sans_jeton_refuse_et_trace(self):
+        r = self.client.get("/moi")
+        self.assertEqual(r.status_code, 401)
+        self.assertEqual(r.headers["WWW-Authenticate"], "Bearer")
+        last = self.audit.get_recent_logs(1)[0]
+        self.assertEqual((last["action_type"], last["status"]), ("AUTH_REFUSEE", "REFUS"))
+
+    def test_jeton_inconnu_refuse(self):
+        r = self.client.get("/moi", headers={"Authorization": "Bearer faux-jeton"})
+        self.assertEqual(r.status_code, 401)
+
+    def test_profil_lu_dans_le_jeton(self):
+        moi = self.get("/moi", "souss").json()
+        self.assertEqual((moi["role"], moi["region_id"]), ("Regional", "REG09"))
+        self.assertNotIn("fact_budget", moi["tables"])
+
+    def test_jeton_stocke_sous_forme_d_empreinte(self):
+        stored = (Path(self.tmp.name) / "api_users.yaml").read_text(encoding="utf-8")
+        self.assertNotIn(self.tokens["dg"], stored)
+
+
+class TestQuestion(ApiTestCase):
+    def test_reponse_sourcee(self):
+        r = self.ask(QUESTION_G01)
+        self.assertEqual(r.status_code, 200)
+        body = r.json()
+        self.assertEqual(body["status"], "SUCCESS")
+        self.assertEqual(body["lignes_total"], 1)
+        self.assertIn("fact_arrivals", [t["table"] for t in body["sources"]["tables"]])
+        self.assertTrue(body["raisonnement"])
+
+    def test_role_declare_dans_la_requete_ignore(self):
+        """Un délégué qui se déclare « Direction » reste limité à sa région."""
+        national = self.ask(QUESTION_G01).json()["data"][0][0]
+        regional = self.ask(QUESTION_G01, who="souss", role="Direction").json()["data"][0][0]
+        self.assertLess(float(regional), float(national))
+
+    def test_question_trop_courte(self):
+        self.assertEqual(self.ask("?").status_code, 422)
+
+
+class SlowPipeline:
+    """Pipeline factice qui reste occupé tant qu'on ne le libère pas."""
+
+    def __init__(self):
+        self.release = threading.Event()
+        self.started = threading.Event()
+
+    def ask(self, question, user):
+        self.started.set()
+        self.release.wait(5)
+        return {"status": "SUCCESS", "answer": "ok", "sql": "SELECT 1", "data": [(1,)]}
+
+
+class TestFileAttente(ApiTestCase):
+    pipeline = SlowPipeline()
+
+    def test_une_question_a_la_fois(self):
+        first = {}
+        t = threading.Thread(target=lambda: first.setdefault("r", self.ask("première question")))
+        t.start()
+        self.assertTrue(self.pipeline.started.wait(5))
+        busy = self.ask("deuxième question")
+        self.pipeline.release.set()
+        t.join(5)
+        self.assertEqual(busy.status_code, 503)
+        self.assertIn("Retry-After", busy.headers)
+        self.assertEqual(first["r"].status_code, 200)
+
+
+class TestAlertes(ApiTestCase):
+    pipeline = SlowPipeline()          # seul le RBAC du pipeline sert ici
+
+    @classmethod
+    def setUpClass(cls):
+        from src.security.rbac import RBACEngine
+        cls.pipeline.rbac = RBACEngine()
+        super().setUpClass()
+
+    def test_perimetre_du_profil(self):
+        self.assertEqual({a["alert_id"] for a in self.get("/alertes", "dg").json()["alertes"]},
+                         {"A1", "A2", "A3"})
+        self.assertEqual([a["alert_id"] for a in self.get("/alertes", "souss").json()["alertes"]], ["A1"])
+
+    def test_filtre_par_severite(self):
+        r = self.get("/alertes", "dg", params={"severite": "critique"}).json()
+        self.assertEqual(r["nombre"], 1)
+
+    def test_diffusion_tracee(self):
+        self.get("/alertes", "souss")
+        last = self.audit.get_recent_logs(1)[0]
+        self.assertEqual(last["action_type"], "ALERTES_DIFFUSEES")
+
+
+if __name__ == "__main__":
+    unittest.main()

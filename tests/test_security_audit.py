@@ -175,5 +175,33 @@ class TestSecurityAndAudit(unittest.TestCase):
         self.assertEqual(integrity["tampered_at_id"], 2)
         self.assertIn("Falsification de données détectée", integrity["error"])
 
+
+class TestAuditConcurrent(unittest.TestCase):
+    def test_ecritures_simultanees_chaine_intacte(self):
+        """Avec l'API, plusieurs requêtes écrivent en même temps : aucun identifiant ne doit
+        être pris deux fois et la chaîne d'empreintes doit rester valide."""
+        import threading
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+            audit = AuditLogger(Path(tmp) / "audit.db")
+            errors = []
+
+            def write(n):
+                try:
+                    for i in range(10):
+                        audit.log_event(f"u{n}", "Analyste", "TEST", "SUCCESS", details={"i": i})
+                except Exception as e:          # noqa: BLE001 — on veut voir toute erreur
+                    errors.append(e)
+
+            threads = [threading.Thread(target=write, args=(n,)) for n in range(8)]
+            for t in threads:
+                t.start()
+            for t in threads:
+                t.join()
+            self.assertEqual(errors, [])
+            integrity = audit.verify_integrity()
+            self.assertTrue(integrity["valid"])
+            self.assertEqual(integrity["count"], 80)
+
+
 if __name__ == "__main__":
     unittest.main()

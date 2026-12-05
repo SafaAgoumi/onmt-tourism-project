@@ -91,7 +91,10 @@ class AuditLogger:
 
         with self._get_connection() as conn:
             cursor = conn.cursor()
-            
+            # Verrou d'écriture dès la lecture du dernier maillon : deux requêtes simultanées
+            # (API) ne peuvent pas lire le même dernier hash et prendre le même identifiant.
+            cursor.execute("BEGIN IMMEDIATE;")
+
             # Récupération atomique du dernier hash et du prochain ID
             cursor.execute("SELECT id, curr_hash FROM audit_log ORDER BY id DESC LIMIT 1;")
             last_entry = cursor.fetchone()
