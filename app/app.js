@@ -92,6 +92,7 @@ async function connecter(nouveauJeton) {
   $("question").focus();
   verifierEtat();
   chargerAlertes();
+  chargerAnnees();
 }
 
 function deconnecter(message = "") {
@@ -260,6 +261,46 @@ function raisonnement(etapes) {
 }
 
 // ---------------------------------------------------------------------------
+// Note de conjoncture PDF (le jeton passe dans l'en-tête : on télécharge via fetch)
+// ---------------------------------------------------------------------------
+async function chargerAnnees() {
+  const select = $("annee");
+  try {
+    const d = await (await api("/rapport/annees")).json();
+    select.replaceChildren(...d.annees.map((a) => el("option", { value: a }, a)));
+    select.value = d.annees[d.annees.length - 1];
+  } catch {
+    $("form-rapport").hidden = true;
+  }
+}
+
+async function telechargerRapport() {
+  const annee = $("annee").value;
+  const etat = $("etat-rapport");
+  $("bouton-rapport").disabled = true;
+  etat.textContent = "Préparation…";
+  try {
+    const r = await api(`/rapport?annee=${encodeURIComponent(annee)}`);
+    if (!r.ok) {
+      const d = await r.json().catch(() => ({}));
+      etat.textContent = d.detail || `Erreur ${r.status}`;
+      return;
+    }
+    const url = URL.createObjectURL(await r.blob());
+    const lien = el("a", { href: url, download: `note_conjoncture_${annee}.pdf` });
+    document.body.append(lien);
+    lien.click();
+    lien.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    etat.textContent = "";
+  } catch (e) {
+    if (e.message !== "401") etat.textContent = "Service injoignable";
+  } finally {
+    $("bouton-rapport").disabled = false;
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Alertes du périmètre
 // ---------------------------------------------------------------------------
 async function chargerAlertes() {
@@ -311,5 +352,9 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
   $("deconnexion").addEventListener("click", () => deconnecter());
+  $("form-rapport").addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    telechargerRapport();
+  });
   if (jeton) connecter(jeton);
 });

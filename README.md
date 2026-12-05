@@ -29,7 +29,7 @@ onmpt_pedagogique/
 │   ├── audit/         # journal d'audit chaîné SHA-256
 │   ├── agents/        # (à faire) orchestration multi-agents
 │   ├── monitoring/    # alertes proactives (détection d'anomalies, diffusion par profil)
-│   ├── reports/       # (à faire) génération de notes / PDF
+│   ├── reports/       # notes de conjoncture PDF (chiffres validés, graphiques, sources)
 │   └── api/           # API FastAPI : jetons, profils, questions, alertes
 ├── app/               # interface de conversation (HTML/CSS/JS, servie par l'API sur /app/)
 ├── tests/             # tests unitaires (unittest)
@@ -113,6 +113,36 @@ installer et ne duplique pas la sécurité. Trois règles :
 Avec Docker : `docker compose up api`, puis
 `docker compose run --rm api python -m src.api.auth ajouter dg_01 Direction`.
 
+## Notes de conjoncture PDF
+
+Une note annuelle par profil, en PDF : l'essentiel en quelques phrases, les chiffres clés
+comparés à l'année précédente, les arrivées mois par mois, les premiers marchés
+émetteurs, les régions (profils nationaux), les alertes du monitoring, puis les formules
+et les requêtes exécutées. Exemple : [docs/exemple_note_conjoncture_2023.pdf](docs/exemple_note_conjoncture_2023.pdf).
+
+```powershell
+python -m src.reports --annee 2023                                 # Direction, national
+python -m src.reports --annee 2023 --role Regional --region REG09  # délégué de Souss-Massa
+```
+
+Dans l'interface : bouton « PDF » en haut, à côté du choix de l'année
+(API : `GET /rapport?annee=2023`).
+
+Choix expliqués :
+
+- **Les chiffres viennent de la couche KPI** (`src/semantic/metrics.yaml`), compilés par
+  le même compilateur que le copilote : la note et une réponse du copilote donnent le même
+  nombre. Chaque requête passe par le RBAC (bac à sable du profil) et l'audit : la note du
+  délégué de Souss-Massa ne contient que Souss-Massa, celle de l'analyste n'a pas de budget.
+- **Les phrases sont écrites par des règles, pas par le modèle de langage** : un modèle
+  de 3B invente parfois des nombres, et une note ne peut pas contenir un chiffre sans
+  source. Le modèle reste utile pour les questions libres, pas pour un document diffusé.
+- **Gabarit fictif** : chaque page porte « document pédagogique, données synthétiques ».
+- **Polices standard du PDF** : rien à installer, même rendu sous Windows et dans Docker.
+  Les textes venant des données sont échappés avant la mise en page.
+- **Graphiques** : l'année de la note en bleu, l'année précédente en gris (repère),
+  légende et étiquettes directes ; les valeurs exactes sont aussi dans les tableaux.
+
 ## API HTTP
 
 Le copilote est aussi accessible par HTTP, pour une interface ou un outil tiers.
@@ -137,6 +167,7 @@ curl -X POST localhost:8000/question -H "Authorization: Bearer <jeton>"      -H 
 | `GET /moi` | profil du jeton : rôle, région, tables accessibles |
 | `POST /question` | réponse sourcée (SQL, sources, raisonnement, formule) ou refus expliqué |
 | `GET /alertes` | alertes du monitoring dans le périmètre du profil (`?severite=critique`) |
+| `GET /rapport?annee=2023` | note de conjoncture PDF du périmètre (`/rapport/annees` : années possibles) |
 
 Trois choix à retenir :
 
@@ -463,4 +494,5 @@ pays CLDR en français, villes OpenFlights) sont versionnés. Pour les reconstru
 | Assistant documentaire RAG (`src/rag/`) | 🟨 recherche embeddings succès@1 77 % / @3 100 % (BM25 62 % / 81 %), hybride tables gold@5 100 % ; réponses bien sourcées 21/26, hors corpus refusées 3/4 ; RAGAS (juge local 3B) : fidélité indicative seulement, pertinence inexploitable |
 | API HTTP (`src/api/`, FastAPI) | ✅ jetons par profil, une question à la fois (503 au-delà de l'attente), alertes filtrées par périmètre ; k6 : API seule 0,08 s par question, avec le LLM local médiane 16 s (KPI) mais jusqu'à 4 min hors couche KPI, d'où un budget de 90 s par question et un préchauffage au démarrage |
 | Interface de conversation (`app/`) | ✅ connexion par jeton, réponses avec tableau, sources, raisonnement et SQL, refus expliqués, alertes du profil ; aucune ressource externe |
-| Multi-agents, rapports | ⬜ à faire |
+| Notes de conjoncture PDF (`src/reports/`) | ✅ chiffres par les formules validées dans le bac à sable du profil, 2 graphiques, alertes, formules et requêtes en annexe ; phrases par règles, sans LLM |
+| Multi-agents | ⬜ à faire |

@@ -78,6 +78,10 @@ input, textarea {
 }
 .profil { background: var(--accent-clair); color: var(--accent); border-radius: 999px; padding: .2rem .7rem; font-size: .9rem; }
 .etat { font-size: .85rem; color: var(--discret); margin-left: auto; }
+.rapport { display: flex; align-items: center; gap: .4rem; font-size: .9rem; }
+.rapport select { font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--bord);
+                  border-radius: 8px; padding: .3rem .4rem; }
+.rapport button { padding: .35rem .8rem; }
 .etat.ok::before { content: "● "; color: var(--ok); }
 .etat.attente::before { content: "● "; color: var(--refus); }
 .etat.ko::before { content: "● "; color: var(--erreur); }

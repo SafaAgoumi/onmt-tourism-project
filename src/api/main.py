@@ -10,6 +10,8 @@ Points d'entrée
 - GET  /moi       le profil associé au jeton (rôle, région, tables accessibles)
 - POST /question  une question en français -> réponse sourcée, ou refus expliqué
 - GET  /alertes   les alertes du monitoring, limitées au périmètre du profil
+- GET  /rapport   note de conjoncture PDF de l'année, dans le périmètre du profil
+                  (src/reports : chiffres par les formules validées, aucun texte du LLM)
 - GET  /app/      l'interface de conversation (dossier app/ : HTML, CSS, JS sans
                   ressource externe) ; « / » y redirige
 
@@ -42,7 +44,7 @@ from typing import Annotated, Any, Literal
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.encoders import jsonable_encoder
-from fastapi.responses import RedirectResponse
+from fastapi.responses import RedirectResponse, Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -119,6 +121,7 @@ def create_app(pipeline=None, llm_client=None, tokens: TokenStore | None = None,
     bearer = HTTPBearer(auto_error=False)
     copilot_turn = threading.Semaphore(1)        # une question à la fois
     build_lock = threading.Lock()
+    report_lock = threading.Lock()               # matplotlib (pyplot) n'est pas sûr entre fils
     state: dict[str, Any] = {"pipeline": pipeline, "llm": llm_client, "alerts": None, "rbac": None,
                              "prechargement": {"etat": "desactive"}}
 
@@ -251,6 +254,31 @@ def create_app(pipeline=None, llm_client=None, tokens: TokenStore | None = None,
                    tronque=len(rows) > MAX_ROWS, attente_s=round(waited, 3),
                    duree_s=round(time.perf_counter() - start, 3))
         return jsonable_encoder(out)
+
+    def note_builder():
+        from src.reports.note import NoteBuilder
+        return NoteBuilder(rbac=get_rbac(), audit=audit_log, alerts_provider=get_alerts)
+
+    @app.get("/rapport/annees", summary="Années pour lesquelles une note peut être produite")
+    def rapport_annees(user: CurrentUser):
+        years = note_builder().available_years()
+        return {"annees": [y for y in years if y - 1 in years]}
+
+    @app.get("/rapport", summary="Note de conjoncture PDF (périmètre du profil)",
+             response_class=Response, responses={200: {"content": {"application/pdf": {}}}})
+    def rapport(user: CurrentUser, annee: Annotated[int, Query(ge=2000, le=2100)]):
+        from src.reports.note import NoteError
+        from src.reports.pdf import render_pdf
+        try:
+            with report_lock:
+                note = note_builder().build(user, annee)
+                pdf = render_pdf(note)
+        except NoteError as e:
+            raise HTTPException(422, str(e)) from e
+        perimetre = user.region_id or "national"
+        return Response(pdf, media_type="application/pdf", headers={
+            "Content-Disposition": f'attachment; filename="note_conjoncture_{annee}_{perimetre}.pdf"',
+            "Cache-Control": "no-store"})
 
     @app.get("/alertes", summary="Alertes du monitoring dans le périmètre du profil")
     def alertes(user: CurrentUser,

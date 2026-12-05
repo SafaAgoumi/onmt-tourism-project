@@ -27,6 +27,9 @@ class FakeAlert:
     table: str
     perimetre: dict = field(default_factory=dict)
     severite: str = "élevée"
+    mois: list = field(default_factory=lambda: ["2023-02"])
+    periode: str = "février 2023"
+    message: str = "Baisse anormale"
 
     def as_dict(self):
         return asdict(self)
@@ -157,6 +160,24 @@ class TestInterface(ApiTestCase):
     def test_documentation_sans_politique_stricte(self):
         """/docs charge Swagger depuis un CDN : la politique stricte ne vise que /app."""
         self.assertNotIn("content-security-policy", self.client.get("/docs").headers)
+
+
+class TestRapport(ApiTestCase):
+    def test_annees_disponibles(self):
+        self.assertEqual(self.get("/rapport/annees", "dg").json()["annees"], [2023, 2024])
+
+    def test_pdf_du_perimetre(self):
+        r = self.get("/rapport", "souss", params={"annee": 2023})
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.headers["content-type"], "application/pdf")
+        self.assertIn("REG09", r.headers["content-disposition"])
+        self.assertTrue(r.content.startswith(b"%PDF"))
+
+    def test_annee_impossible(self):
+        self.assertEqual(self.get("/rapport", "dg", params={"annee": 2022}).status_code, 422)
+
+    def test_jeton_obligatoire(self):
+        self.assertEqual(self.client.get("/rapport", params={"annee": 2023}).status_code, 401)
 
 
 class SlowPipeline:
