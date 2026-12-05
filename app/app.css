@@ -110,6 +110,7 @@ input, textarea {
 .badge.kpi { border-color: var(--accent); color: var(--accent); }
 .en-cours { color: var(--discret); font-style: italic; }
 .badge.agents { border-color: var(--accent); background: var(--accent-clair); color: var(--accent); }
+.comprise { border-left: 3px solid var(--accent); padding: .2rem .6rem; margin-bottom: .6rem; }
 .expert h3 { font-size: 1rem; margin: .9rem 0 .25rem; }
 .expert ul { margin: .25rem 0; padding-left: 1.2rem; }
 .expert .refus-expert { color: var(--refus); margin: .25rem 0; }

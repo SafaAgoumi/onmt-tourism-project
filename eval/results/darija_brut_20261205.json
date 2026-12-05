@@ -1,0 +1,374 @@
+{
+ "resume": {
+  "mode": "brut",
+  "modele": "qwen2.5-coder:3b",
+  "gold": "5/22",
+  "pieges": "4/4",
+  "lettres_latines": "3/13",
+  "lettres_arabes": "2/9",
+  "chiffres_faux": 13,
+  "total": "9/26",
+  "secondes_mediane": 21.1
+ },
+ "details": [
+  {
+   "id": "D01",
+   "ecriture": "latine",
+   "question": "Ch7al mn touriste ja l lmaghrib f 3am 2023 ?",
+   "envoye": "Ch7al mn touriste ja l lmaghrib f 3am 2023 ?",
+   "status": "REFUS",
+   "ok": false,
+   "kpi": false,
+   "secondes": 18.5,
+   "lignes": []
+  },
+  {
+   "id": "D02",
+   "ecriture": "arabe",
+   "question": "شحال من سائح جا للمغرب فعام 2023؟",
+   "envoye": "شحال من سائح جا للمغرب فعام 2023؟",
+   "status": "SUCCESS",
+   "ok": true,
+   "kpi": true,
+   "secondes": 11.1,
+   "lignes": [
+    [
+     "14463001"
+    ]
+   ]
+  },
+  {
+   "id": "D03",
+   "ecriture": "latine",
+   "question": "Chno howa lmarché lwel li jab ktar touristes f 2023 ?",
+   "envoye": "Chno howa lmarché lwel li jab ktar touristes f 2023 ?",
+   "status": "SUCCESS",
+   "ok": false,
+   "kpi": false,
+   "secondes": 19.1,
+   "lignes": [
+    [
+     "14463001"
+    ]
+   ]
+  },
+  {
+   "id": "D04",
+   "ecriture": "arabe",
+   "question": "شحال هي الحصة ديال فرنسا من السياح لي جاو ف 2023؟",
+   "envoye": "شحال هي الحصة ديال فرنسا من السياح لي جاو ف 2023؟",
+   "status": "SUCCESS",
+   "ok": false,
+   "kpi": false,
+   "secondes": 25.1,
+   "lignes": [
+    [
+     "4710787"
+    ]
+   ]
+  },
+  {
+   "id": "D05",
+   "ecriture": "latine",
+   "question": "B ch7al f lmia tzadou les arrivées bin 2022 w 2023 ?",
+   "envoye": "B ch7al f lmia tzadou les arrivées bin 2022 w 2023 ?",
+   "status": "SUCCESS",
+   "ok": false,
+   "kpi": false,
+   "secondes": 25.6,
+   "lignes": [
+    [
+     "25313763",
+     "25313763"
+    ]
+   ]
+  },
+  {
+   "id": "D06",
+   "ecriture": "arabe",
+   "question": "شنو هوما التلاتة ديال الجهات لي جاوها كتر السياح ف 2023؟",
+   "envoye": "شنو هوما التلاتة ديال الجهات لي جاوها كتر السياح ف 2023؟",
+   "status": "SUCCESS",
+   "ok": false,
+   "kpi": true,
+   "secondes": 11.7,
+   "lignes": [
+    [
+     "14463001"
+    ]
+   ]
+  },
+  {
+   "id": "D07",
+   "ecriture": "latine",
+   "question": "Achmen chhar kan fih ktar touristes f 2023 ?",
+   "envoye": "Achmen chhar kan fih ktar touristes f 2023 ?",
+   "status": "SUCCESS",
+   "ok": false,
+   "kpi": false,
+   "secondes": 21.1,
+   "lignes": [
+    [
+     "14463001"
+    ]
+   ]
+  },
+  {
+   "id": "D08",
+   "ecriture": "latine",
+   "question": "Ch7al mn blassa f tiyarat f l'aéroport Marrakech Menara f 2023 ?",
+   "envoye": "Ch7al mn blassa f tiyarat f l'aéroport Marrakech Menara f 2023 ?",
+   "status": "SUCCESS",
+   "ok": false,
+   "kpi": false,
+   "secondes": 25.3,
+   "lignes": [
+    [
+     "10260"
+    ]
+   ]
+  },
+  {
+   "id": "D09",
+   "ecriture": "arabe",
+   "question": "أشمن شركة ديال الطيران عندها كتر البلايص للمغرب ف 2023؟",
+   "envoye": "أشمن شركة ديال الطيران عندها كتر البلايص للمغرب ف 2023؟",
+   "status": "SUCCESS",
+   "ok": false,
+   "kpi": true,
+   "secondes": 13.3,
+   "lignes": [
+    [
+     "86.77"
+    ]
+   ]
+  },
+  {
+   "id": "D10",
+   "ecriture": "latine",
+   "question": "Ch7al mn sbanyoli zaro jihat Tanja-Tetouan-L7oceima f 2023 ?",
+   "envoye": "Ch7al mn sbanyoli zaro jihat Tanja-Tetouan-L7oceima f 2023 ?",
+   "status": "SUCCESS",
+   "ok": false,
+   "kpi": false,
+   "secondes": 36.2,
+   "lignes": [
+    [
+     "2154895"
+    ]
+   ]
+  },
+  {
+   "id": "D11",
+   "ecriture": "arabe",
+   "question": "شحال من سبليوني زارو جهة طنجة تطوان الحسيمة ف 2023؟",
+   "envoye": "شحال من سبليوني زارو جهة طنجة تطوان الحسيمة ف 2023؟",
+   "status": "REFUS",
+   "ok": false,
+   "kpi": true,
+   "secondes": 29.7,
+   "lignes": []
+  },
+  {
+   "id": "D12",
+   "ecriture": "latine",
+   "question": "Ch7al mn nuitée f les hôtels f lmaghrib f 2023 ?",
+   "envoye": "Ch7al mn nuitée f les hôtels f lmaghrib f 2023 ?",
+   "status": "SUCCESS",
+   "ok": true,
+   "kpi": false,
+   "secondes": 66.2,
+   "lignes": [
+    [
+     "92860583"
+    ]
+   ]
+  },
+  {
+   "id": "D13",
+   "ecriture": "arabe",
+   "question": "شحال كانت نسبة الملء ديال الأوطيلات فالمغرب ف 2023؟",
+   "envoye": "شحال كانت نسبة الملء ديال الأوطيلات فالمغرب ف 2023؟",
+   "status": "SUCCESS",
+   "ok": false,
+   "kpi": true,
+   "secondes": 17.5,
+   "lignes": [
+    [
+     "82.74"
+    ]
+   ]
+  },
+  {
+   "id": "D14",
+   "ecriture": "latine",
+   "question": "Ch7al kan l'ADR f Mrrakch f 2023 ?",
+   "envoye": "Ch7al kan l'ADR f Mrrakch f 2023 ?",
+   "status": "SUCCESS",
+   "ok": false,
+   "kpi": false,
+   "secondes": 28.9,
+   "lignes": [
+    [
+     "0.07"
+    ]
+   ]
+  },
+  {
+   "id": "D15",
+   "ecriture": "latine",
+   "question": "Achmen jiha fiha ktar RevPAR f 2023 ?",
+   "envoye": "Achmen jiha fiha ktar RevPAR f 2023 ?",
+   "status": "SUCCESS",
+   "ok": false,
+   "kpi": false,
+   "secondes": 24.8,
+   "lignes": [
+    [
+     "70348.99999999999"
+    ]
+   ]
+  },
+  {
+   "id": "D16",
+   "ecriture": "arabe",
+   "question": "أشمن جهة فيها أقل نسبة ديال الملء ف 2023؟",
+   "envoye": "أشمن جهة فيها أقل نسبة ديال الملء ف 2023؟",
+   "status": "SUCCESS",
+   "ok": false,
+   "kpi": true,
+   "secondes": 11.9,
+   "lignes": [
+    [
+     "82.74"
+    ]
+   ]
+  },
+  {
+   "id": "D17",
+   "ecriture": "latine",
+   "question": "Ch7al mn nuitée internationale f Casa f 2023 ?",
+   "envoye": "Ch7al mn nuitée internationale f Casa f 2023 ?",
+   "status": "REFUS",
+   "ok": false,
+   "kpi": false,
+   "secondes": 18.5,
+   "lignes": []
+  },
+  {
+   "id": "D18",
+   "ecriture": "latine",
+   "question": "Ch7al dl budget engagé dyal l'ONMT f 2023 ?",
+   "envoye": "Ch7al dl budget engagé dyal l'ONMT f 2023 ?",
+   "status": "SUCCESS",
+   "ok": true,
+   "kpi": false,
+   "secondes": 19.6,
+   "lignes": [
+    [
+     "120685902"
+    ]
+   ]
+  },
+  {
+   "id": "D19",
+   "ecriture": "arabe",
+   "question": "شحال هي نسبة التنفيذ ديال الميزانية ف 2023؟",
+   "envoye": "شحال هي نسبة التنفيذ ديال الميزانية ف 2023؟",
+   "status": "SUCCESS",
+   "ok": true,
+   "kpi": false,
+   "secondes": 25.7,
+   "lignes": [
+    [
+     "89.77"
+    ]
+   ]
+  },
+  {
+   "id": "D20",
+   "ecriture": "arabe",
+   "question": "أشمن حملة إشهارية جابت أعلى ROI؟",
+   "envoye": "أشمن حملة إشهارية جابت أعلى ROI؟",
+   "status": "SUCCESS",
+   "ok": false,
+   "kpi": true,
+   "secondes": 12.3,
+   "lignes": [
+    [
+     "10.56"
+    ]
+   ]
+  },
+  {
+   "id": "D21",
+   "ecriture": "latine",
+   "question": "Ch7al dl flous t7ttat f les campagnes marketing f 2023 ?",
+   "envoye": "Ch7al dl flous t7ttat f les campagnes marketing f 2023 ?",
+   "status": "ERROR",
+   "ok": false,
+   "kpi": false,
+   "secondes": 50.4,
+   "lignes": []
+  },
+  {
+   "id": "D22",
+   "ecriture": "latine",
+   "question": "Ch7al t engagea l jiha dyal Souss-Massa f 2023 kamla ?",
+   "envoye": "Ch7al t engagea l jiha dyal Souss-Massa f 2023 kamla ?",
+   "status": "SUCCESS",
+   "ok": true,
+   "kpi": false,
+   "secondes": 29.9,
+   "lignes": [
+    [
+     "19064084"
+    ]
+   ]
+  },
+  {
+   "id": "DP1",
+   "ecriture": "latine",
+   "question": "Ch7al mn touriste brazili ja l lmaghrib f 2023 ?",
+   "envoye": "Ch7al mn touriste brazili ja l lmaghrib f 2023 ?",
+   "status": "REFUS",
+   "ok": true,
+   "kpi": false,
+   "secondes": 25.3,
+   "lignes": []
+  },
+  {
+   "id": "DP2",
+   "ecriture": "arabe",
+   "question": "شحال من سائح جا من البرازيل ف 2023؟",
+   "envoye": "شحال من سائح جا من البرازيل ف 2023؟",
+   "status": "REFUS",
+   "ok": true,
+   "kpi": true,
+   "secondes": 13.6,
+   "lignes": []
+  },
+  {
+   "id": "DP3",
+   "ecriture": "latine",
+   "question": "Ch7al mn touriste ja l lmaghrib f 2019 ?",
+   "envoye": "Ch7al mn touriste ja l lmaghrib f 2019 ?",
+   "status": "REFUS",
+   "ok": true,
+   "kpi": false,
+   "secondes": 0.0,
+   "lignes": []
+  },
+  {
+   "id": "DP4",
+   "ecriture": "arabe",
+   "question": "شحال من سائح هندي جا ف 2024؟",
+   "envoye": "شحال من سائح هندي جا ف 2024؟",
+   "status": "REFUS",
+   "ok": true,
+   "kpi": true,
+   "secondes": 12.0,
+   "lignes": []
+  }
+ ]
+}

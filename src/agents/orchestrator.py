@@ -38,6 +38,7 @@ from src.agents.experts import EXPERTS, Contexte, Perimetre
 from src.llm.deadline import QuestionTimeout
 from src.security.rbac import RBACEngine, UserContext
 from src.semantic.catalog import get_catalog, normalize
+from src.semantic.darija import traduire as traduire_darija
 from src.semantic.entity_linker import link_entities
 from src.semantic.metrics import MetricCompiler
 
@@ -306,8 +307,27 @@ class Orchestrateur:
     def analyser(self, question: str, user: UserContext) -> dict[str, Any]:
         """Analyse complète ; écrit ANALYSE_MULTI_AGENTS dans l'audit."""
         start = time.perf_counter()
+        traduction = traduire_darija(question)
+        etapes_langue = []
+        if traduction.est_darija:
+            ecriture = "lettres arabes" if traduction.langue == "darija_arabe" else "lettres latines"
+            if traduction.inconnus:
+                mots = ", ".join(f"« {m} »" for m in traduction.inconnus)
+                motif = (f"Je n'ai pas compris {mots} : reformulez ce mot (en français ou autrement) "
+                         "plutôt que de me laisser deviner un pays, un lieu ou une période.")
+                self.audit.log_event(user.user_id, user.role, "ANALYSE_MULTI_AGENTS", "REFUS",
+                                     region_id=user.region_id, prompt_text=question,
+                                     details={"motif": "DARIJA_MOT_INCONNU", "mots": traduction.inconnus})
+                return {"status": "HORS_CHAMP", "answer": motif, "plan": None, "experts": [], "synthese": None,
+                        "traduction": traduction.as_dict(),
+                        "raisonnement": [_etape(f"Darija ({ecriture})", f"mot(s) absent(s) du lexique : {mots}",
+                                                "REFUS")],
+                        "duree_s": round(time.perf_counter() - start, 2)}
+            etapes_langue = [_etape(f"Darija ({ecriture})", f"question comprise : « {traduction.francais} »")]
+        question_fr = traduction.francais
         try:
-            etat = self.graphe.invoke({"question": question, "user": user, "rapports": [], "etapes": []})
+            etat = self.graphe.invoke({"question": question_fr, "user": user, "rapports": [],
+                                       "etapes": etapes_langue})
         except AnalyseError as e:
             self.audit.log_event(user.user_id, user.role, "ANALYSE_MULTI_AGENTS", "REFUS",
                                  region_id=user.region_id, prompt_text=question, details={"motif": str(e)})
@@ -325,6 +345,8 @@ class Orchestrateur:
             "answer": texte,
             "plan": etat["plan"], "experts": rapports, "synthese": etat["synthese"],
             "raisonnement": etat["etapes"], "duree_s": round(time.perf_counter() - start, 2)}
+        if traduction.est_darija:
+            resultat["traduction"] = traduction.as_dict()
         self.audit.log_event(user.user_id, user.role, "ANALYSE_MULTI_AGENTS", resultat["status"],
                              region_id=user.region_id, prompt_text=question, details={
                                  "experts": etat["plan"]["experts"], "ecartes": etat["plan"]["ecartes"],

@@ -95,6 +95,8 @@ class Reponse(BaseModel):
     sources: dict[str, Any] | None = None
     indicateur: dict[str, Any] | None = None
     raisonnement: list[dict[str, str]] = []
+    traduction: dict[str, Any] | None = Field(None, description="question en darija : la question comprise "
+                                                                 "en français et la correspondance des mots")
     attente_s: float = Field(description="temps passé à attendre son tour (file)")
     duree_s: float = Field(description="temps de traitement par le copilote")
 
@@ -106,6 +108,7 @@ class Analyse(BaseModel):
     experts: list[dict[str, Any]] = Field([], description="constats de chaque expert, formules et SQL")
     synthese: dict[str, Any] | None = Field(None, description="rédigée par le modèle ou par règles")
     raisonnement: list[dict[str, str]] = []
+    traduction: dict[str, Any] | None = None
     attente_s: float = 0
     duree_s: float = 0
 

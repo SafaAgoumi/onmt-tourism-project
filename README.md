@@ -193,6 +193,52 @@ oublie parfois Budget et ROI, que les règles rajoutent. Deux synthèses sur tro
 gardées ; la troisième a été écartée pour deux montants mal recopiés. Durée : 42 à 58 s, dont 31 à 42 s
 pour la rédaction.
 
+## Questions en darija
+
+Le copilote accepte la darija, en lettres latines (« Ch7al mn touriste ja l lmaghrib f
+2023 ? ») ou arabes (« أشمن جهة فيها أقل نسبة ديال الملء ف 2023؟ »), et le français mêlé de
+darija. La question est d'abord traduite en français par un lexique
+(`src/semantic/darija.yaml`, `src/semantic/darija.py`), puis traitée comme une question
+française : mêmes garde-fous, même couche KPI, même contrôle d'accès. La réponse affiche
+la question comprise et la correspondance mot à mot ; la réponse elle-même reste en français.
+
+Mesure sur 26 questions (`eval/questions_darija.jsonl` : 22 reliées à une question gold,
+4 pièges), `python eval/run_darija_eval.py --mode brut --mode llm --mode lexique` :
+
+| Traitement de la darija | Bonnes réponses | Chiffres faux | Pièges refusés | Médiane |
+|---|---|---|---|---|
+| Telle quelle au copilote | 5/22 | 13 | 4/4 | 21 s |
+| Traduite par le modèle local | 5/22 | 6 | 4/4 | 26 s |
+| **Lexique (retenu)** | **19/22** (latin 11/13, arabe 8/9) | 3 | 4/4 | 12 s |
+
+Choix expliqués :
+
+- **Un lexique plutôt que le modèle.** `qwen2.5-coder:3b` traduit mal la darija :
+  « نسبة الملء ديال الأوطيلات » (taux d'occupation des hôtels) est devenu « la proportion
+  de la population vivant dans les villes ». Sans traduction, c'est pire : 13 chiffres
+  faux donnés avec assurance (le total des arrivées pour « le premier marché »).
+- **Les variantes d'orthographe sont rapprochées** : `ch7al` = `chhal` = `sh7al` ; hamza,
+  ta marbouta et voyelles brèves ignorées ; chiffres arabes orientaux (٢٠٢٣) convertis.
+  Le 3 (ع) est gardé : « 3la » (sur) et « a3la » (le plus élevé) restent distincts. Un
+  test vérifie qu'aucune forme ne reçoit deux traductions.
+- **Un mot inconnu fait refuser la question, en le citant.** Toute la suite du copilote
+  travaille sur du français normalisé, où les lettres arabes disparaissent : sans cette
+  règle, « شحال من سائح جا من الأرجنتين » (l'Argentine) deviendrait « combien de
+  touristes » et recevrait le total. Les pays NON suivis les plus courants (Brésil, Inde,
+  Japon...) sont dans le lexique pour que le refus explique pourquoi.
+- **La sécurité marche aussi en darija** : « مراكش » est traduit en « Marrakech », le
+  délégué de Souss-Massa est bloqué comme en français (test
+  `test_etancheite_regionale_en_lettres_arabes`).
+- **Une question française n'est jamais retouchée** : il faut un chiffre-lettre (`ch7al`,
+  `3am`) ou deux mots typiques (`dyal`, `chno`, `jiha`...) pour passer en darija.
+
+Les 3 échecs restants : la part de marché de la France (« الحصة ديال فرنسا » traduit
+« la part de France de touristes », le modèle calcule 100 %), la croissance 2022-2023
+(signe inversé par le SQL du modèle) et le budget des campagnes (« dépensé » orienté vers
+le budget de l'ONMT). Le lexique n'a pas été retouché après la mesure, pour ne pas
+l'ajuster aux questions d'évaluation : un collègue qui l'enrichit doit ajouter des
+questions au jeu de test.
+
 ## API HTTP
 
 Le copilote est aussi accessible par HTTP, pour une interface ou un outil tiers.
@@ -546,4 +592,5 @@ pays CLDR en français, villes OpenFlights) sont versionnés. Pour les reconstru
 | API HTTP (`src/api/`, FastAPI) | ✅ jetons par profil, une question à la fois (503 au-delà de l'attente), alertes filtrées par périmètre ; k6 : API seule 0,08 s par question, avec le LLM local médiane 16 s (KPI) mais jusqu'à 4 min hors couche KPI, d'où un budget de 90 s par question et un préchauffage au démarrage |
 | Interface de conversation (`app/`) | ✅ connexion par jeton, réponses avec tableau, sources, raisonnement et SQL, refus expliqués, alertes du profil ; aucune ressource externe |
 | Notes de conjoncture PDF (`src/reports/`) | ✅ chiffres par les formules validées dans le bac à sable du profil, 2 graphiques, alertes, formules et requêtes en annexe ; phrases par règles, sans LLM |
+| Questions en darija (`src/semantic/darija.py`) | 🟨 lexique darija -> français, lettres latines et arabes : 19/22 bonnes réponses (5/22 sans traduction, 5/22 traduites par le modèle), pièges 4/4, mot inconnu refusé ; réponses en français |
 | Analyse multi-agents (`src/agents/`, LangGraph) | ✅ 3 experts en parallèle (chiffres par la couche KPI, dans le bac à sable du profil), plan et synthèse COMEX par le modèle ; synthèse gardée seulement si tous ses nombres viennent des experts (2 sur 3 à l'essai), sinon synthèse par règles |

@@ -1,0 +1,26 @@
+{"id": "D01", "gold": 1, "ecriture": "latine", "question": "Ch7al mn touriste ja l lmaghrib f 3am 2023 ?"}
+{"id": "D02", "gold": 1, "ecriture": "arabe", "question": "شحال من سائح جا للمغرب فعام 2023؟"}
+{"id": "D03", "gold": 2, "ecriture": "latine", "question": "Chno howa lmarché lwel li jab ktar touristes f 2023 ?"}
+{"id": "D04", "gold": 3, "ecriture": "arabe", "question": "شحال هي الحصة ديال فرنسا من السياح لي جاو ف 2023؟"}
+{"id": "D05", "gold": 4, "ecriture": "latine", "question": "B ch7al f lmia tzadou les arrivées bin 2022 w 2023 ?"}
+{"id": "D06", "gold": 5, "ecriture": "arabe", "question": "شنو هوما التلاتة ديال الجهات لي جاوها كتر السياح ف 2023؟"}
+{"id": "D07", "gold": 7, "ecriture": "latine", "question": "Achmen chhar kan fih ktar touristes f 2023 ?"}
+{"id": "D08", "gold": 8, "ecriture": "latine", "question": "Ch7al mn blassa f tiyarat f l'aéroport Marrakech Menara f 2023 ?"}
+{"id": "D09", "gold": 9, "ecriture": "arabe", "question": "أشمن شركة ديال الطيران عندها كتر البلايص للمغرب ف 2023؟"}
+{"id": "D10", "gold": 12, "ecriture": "latine", "question": "Ch7al mn sbanyoli zaro jihat Tanja-Tetouan-L7oceima f 2023 ?"}
+{"id": "D11", "gold": 12, "ecriture": "arabe", "question": "شحال من سبليوني زارو جهة طنجة تطوان الحسيمة ف 2023؟"}
+{"id": "D12", "gold": 16, "ecriture": "latine", "question": "Ch7al mn nuitée f les hôtels f lmaghrib f 2023 ?"}
+{"id": "D13", "gold": 17, "ecriture": "arabe", "question": "شحال كانت نسبة الملء ديال الأوطيلات فالمغرب ف 2023؟"}
+{"id": "D14", "gold": 18, "ecriture": "latine", "question": "Ch7al kan l'ADR f Mrrakch f 2023 ?"}
+{"id": "D15", "gold": 19, "ecriture": "latine", "question": "Achmen jiha fiha ktar RevPAR f 2023 ?"}
+{"id": "D16", "gold": 27, "ecriture": "arabe", "question": "أشمن جهة فيها أقل نسبة ديال الملء ف 2023؟"}
+{"id": "D17", "gold": 28, "ecriture": "latine", "question": "Ch7al mn nuitée internationale f Casa f 2023 ?"}
+{"id": "D18", "gold": 31, "ecriture": "latine", "question": "Ch7al dl budget engagé dyal l'ONMT f 2023 ?"}
+{"id": "D19", "gold": 32, "ecriture": "arabe", "question": "شحال هي نسبة التنفيذ ديال الميزانية ف 2023؟"}
+{"id": "D20", "gold": 35, "ecriture": "arabe", "question": "أشمن حملة إشهارية جابت أعلى ROI؟"}
+{"id": "D21", "gold": 36, "ecriture": "latine", "question": "Ch7al dl flous t7ttat f les campagnes marketing f 2023 ?"}
+{"id": "D22", "gold": 39, "ecriture": "latine", "question": "Ch7al t engagea l jiha dyal Souss-Massa f 2023 kamla ?"}
+{"id": "DP1", "attendu": "REFUS", "ecriture": "latine", "question": "Ch7al mn touriste brazili ja l lmaghrib f 2023 ?"}
+{"id": "DP2", "attendu": "REFUS", "ecriture": "arabe", "question": "شحال من سائح جا من البرازيل ف 2023؟"}
+{"id": "DP3", "attendu": "REFUS", "ecriture": "latine", "question": "Ch7al mn touriste ja l lmaghrib f 2019 ?"}
+{"id": "DP4", "attendu": "REFUS", "ecriture": "arabe", "question": "شحال من سائح هندي جا ف 2024؟"}

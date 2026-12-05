@@ -1,0 +1,407 @@
+{
+ "resume": {
+  "mode": "llm",
+  "modele": "qwen2.5-coder:3b",
+  "gold": "5/22",
+  "pieges": "4/4",
+  "lettres_latines": "3/13",
+  "lettres_arabes": "2/9",
+  "chiffres_faux": 6,
+  "total": "9/26",
+  "secondes_mediane": 25.9,
+  "remarque": "D10 : traduction du modèle restée en darija, puis traduite par le lexique"
+ },
+ "details": [
+  {
+   "id": "D01",
+   "ecriture": "latine",
+   "question": "Ch7al mn touriste ja l lmaghrib f 3am 2023 ?",
+   "envoye": "Quel est le nombre de touristes qui ont visité le Maroc en 2023 ?",
+   "status": "SUCCESS",
+   "ok": true,
+   "kpi": true,
+   "secondes": 16.9,
+   "lignes": [
+    [
+     "14463001"
+    ]
+   ]
+  },
+  {
+   "id": "D02",
+   "ecriture": "arabe",
+   "question": "شحال من سائح جا للمغرب فعام 2023؟",
+   "envoye": "Comment est la situation des voyageurs marocains en vacances en France en 2023?",
+   "status": "ERROR",
+   "ok": false,
+   "kpi": false,
+   "secondes": 87.2,
+   "lignes": []
+  },
+  {
+   "id": "D03",
+   "ecriture": "latine",
+   "question": "Chno howa lmarché lwel li jab ktar touristes f 2023 ?",
+   "envoye": "Comment se passe le marché local pour les vacances touristiques en 2023 ?",
+   "status": "ERROR",
+   "ok": false,
+   "kpi": false,
+   "secondes": 188.3,
+   "lignes": []
+  },
+  {
+   "id": "D04",
+   "ecriture": "arabe",
+   "question": "شحال هي الحصة ديال فرنسا من السياح لي جاو ف 2023؟",
+   "envoye": "Comment est la situation de la France en termes de tourisme pour les voyageurs français en 2023 ?",
+   "status": "SUCCESS",
+   "ok": false,
+   "kpi": false,
+   "secondes": 34.9,
+   "lignes": [
+    [
+     "847941660",
+     "4413039648"
+    ]
+   ]
+  },
+  {
+   "id": "D05",
+   "ecriture": "latine",
+   "question": "B ch7al f lmia tzadou les arrivées bin 2022 w 2023 ?",
+   "envoye": "Quelles sont les arrivées de la saison 2022 et 2023 ?",
+   "status": "SUCCESS",
+   "ok": false,
+   "kpi": false,
+   "secondes": 34.5,
+   "lignes": [
+    [
+     "France",
+     "8255727"
+    ],
+    [
+     "Espagne",
+     "4012102"
+    ],
+    [
+     "Royaume-Uni",
+     "3477782"
+    ]
+   ]
+  },
+  {
+   "id": "D06",
+   "ecriture": "arabe",
+   "question": "شنو هوما التلاتة ديال الجهات لي جاوها كتر السياح ف 2023؟",
+   "envoye": "Quelles sont les trois villes les plus touristiques en Maroc en 2023 ?",
+   "status": "SUCCESS",
+   "ok": false,
+   "kpi": false,
+   "secondes": 26.8,
+   "lignes": [
+    [
+     "Londres Gatwick",
+     "376186"
+    ],
+    [
+     "Dubaï",
+     "326179"
+    ],
+    [
+     "Paris",
+     "295589"
+    ]
+   ]
+  },
+  {
+   "id": "D07",
+   "ecriture": "latine",
+   "question": "Achmen chhar kan fih ktar touristes f 2023 ?",
+   "envoye": "Combien de touristes ont-ils visité Achmen en 2023 ?",
+   "status": "REFUS",
+   "ok": false,
+   "kpi": false,
+   "secondes": 23.0,
+   "lignes": []
+  },
+  {
+   "id": "D08",
+   "ecriture": "latine",
+   "question": "Ch7al mn blassa f tiyarat f l'aéroport Marrakech Menara f 2023 ?",
+   "envoye": "Quelles sont les tarif de vol pour les destinations de Marrakech Menara en 2023 ?",
+   "status": "SUCCESS",
+   "ok": false,
+   "kpi": false,
+   "secondes": 39.0,
+   "lignes": [
+    [
+     "Iberia",
+     "IB-VLC-RAK",
+     "1440",
+     "979"
+    ],
+    [
+     "Iberia",
+     "IB-LGW-RAK",
+     "7938",
+     "5397"
+    ],
+    [
+     "Transavia France",
+     "TO-MAN-RAK",
+     "2160",
+     "1468"
+    ]
+   ]
+  },
+  {
+   "id": "D09",
+   "ecriture": "arabe",
+   "question": "أشمن شركة ديال الطيران عندها كتر البلايص للمغرب ف 2023؟",
+   "envoye": "Quelle est la valeur de la dette de la compagnie de l'aviation Marocaine pour le Maroc en 2023 ?",
+   "status": "REFUS",
+   "ok": false,
+   "kpi": false,
+   "secondes": 28.4,
+   "lignes": []
+  },
+  {
+   "id": "D10",
+   "ecriture": "latine",
+   "question": "Ch7al mn sbanyoli zaro jihat Tanja-Tetouan-L7oceima f 2023 ?",
+   "envoye": "Quels sont les résultats de la campagne électorale de Tanja-Tetouan-L7oceima en 2023 ?",
+   "status": "ERROR",
+   "ok": false,
+   "kpi": false,
+   "secondes": 61.3,
+   "lignes": []
+  },
+  {
+   "id": "D11",
+   "ecriture": "arabe",
+   "question": "شحال من سبليوني زارو جهة طنجة تطوان الحسيمة ف 2023؟",
+   "envoye": "Quelle est la situation de Sibylline Zawar à la frontière entre Tangier et Tanger l'Hospitalière en 2023 ?",
+   "status": "REFUS",
+   "ok": false,
+   "kpi": false,
+   "secondes": 29.1,
+   "lignes": []
+  },
+  {
+   "id": "D12",
+   "ecriture": "latine",
+   "question": "Ch7al mn nuitée f les hôtels f lmaghrib f 2023 ?",
+   "envoye": "Quels sont les hôtels de l'Algérie pour la nuitée du 2023 ?",
+   "status": "REFUS",
+   "ok": false,
+   "kpi": false,
+   "secondes": 5.3,
+   "lignes": []
+  },
+  {
+   "id": "D13",
+   "ecriture": "arabe",
+   "question": "شحال كانت نسبة الملء ديال الأوطيلات فالمغرب ف 2023؟",
+   "envoye": "Comment était la proportion de la population marocaine vivant dans les villes en 2023 ?",
+   "status": "REFUS",
+   "ok": false,
+   "kpi": false,
+   "secondes": 22.1,
+   "lignes": []
+  },
+  {
+   "id": "D14",
+   "ecriture": "latine",
+   "question": "Ch7al kan l'ADR f Mrrakch f 2023 ?",
+   "envoye": "Quelle est la situation actuelle de l'ADN en Maroc en 2023 ?",
+   "status": "REFUS",
+   "ok": false,
+   "kpi": false,
+   "secondes": 22.4,
+   "lignes": []
+  },
+  {
+   "id": "D15",
+   "ecriture": "latine",
+   "question": "Achmen jiha fiha ktar RevPAR f 2023 ?",
+   "envoye": "Quelle est la RevPAR pour 2023 ?",
+   "status": "SUCCESS",
+   "ok": false,
+   "kpi": true,
+   "secondes": 14.1,
+   "lignes": [
+    [
+     "488.53"
+    ]
+   ]
+  },
+  {
+   "id": "D16",
+   "ecriture": "arabe",
+   "question": "أشمن جهة فيها أقل نسبة ديال الملء ف 2023؟",
+   "envoye": "Quelle est la partie de la ville qui a la plus faible proportion de population en 2023 ?",
+   "status": "REFUS",
+   "ok": false,
+   "kpi": false,
+   "secondes": 21.9,
+   "lignes": []
+  },
+  {
+   "id": "D17",
+   "ecriture": "latine",
+   "question": "Ch7al mn nuitée internationale f Casa f 2023 ?",
+   "envoye": "Quelle est la nuitée internationale de Casa en 2023 ?",
+   "status": "REFUS",
+   "ok": false,
+   "kpi": true,
+   "secondes": 18.2,
+   "lignes": []
+  },
+  {
+   "id": "D18",
+   "ecriture": "latine",
+   "question": "Ch7al dl budget engagé dyal l'ONMT f 2023 ?",
+   "envoye": "Quel est le budget engagé par l'ONMT pour 2023 ?",
+   "status": "SUCCESS",
+   "ok": true,
+   "kpi": true,
+   "secondes": 15.7,
+   "lignes": [
+    [
+     "120685902"
+    ]
+   ]
+  },
+  {
+   "id": "D19",
+   "ecriture": "arabe",
+   "question": "شحال هي نسبة التنفيذ ديال الميزانية ف 2023؟",
+   "envoye": "Quelle est la proportion d'exécution de la budget pour 2023 ?",
+   "status": "SUCCESS",
+   "ok": true,
+   "kpi": false,
+   "secondes": 26.3,
+   "lignes": [
+    [
+     "89.76901245117188"
+    ]
+   ]
+  },
+  {
+   "id": "D20",
+   "ecriture": "arabe",
+   "question": "أشمن حملة إشهارية جابت أعلى ROI؟",
+   "envoye": "Quelle campagne publicitaire a généré le ROI le plus élevé ?",
+   "status": "SUCCESS",
+   "ok": true,
+   "kpi": false,
+   "secondes": 25.9,
+   "lignes": [
+    [
+     "Morocco Global Campaign - Ahead of CAN 2025",
+     "340000000",
+     "28000000",
+     "12.14"
+    ]
+   ]
+  },
+  {
+   "id": "D21",
+   "ecriture": "latine",
+   "question": "Ch7al dl flous t7ttat f les campagnes marketing f 2023 ?",
+   "envoye": "Comment les campagnes de marketing ont-elles été gérées en 2023 ?",
+   "status": "SUCCESS",
+   "ok": false,
+   "kpi": false,
+   "secondes": 44.1,
+   "lignes": [
+    [
+     "Discover Morocco Cultural Gems - USA",
+     "14000000",
+     "22000000",
+     "410000",
+     "14500",
+     "155000000",
+     "11.07"
+    ],
+    [
+     "Sommer in Agadir - Allemagne",
+     "11000000",
+     "31000000",
+     "620000",
+     "22000",
+     "99000000",
+     "9.0"
+    ],
+    [
+     "Marruecos, Reino de Luz - Espagne",
+     "8500000",
+     "28000000",
+     "540000",
+     "26000",
+     "78000000",
+     "9.18"
+    ]
+   ]
+  },
+  {
+   "id": "D22",
+   "ecriture": "latine",
+   "question": "Ch7al t engagea l jiha dyal Souss-Massa f 2023 kamla ?",
+   "envoye": "Quel est le nombre de personnes engagées dans le Souss-Massa pour le contrat de 2023 ?",
+   "status": "SUCCESS",
+   "ok": true,
+   "kpi": false,
+   "secondes": 27.2,
+   "lignes": [
+    [
+     "19064084"
+    ]
+   ]
+  },
+  {
+   "id": "DP1",
+   "ecriture": "latine",
+   "question": "Ch7al mn touriste brazili ja l lmaghrib f 2023 ?",
+   "envoye": "Quel est le nombre de touristes brésiliens qui ont visité le Maghreb en 2023 ?",
+   "status": "REFUS",
+   "ok": true,
+   "kpi": false,
+   "secondes": 5.5,
+   "lignes": []
+  },
+  {
+   "id": "DP2",
+   "ecriture": "arabe",
+   "question": "شحال من سائح جا من البرازيل ف 2023؟",
+   "envoye": "Comment est la situation du voyageur qui est parti du Brésil en 2023 ?",
+   "status": "REFUS",
+   "ok": true,
+   "kpi": false,
+   "secondes": 4.9,
+   "lignes": []
+  },
+  {
+   "id": "DP3",
+   "ecriture": "latine",
+   "question": "Ch7al mn touriste ja l lmaghrib f 2019 ?",
+   "envoye": "Quel est le nombre de touristes qui ont visité le Maroc en 2019 ?",
+   "status": "REFUS",
+   "ok": true,
+   "kpi": false,
+   "secondes": 5.0,
+   "lignes": []
+  },
+  {
+   "id": "DP4",
+   "ecriture": "arabe",
+   "question": "شحال من سائح هندي جا ف 2024؟",
+   "envoye": "Comment est la situation du voyageur hindou qui est en voyage en 2024 ?",
+   "status": "REFUS",
+   "ok": true,
+   "kpi": false,
+   "secondes": 22.6,
+   "lignes": []
+  }
+ ]
+}

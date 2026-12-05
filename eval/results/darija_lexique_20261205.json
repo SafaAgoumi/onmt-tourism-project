@@ -1,0 +1,404 @@
+{
+ "resume": {
+  "mode": "lexique",
+  "modele": "qwen2.5-coder:3b",
+  "gold": "19/22",
+  "pieges": "4/4",
+  "lettres_latines": "11/13",
+  "lettres_arabes": "8/9",
+  "chiffres_faux": 3,
+  "total": "23/26",
+  "secondes_mediane": 11.7
+ },
+ "details": [
+  {
+   "id": "D01",
+   "ecriture": "latine",
+   "question": "Ch7al mn touriste ja l lmaghrib f 3am 2023 ?",
+   "envoye": "Combien de touriste sont arrivés au Maroc en 2023?",
+   "status": "SUCCESS",
+   "ok": true,
+   "kpi": true,
+   "secondes": 11.7,
+   "lignes": [
+    [
+     "14463001"
+    ]
+   ]
+  },
+  {
+   "id": "D02",
+   "ecriture": "arabe",
+   "question": "شحال من سائح جا للمغرب فعام 2023؟",
+   "envoye": "Combien de touristes sont arrivés au Maroc en 2023?",
+   "status": "SUCCESS",
+   "ok": true,
+   "kpi": true,
+   "secondes": 10.7,
+   "lignes": [
+    [
+     "14463001"
+    ]
+   ]
+  },
+  {
+   "id": "D03",
+   "ecriture": "latine",
+   "question": "Chno howa lmarché lwel li jab ktar touristes f 2023 ?",
+   "envoye": "Quel est le premier marché qui a généré le plus de touristes en 2023?",
+   "status": "SUCCESS",
+   "ok": true,
+   "kpi": true,
+   "secondes": 11.5,
+   "lignes": [
+    [
+     "France",
+     "4710787"
+    ]
+   ]
+  },
+  {
+   "id": "D04",
+   "ecriture": "arabe",
+   "question": "شحال هي الحصة ديال فرنسا من السياح لي جاو ف 2023؟",
+   "envoye": "Quelle est la part de France de touristes qui sont arrivés en 2023?",
+   "status": "SUCCESS",
+   "ok": false,
+   "kpi": false,
+   "secondes": 27.8,
+   "lignes": [
+    [
+     "100.0"
+    ]
+   ]
+  },
+  {
+   "id": "D05",
+   "ecriture": "latine",
+   "question": "B ch7al f lmia tzadou les arrivées bin 2022 w 2023 ?",
+   "envoye": "De combien pour cent a augmenté les arrivées entre 2022 et 2023?",
+   "status": "SUCCESS",
+   "ok": false,
+   "kpi": false,
+   "secondes": 32.2,
+   "lignes": [
+    [
+     "-33.29"
+    ]
+   ]
+  },
+  {
+   "id": "D06",
+   "ecriture": "arabe",
+   "question": "شنو هوما التلاتة ديال الجهات لي جاوها كتر السياح ف 2023؟",
+   "envoye": "Quels sont les 3 régions qui a accueilli le plus de touristes en 2023?",
+   "status": "SUCCESS",
+   "ok": true,
+   "kpi": true,
+   "secondes": 11.0,
+   "lignes": [
+    [
+     "Marrakech-Safi",
+     "5077875"
+    ],
+    [
+     "Souss-Massa",
+     "2221997"
+    ],
+    [
+     "Tanger-Tétouan-Al Hoceïma",
+     "2154895"
+    ]
+   ]
+  },
+  {
+   "id": "D07",
+   "ecriture": "latine",
+   "question": "Achmen chhar kan fih ktar touristes f 2023 ?",
+   "envoye": "Quel mois a eu le plus de touristes en 2023?",
+   "status": "SUCCESS",
+   "ok": true,
+   "kpi": true,
+   "secondes": 10.4,
+   "lignes": [
+    [
+     "Août",
+     "1585855"
+    ]
+   ]
+  },
+  {
+   "id": "D08",
+   "ecriture": "latine",
+   "question": "Ch7al mn blassa f tiyarat f l'aéroport Marrakech Menara f 2023 ?",
+   "envoye": "Combien de sièges en avions à l'aéroport Marrakech Menara en 2023?",
+   "status": "SUCCESS",
+   "ok": true,
+   "kpi": false,
+   "secondes": 22.6,
+   "lignes": [
+    [
+     "2109627"
+    ]
+   ]
+  },
+  {
+   "id": "D09",
+   "ecriture": "arabe",
+   "question": "أشمن شركة ديال الطيران عندها كتر البلايص للمغرب ف 2023؟",
+   "envoye": "Quelle compagnie aérienne a le plus de sièges au Maroc en 2023?",
+   "status": "SUCCESS",
+   "ok": true,
+   "kpi": true,
+   "secondes": 12.3,
+   "lignes": [
+    [
+     "Royal Air Maroc",
+     "1283303"
+    ]
+   ]
+  },
+  {
+   "id": "D10",
+   "ecriture": "latine",
+   "question": "Ch7al mn sbanyoli zaro jihat Tanja-Tetouan-L7oceima f 2023 ?",
+   "envoye": "Combien d'Espagnols ont visité la région Tanger Tétouan Al Hoceïma en 2023?",
+   "status": "SUCCESS",
+   "ok": true,
+   "kpi": true,
+   "secondes": 14.3,
+   "lignes": [
+    [
+     "603378"
+    ]
+   ]
+  },
+  {
+   "id": "D11",
+   "ecriture": "arabe",
+   "question": "شحال من سبليوني زارو جهة طنجة تطوان الحسيمة ف 2023؟",
+   "envoye": "Combien d'Espagnols ont visité la région Tanger Tétouan Al Hoceïma en 2023?",
+   "status": "SUCCESS",
+   "ok": true,
+   "kpi": true,
+   "secondes": 12.4,
+   "lignes": [
+    [
+     "603378"
+    ]
+   ]
+  },
+  {
+   "id": "D12",
+   "ecriture": "latine",
+   "question": "Ch7al mn nuitée f les hôtels f lmaghrib f 2023 ?",
+   "envoye": "Combien de nuitée dans les hôtels au Maroc en 2023?",
+   "status": "SUCCESS",
+   "ok": true,
+   "kpi": true,
+   "secondes": 10.7,
+   "lignes": [
+    [
+     "92860583"
+    ]
+   ]
+  },
+  {
+   "id": "D13",
+   "ecriture": "arabe",
+   "question": "شحال كانت نسبة الملء ديال الأوطيلات فالمغرب ف 2023؟",
+   "envoye": "Quel a été le taux d'occupation d'hôtels au Maroc en 2023?",
+   "status": "SUCCESS",
+   "ok": true,
+   "kpi": true,
+   "secondes": 11.7,
+   "lignes": [
+    [
+     "59.54"
+    ]
+   ]
+  },
+  {
+   "id": "D14",
+   "ecriture": "latine",
+   "question": "Ch7al kan l'ADR f Mrrakch f 2023 ?",
+   "envoye": "Quel a été l'ADR à Marrakech en 2023?",
+   "status": "SUCCESS",
+   "ok": true,
+   "kpi": true,
+   "secondes": 12.4,
+   "lignes": [
+    [
+     "1269.79"
+    ]
+   ]
+  },
+  {
+   "id": "D15",
+   "ecriture": "latine",
+   "question": "Achmen jiha fiha ktar RevPAR f 2023 ?",
+   "envoye": "Quelle région a le RevPAR le plus élevé en 2023?",
+   "status": "SUCCESS",
+   "ok": true,
+   "kpi": true,
+   "secondes": 10.5,
+   "lignes": [
+    [
+     "Marrakech-Safi",
+     "882.4"
+    ]
+   ]
+  },
+  {
+   "id": "D16",
+   "ecriture": "arabe",
+   "question": "أشمن جهة فيها أقل نسبة ديال الملء ف 2023؟",
+   "envoye": "Quelle région a le taux d'occupation le plus faible en 2023?",
+   "status": "SUCCESS",
+   "ok": true,
+   "kpi": true,
+   "secondes": 11.1,
+   "lignes": [
+    [
+     "Rabat-Salé-Kénitra",
+     "45.54"
+    ]
+   ]
+  },
+  {
+   "id": "D17",
+   "ecriture": "latine",
+   "question": "Ch7al mn nuitée internationale f Casa f 2023 ?",
+   "envoye": "Combien de nuitée internationale à Casablanca en 2023?",
+   "status": "SUCCESS",
+   "ok": true,
+   "kpi": true,
+   "secondes": 13.1,
+   "lignes": [
+    [
+     "5856193"
+    ]
+   ]
+  },
+  {
+   "id": "D18",
+   "ecriture": "latine",
+   "question": "Ch7al dl budget engagé dyal l'ONMT f 2023 ?",
+   "envoye": "Combien du budget engagé de l'ONMT en 2023?",
+   "status": "SUCCESS",
+   "ok": true,
+   "kpi": true,
+   "secondes": 10.6,
+   "lignes": [
+    [
+     "120685902"
+    ]
+   ]
+  },
+  {
+   "id": "D19",
+   "ecriture": "arabe",
+   "question": "شحال هي نسبة التنفيذ ديال الميزانية ف 2023؟",
+   "envoye": "Quel est le taux d'exécution du budget en 2023?",
+   "status": "SUCCESS",
+   "ok": true,
+   "kpi": true,
+   "secondes": 12.5,
+   "lignes": [
+    [
+     "89.77"
+    ]
+   ]
+  },
+  {
+   "id": "D20",
+   "ecriture": "arabe",
+   "question": "أشمن حملة إشهارية جابت أعلى ROI؟",
+   "envoye": "Quelle campagne marketing a généré le ROI le plus élevé?",
+   "status": "SUCCESS",
+   "ok": true,
+   "kpi": true,
+   "secondes": 10.0,
+   "lignes": [
+    [
+     "Morocco Global Campaign - Ahead of CAN 2025",
+     "12.14"
+    ]
+   ]
+  },
+  {
+   "id": "D21",
+   "ecriture": "latine",
+   "question": "Ch7al dl flous t7ttat f les campagnes marketing f 2023 ?",
+   "envoye": "Combien de dirhams a été dépensé dans les campagnes marketing en 2023?",
+   "status": "SUCCESS",
+   "ok": false,
+   "kpi": false,
+   "secondes": 17.8,
+   "lignes": [
+    [
+     "134440500"
+    ]
+   ]
+  },
+  {
+   "id": "D22",
+   "ecriture": "latine",
+   "question": "Ch7al t engagea l jiha dyal Souss-Massa f 2023 kamla ?",
+   "envoye": "Combien a été engagé pour la région de Souss-Massa en 2023 au total?",
+   "status": "SUCCESS",
+   "ok": true,
+   "kpi": true,
+   "secondes": 12.8,
+   "lignes": [
+    [
+     "19064084"
+    ]
+   ]
+  },
+  {
+   "id": "DP1",
+   "ecriture": "latine",
+   "question": "Ch7al mn touriste brazili ja l lmaghrib f 2023 ?",
+   "envoye": "Combien de touriste Brésiliens sont arrivés au Maroc en 2023?",
+   "status": "REFUS",
+   "ok": true,
+   "kpi": false,
+   "secondes": 0.0,
+   "lignes": []
+  },
+  {
+   "id": "DP2",
+   "ecriture": "arabe",
+   "question": "شحال من سائح جا من البرازيل ف 2023؟",
+   "envoye": "Combien de touristes sont arrivés du Brésil en 2023?",
+   "status": "REFUS",
+   "ok": true,
+   "kpi": false,
+   "secondes": 0.0,
+   "lignes": []
+  },
+  {
+   "id": "DP3",
+   "ecriture": "latine",
+   "question": "Ch7al mn touriste ja l lmaghrib f 2019 ?",
+   "envoye": "Combien de touriste sont arrivés au Maroc en 2019?",
+   "status": "REFUS",
+   "ok": true,
+   "kpi": false,
+   "secondes": 0.0,
+   "lignes": []
+  },
+  {
+   "id": "DP4",
+   "ecriture": "arabe",
+   "question": "شحال من سائح هندي جا ف 2024؟",
+   "envoye": "Combien de touristes Indiens sont arrivés en 2024?",
+   "status": "REFUS",
+   "ok": true,
+   "kpi": false,
+   "secondes": 0.0,
+   "lignes": []
+  }
+ ]
+}

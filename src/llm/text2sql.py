@@ -12,6 +12,7 @@ from src.audit.audit_logger import AuditLogger
 from src.llm.guardrails import ScopeGuardRail, GuardRailResult, SQLGroundingCheck, check_result
 from src.llm.prompts import build_text2sql_prompt, build_synthesis_prompt
 from src.llm.client import BaseLLMClient, get_llm_client, extract_sql_from_response
+from src.semantic.darija import traduire as traduire_darija
 from src.semantic.entity_linker import link_entities
 from src.llm.provenance import explain_sql
 from src.llm.sql_repair import repair_sql, warehouse_columns
@@ -124,7 +125,27 @@ class Text2SQLPipeline:
         (CPS §7.3 : chaque réponse référence sa source).
         """
         trace: List[Dict[str, str]] = []
-        response = self._ask(user_question, user, trace)
+        # Darija (lettres latines ou arabes) : traduite mot à mot en français par un lexique
+        # (src/semantic/darija.py) ; toute la suite travaille sur la question comprise.
+        traduction = traduire_darija(user_question)
+        if traduction.est_darija:
+            ecriture = "lettres arabes" if traduction.langue == "darija_arabe" else "lettres latines"
+            if traduction.inconnus:
+                mots = ", ".join(f"« {m} »" for m in traduction.inconnus)
+                trace.append({"etape": f"Darija ({ecriture})", "resultat": "REFUS",
+                              "detail": f"mot(s) absent(s) du lexique : {mots}"})
+                check = GuardRailResult(False, "DARIJA_MOT_INCONNU",
+                                        f"Demande refusée : je n'ai pas compris {mots}. Ce mot pourrait "
+                                        "désigner un pays, un lieu ou une période : plutôt que de deviner, "
+                                        "je préfère que vous le reformuliez (en français ou avec un autre mot).")
+                response = self._refusal(user, user_question, check, layer="darija")
+                response.update(raisonnement=trace, traduction=traduction.as_dict())
+                return response
+            trace.append({"etape": f"Darija ({ecriture})", "resultat": "OK",
+                          "detail": f"question comprise : « {traduction.francais} »"})
+        response = self._ask(traduction.francais, user, trace)
+        if traduction.est_darija:
+            response["traduction"] = traduction.as_dict()
         response["raisonnement"] = trace
         if response["status"] == "SUCCESS":
             provenance = explain_sql(response["sql"], self.guardrail.catalog, self.db_path)
@@ -135,7 +156,8 @@ class Text2SQLPipeline:
                 action_type="REPONSE_SOURCEE", status="SUCCESS", prompt_text=user_question,
                 sql_query=response["sql"],
                 details={"tables": [t["table"] for t in provenance.tables], "filtres": provenance.filters,
-                         "formules": provenance.formulas, "etapes": [s["etape"] for s in trace]})
+                         "formules": provenance.formulas, "etapes": [s["etape"] for s in trace],
+                         **({"question_comprise": traduction.francais} if traduction.est_darija else {})})
         return response
 
     def _ask(self, user_question: str, user: UserContext, trace: List[Dict[str, str]]) -> Dict[str, Any]:

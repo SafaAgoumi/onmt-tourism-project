@@ -14,6 +14,10 @@ const EXEMPLES = [
   "Quels sont les 3 premiers marchés émetteurs en 2024 ?",
   "Quel a été le taux d'exécution global du budget en 2023 ?",
 ];
+const EXEMPLES_DARIJA = [
+  "Ch7al mn touriste ja l lmaghrib f 2023 ?",
+  "أشمن جهة فيها أقل نسبة ديال الملء ف 2023؟",
+];
 const EXEMPLES_ANALYSE = [
   "Comment se porte le marché allemand en 2023 et nos campagnes y sont-elles rentables ?",
   "Bilan touristique et marketing 2024 pour le comité de direction",
@@ -134,7 +138,7 @@ async function verifierEtat() {
 // Questions et réponses
 // ---------------------------------------------------------------------------
 async function poser(question, approfondie = false) {
-  $("fil").append(el("div", { classe: "question" }, question));
+  $("fil").append(el("div", { classe: "question", dir: "auto" }, question));
   const attente = el("div", { classe: "reponse en-cours" }, approfondie
     ? "Les experts analysent, puis la synthèse est rédigée et vérifiée… (40 à 60 s)"
     : "Le copilote réfléchit… (15 à 20 s en général)");
@@ -172,7 +176,29 @@ function message(classe, titre, texte) {
             el("p", { classe: "titre-refus" }, titre), el("p", { classe: "texte" }, texte));
 }
 
+// Question posée en darija : afficher ce que le copilote a compris, mot à mot
+function comprise(t) {
+  if (!t) return null;
+  const d = el("div", { classe: "comprise" },
+               el("span", { classe: "discret petit" }, "Question comprise (darija) : "),
+               t.question_comprise);
+  if (t.mots_inconnus && t.mots_inconnus.length) {
+    d.append(el("div", { classe: "discret petit" }, `Mots non compris : ${t.mots_inconnus.join(", ")}`));
+  } else if (t.correspondances && t.correspondances.length) {
+    d.append(el("details", {}, el("summary", {}, "Mot à mot"),
+                el("ul", {}, ...t.correspondances.map((c) => el("li", {}, c)))));
+  }
+  return d;
+}
+
 function reponse(d) {
+  const carte = reponseSansTraduction(d);
+  const c = comprise(d.traduction);
+  if (c) carte.prepend(c);
+  return carte;
+}
+
+function reponseSansTraduction(d) {
   if (d.status === "SUCCESS") return succes(d);
   if (d.status === "REFUS" || d.status === "BLOCKED_RBAC") {
     const titre = d.status === "BLOCKED_RBAC"
@@ -216,6 +242,13 @@ function succes(d) {
 
 // Analyse approfondie : synthèse (vérifiée ou par règles), puis le détail de chaque expert
 function analyse(d) {
+  const carte = analyseSansTraduction(d);
+  const c = comprise(d.traduction);
+  if (c) carte.prepend(c);
+  return carte;
+}
+
+function analyseSansTraduction(d) {
   if (d.status === "HORS_CHAMP") return message("refus", "Analyse impossible", d.answer);
   const carte = el("div", { classe: "reponse" });
   const s = d.synthese || {};
@@ -379,6 +412,11 @@ document.addEventListener("DOMContentLoaded", () => {
     const b = el("button", { type: "button" }, q);
     b.addEventListener("click", () => poser(q));
     $("exemples").append(b);
+  }
+  for (const q of EXEMPLES_DARIJA) {
+    const b = el("button", { type: "button", dir: "auto" }, q);
+    b.addEventListener("click", () => poser(q));
+    $("exemples-darija").append(b);
   }
   for (const q of EXEMPLES_ANALYSE) {
     const b = el("button", { type: "button" }, q);

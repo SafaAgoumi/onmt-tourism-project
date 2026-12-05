@@ -168,6 +168,19 @@ class TestSynthese(AgentsTestCase):
         self.assertRegex(res["answer"], r"Pic des arrivées en \w+")
 
 
+class TestDarija(AgentsTestCase):
+    def test_question_en_darija_traduite_avant_le_plan(self):
+        res = self.orch().analyser("Kifach dayr marché lalman f 2023 w les campagnes dyalhom ?", DG)
+        self.assertEqual(res["raisonnement"][0]["etape"], "Darija (lettres latines)")
+        self.assertEqual((res["plan"]["marche"], res["plan"]["annee"]), ("MKT04", 2023))
+        self.assertIn("budget", res["plan"]["experts"])
+
+    def test_mot_inconnu_refuse(self):
+        res = self.orch().analyser("شحال من سائح جا من الأرجنتين ف 2023؟", DG)
+        self.assertEqual(res["status"], "HORS_CHAMP")
+        self.assertIn("الأرجنتين", res["answer"])
+
+
 class TestProfils(AgentsTestCase):
     def test_budget_ecarte_pour_le_delegue(self):
         res = self.orch().analyser("Campagnes et marchés 2023", SOUSS)

@@ -128,6 +128,12 @@ class TestQuestion(ApiTestCase):
     def test_noms_de_colonnes_renvoyes(self):
         self.assertEqual(self.ask(QUESTION_G01).json()["colonnes"], ["total_arrivals"])
 
+    def test_darija_question_comprise_renvoyee(self):
+        body = self.ask("شحال من سائح جا من البرازيل ف 2023؟").json()
+        self.assertEqual(body["status"], "REFUS")
+        self.assertIn("Brésil", body["traduction"]["question_comprise"])
+        self.assertIsNone(self.ask(QUESTION_G01).json()["traduction"])
+
     def test_question_trop_courte(self):
         self.assertEqual(self.ask("?").status_code, 422)
 
