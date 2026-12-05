@@ -70,7 +70,11 @@ n'en a pas besoin).
 Essayé avec Docker Desktop 28.5 sous Windows (image légère, 652 Mo) : 255 tests passent dans
 le conteneur (2 sautés : MLflow et ChromaDB ne sont que dans l'image d'évaluation) ; l'API
 démarre, voit l'entrepôt et joint Ollama sur la machine hôte, sert l'interface et refuse
-`/moi` sans jeton. Pas encore essayés dans Docker : une vraie question avec jeton, l'image
+`/moi` sans jeton. Questions réelles avec jeton (`docker compose up api`, préchauffage 13 s) :
+arrivées 2023 pour la Direction 14 463 001 (exact, 10 s) ; même question pour un profil
+régional Souss : 2 221 997, le total de sa seule région (21 s) ; Marrakech demandé par ce
+profil : bloqué par le RBAC ; la question en darija : comprise et exacte (33 s). Journal
+d'audit écrit dans le volume, chaîne intacte. Pas encore essayés dans Docker : l'image
 d'évaluation et MLflow.
 
 **Connexion lente** : la première construction télécharge quelques dizaines de Mo de paquets
@@ -622,4 +626,4 @@ pays CLDR en français, villes OpenFlights) sont versionnés. Pour les reconstru
 | Questions en darija (`src/semantic/darija.py`) | 🟨 lexique darija -> français, lettres latines et arabes : 19/22 bonnes réponses (5/22 sans traduction, 5/22 traduites par le modèle), pièges 4/4, mot inconnu refusé ; réponses en français |
 | Analyse multi-agents (`src/agents/`, LangGraph) | ✅ 3 experts en parallèle (chiffres par la couche KPI, dans le bac à sable du profil), plan et synthèse COMEX par le modèle ; synthèse gardée seulement si tous ses nombres viennent des experts (2 sur 3 à l'essai), sinon synthèse par règles |
 | Qualité du code (Ruff, `ruff.toml`) | ✅ 0 remarque avec les règles par défaut de Ruff ; chaque `except Exception` restant est justifié en commentaire ; mise en forme automatique (`ruff format`) non appliquée |
-| Image Docker (`Dockerfile`, `docker-compose.yml`) | 🟨 image légère construite et essayée sous Windows : 255 tests passent dans le conteneur, l'API démarre et joint Ollama ; image d'évaluation, MLflow et question réelle avec jeton pas encore essayés dans Docker |
+| Image Docker (`Dockerfile`, `docker-compose.yml`) | 🟨 image légère construite et essayée sous Windows : 255 tests passent dans le conteneur, l'API démarre et joint Ollama ; questions réelles avec jeton exactes, cloisonnement régional et audit vérifiés ; image d'évaluation et MLflow pas encore essayés dans Docker |
