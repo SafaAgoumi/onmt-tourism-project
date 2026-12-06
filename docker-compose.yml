@@ -15,8 +15,12 @@ x-commun: &commun
     LLM_PROVIDER: ollama
     OLLAMA_BASE_URL: http://host.docker.internal:11434
     DEFAULT_FAST_MODEL: qwen2.5-coder:3b
-    MLFLOW_TRACKING_URI: sqlite:////app/mlruns/mlflow.db
-    MLFLOW_ARTIFACTS_DIR: /app/mlruns/artifacts
+    # Suivi MLflow propre à Docker (mlruns/docker/) : MLflow enregistre l'emplacement des
+    # pièces jointes en chemin absolu (C:/... sous Windows, /app/... ici) ; une base commune
+    # aux deux systèmes casserait l'écriture des pièces jointes d'un côté ou de l'autre.
+    MLFLOW_TRACKING_URI: sqlite:////app/mlruns/docker/mlflow.db
+    MLFLOW_ARTIFACTS_DIR: /app/mlruns/docker/artifacts
+    GIT_PYTHON_REFRESH: quiet          # pas de git dans l'image : MLflow n'avertit plus
   volumes:
     - ./data:/app/data                 # entrepôt DuckDB et bacs à sable RBAC (persistants)
     - ./eval/results:/app/eval/results # rapports d'évaluation
@@ -63,7 +67,9 @@ services:
     image: tourism-copilot:eval
     profiles: ["eval"]
     entrypoint: []
-    command: ["mlflow", "ui", "--host", "0.0.0.0", "--port", "5000",
-              "--backend-store-uri", "sqlite:////app/mlruns/mlflow.db"]
+    # Un seul processus (4 par défaut) : sur une machine de 8 Go, les processus en trop
+    # manquaient de mémoire et mouraient, laissant l'interface en chargement sans fin.
+    command: ["mlflow", "ui", "--host", "0.0.0.0", "--port", "5000", "--workers", "1",
+              "--backend-store-uri", "sqlite:////app/mlruns/docker/mlflow.db"]
     ports:
       - "127.0.0.1:5000:5000"           # joignable depuis cette machine seulement

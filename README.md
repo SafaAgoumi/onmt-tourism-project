@@ -56,8 +56,12 @@ docker compose --profile eval up mlflow        # interface MLflow : http://local
 ```
 
 Au premier lancement, le conteneur génère l'entrepôt DuckDB (graine fixe, résultat identique).
-L'entrepôt, les rapports (`eval/results/`) et le suivi MLflow (`mlruns/`) sont stockés sur la
-machine hôte via des volumes.
+L'entrepôt, les rapports (`eval/results/`) et le suivi MLflow sont stockés sur la machine hôte
+via des volumes. Le suivi MLflow de Docker a sa propre base, `mlruns/docker/`, distincte de
+celle utilisée sans Docker (`mlruns/mlflow.db`) : MLflow enregistre l'emplacement des pièces
+jointes en chemin absolu (`C:/…` sous Windows, `/app/…` dans le conteneur), et une base commune
+casserait l'écriture des pièces jointes d'un côté. L'interface MLflow tourne avec un seul
+processus : avec les 4 par défaut, ils manquaient de mémoire sur une machine de 8 Go.
 
 Les jetons de l'API ne sont jamais copiés dans l'image : dans le conteneur, ils sont lus dans
 `data/api_users.yaml` (volume), distinct du `config/api_users.yaml` utilisé sans Docker. Le
@@ -74,8 +78,19 @@ démarre, voit l'entrepôt et joint Ollama sur la machine hôte, sert l'interfac
 arrivées 2023 pour la Direction 14 463 001 (exact, 10 s) ; même question pour un profil
 régional Souss : 2 221 997, le total de sa seule région (21 s) ; Marrakech demandé par ce
 profil : bloqué par le RBAC ; la question en darija : comprise et exacte (33 s). Journal
-d'audit écrit dans le volume, chaîne intacte. Pas encore essayés dans Docker : l'image
-d'évaluation et MLflow.
+d'audit écrit dans le volume, chaîne intacte.
+
+Image d'évaluation (2,2 Go) : 255 tests passent, sans test sauté (9 min) ; l'évaluation des
+alertes enregistre son run dans MLflow avec ses métriques et son rapport joint, que
+l'interface MLflow de Docker affiche. L'évaluation de bout en bout avec le LLM n'a pas été
+relancée dans Docker (même code que sans Docker, ≈ 45 min et plus).
+
+**Place sur le disque** : le disque virtuel de Docker grandit avec les images (≈ 8 Go avec les
+deux) et vit sur C:. Garder au moins 10 Go libres : disque plein, Docker passe son disque en
+lecture seule et se fige ; il faut alors libérer de la place, quitter Docker Desktop et
+`wsl --shutdown`. S'il refuse ensuite de démarrer (« The file cannot be accessed by the
+system » sur un fichier `…\Docker\run\…` ou `docker-secrets-engine\engine.sock`), renommer
+ce dossier ou redémarrer Windows.
 
 **Connexion lente** : la première construction télécharge quelques dizaines de Mo de paquets
 Python (duckdb seul : 25 Mo).
@@ -626,4 +641,4 @@ pays CLDR en français, villes OpenFlights) sont versionnés. Pour les reconstru
 | Questions en darija (`src/semantic/darija.py`) | 🟨 lexique darija -> français, lettres latines et arabes : 19/22 bonnes réponses (5/22 sans traduction, 5/22 traduites par le modèle), pièges 4/4, mot inconnu refusé ; réponses en français |
 | Analyse multi-agents (`src/agents/`, LangGraph) | ✅ 3 experts en parallèle (chiffres par la couche KPI, dans le bac à sable du profil), plan et synthèse COMEX par le modèle ; synthèse gardée seulement si tous ses nombres viennent des experts (2 sur 3 à l'essai), sinon synthèse par règles |
 | Qualité du code (Ruff, `ruff.toml`) | ✅ 0 remarque avec les règles par défaut de Ruff ; chaque `except Exception` restant est justifié en commentaire ; mise en forme automatique (`ruff format`) non appliquée |
-| Image Docker (`Dockerfile`, `docker-compose.yml`) | 🟨 image légère construite et essayée sous Windows : 255 tests passent dans le conteneur, l'API démarre et joint Ollama ; questions réelles avec jeton exactes, cloisonnement régional et audit vérifiés ; image d'évaluation et MLflow pas encore essayés dans Docker |
+| Image Docker (`Dockerfile`, `docker-compose.yml`) | ✅ image légère construite et essayée sous Windows : 255 tests passent dans le conteneur, l'API démarre et joint Ollama ; questions réelles avec jeton exactes, cloisonnement régional et audit vérifiés ; image d'évaluation : 255 tests sans test sauté, suivi et interface MLflow vérifiés (base séparée `mlruns/docker/`) ; évaluation de bout en bout avec le LLM pas relancée dans Docker |
