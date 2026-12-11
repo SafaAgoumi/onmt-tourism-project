@@ -178,33 +178,8 @@ async function demarrer() {
   $("salut").textContent = `${heure >= 18 || heure < 5 ? "Bonsoir" : "Bonjour"}, ${moi.user_id}`;
   document.body.classList.add("pret");
   $("question").focus();
-  verifierEtat();
   chargerAlertes();
   chargerAnnees();
-}
-
-async function verifierEtat(essai = 0) {
-  const etat = $("etat");
-  try {
-    const s = await (await fetch("/sante")).json();
-    const p = s.prechargement || {};
-    if (!s.llm || !s.llm.pret) {
-      etat.className = "etat ko";
-      etat.textContent = "Modèle local indisponible";
-      if (essai < 10) setTimeout(() => verifierEtat(essai + 1), 6000);   // Ollama peut démarrer après nous
-    } else if (p.etat === "en cours") {
-      etat.className = "etat attente";
-      etat.textContent = "Préparation du modèle…";
-      setTimeout(verifierEtat, 4000);
-    } else {
-      etat.className = "etat ok";
-      etat.textContent = `Modèle local prêt · ${s.llm.modele}`;
-    }
-  } catch {
-    etat.className = "etat ko";
-    etat.textContent = "Service injoignable";
-    if (essai < 5) setTimeout(() => verifierEtat(essai + 1), 5000);   // coupure passagère : réessayer
-  }
 }
 
 // ---------------------------------------------------------------------------

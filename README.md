@@ -191,7 +191,7 @@ passe par les mêmes contrôles (jeton, profil, RBAC, audit).
   - *à droite*, la **veille** : les alertes du monitoring limitées au profil connecté,
     filtrables par gravité (critique, élevée, modérée).
 
-  La barre du haut regroupe l'état du modèle local, la **note PDF**, la cloche des
+  La barre du haut regroupe la **note PDF**, la cloche des
   alertes avec leur nombre, le choix du thème et le profil (rôle, région, déconnexion).
 
 **Une fiche de réponse** porte un badge « Indicateur validé » (couche KPI) ou « Requête
