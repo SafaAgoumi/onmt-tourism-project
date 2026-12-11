@@ -3,69 +3,149 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Copilote ONMT</title>
+  <meta name="color-scheme" content="light dark">
+  <title>Copilote ONMT · Atelier</title>
+  <link rel="icon" type="image/png" href="logo-onmt-icone.png">
   <link rel="stylesheet" href="app.css">
+  <script src="theme.js"></script>
+  <script src="clavier.js" defer></script>
   <script src="app.js" defer></script>
 </head>
-<body>
-  <!-- Connexion : le jeton fourni par l'administrateur (python -m src.api.auth ajouter ...) -->
-  <main id="connexion" class="connexion">
-    <form id="form-connexion" class="carte">
-      <h1>Copilote ONMT</h1>
-      <p class="discret">Questions en français ou en darija sur les données touristiques.
-        Tout reste sur cette machine : le modèle de langage est local.</p>
-      <label for="jeton">Votre jeton d'accès</label>
-      <input id="jeton" type="password" autocomplete="off" required>
-      <p class="discret petit">Le jeton est gardé seulement le temps de cet onglet.</p>
-      <button type="submit">Se connecter</button>
-      <p id="erreur-connexion" class="erreur" role="alert"></p>
-    </form>
-  </main>
+<body class="page-atelier">
+  <a class="evitement" href="#question">Aller au champ de question</a>
 
-  <div id="application" class="application" hidden>
-    <header class="entete">
-      <strong>Copilote ONMT</strong>
-      <span id="profil" class="profil"></span>
-      <span id="etat" class="etat" title="État du service"></span>
-      <form id="form-rapport" class="rapport">
-        <label for="annee">Note de conjoncture</label>
-        <select id="annee"></select>
-        <button id="bouton-rapport" type="submit">PDF</button>
-        <span id="etat-rapport" class="discret petit" role="status"></span>
-      </form>
-      <button id="deconnexion" class="lien" type="button">Se déconnecter</button>
-    </header>
+  <!-- Barre du haut : marque, état du modèle, note PDF, veille, thème, profil -->
+  <header class="barre">
+    <a class="marque" href="./" aria-label="Copilote ONMT, accueil de l'atelier">
+      <img class="logo-onmt clair" src="logo-onmt.png" alt="ONMT" width="400" height="128">
+      <img class="logo-onmt sombre" src="logo-onmt-blanc.png" alt="ONMT" width="400" height="128">
+      <span class="separateur" aria-hidden="true"></span>
+      <span class="marque-nom"><strong>Copilote</strong><span>Observatoire du tourisme</span></span>
+    </a>
+    <span id="etat" class="etat" role="status">Connexion…</span>
 
-    <section class="conversation" aria-label="Conversation">
-      <div id="fil" class="fil" aria-live="polite">
-        <div class="bienvenue">
-          <p>Posez une question sur les arrivées, l'hôtellerie, l'aérien, les campagnes ou le
-            budget, en français ou en darija. Chaque réponse cite ses sources et montre son
-            raisonnement.</p>
-          <div id="exemples" class="exemples"></div>
-          <p class="discret petit">En darija, en lettres latines ou arabes :</p>
-          <div id="exemples-darija" class="exemples"></div>
-          <p class="discret petit">Analyses approfondies (plusieurs experts, synthèse pour le comité de direction) :</p>
-          <div id="exemples-analyse" class="exemples"></div>
-        </div>
+    <div class="barre-actions">
+      <details class="menu" id="menu-note">
+        <summary class="btn fantome" title="Note de conjoncture PDF">
+          <svg class="i" aria-hidden="true"><use href="icones.svg#i-pdf"/></svg><span class="texte">Note PDF</span>
+        </summary>
+        <form id="form-rapport" class="menu-panneau">
+          <h3>Note de conjoncture</h3>
+          <p>Un PDF de synthèse pour votre périmètre : chiffres clés, marchés, régions.</p>
+          <label class="visuellement-cache" for="annee">Année</label>
+          <div class="ligne">
+            <select id="annee"></select>
+            <button id="bouton-rapport" class="btn primaire" type="submit">
+              <svg class="i" aria-hidden="true"><use href="icones.svg#i-telecharger"/></svg>Télécharger
+            </button>
+          </div>
+          <p id="etat-rapport" role="status"></p>
+        </form>
+      </details>
+
+      <button id="bouton-veille" class="btn icone fantome seulement-tiroir" type="button"
+              aria-controls="veille" aria-expanded="false" aria-label="Alertes de votre périmètre" title="Alertes">
+        <svg class="i" aria-hidden="true"><use href="icones.svg#i-cloche"/></svg>
+        <span id="pastille-alertes" class="pastille-nombre" hidden></span>
+      </button>
+
+      <button class="btn icone fantome bascule-theme" type="button" aria-label="Changer de thème">
+        <svg class="i lune" aria-hidden="true"><use href="icones.svg#i-lune"/></svg>
+        <svg class="i soleil" aria-hidden="true"><use href="icones.svg#i-soleil"/></svg>
+      </button>
+
+      <div class="profil">
+        <span id="avatar" class="avatar" aria-hidden="true"></span>
+        <span class="profil-texte"><strong id="profil-nom"></strong><span id="profil-role"></span></span>
+        <button id="deconnexion" class="btn icone fantome" type="button" aria-label="Se déconnecter" title="Se déconnecter">
+          <svg class="i" aria-hidden="true"><use href="icones.svg#i-sortie"/></svg>
+        </button>
       </div>
-      <form id="form-question" class="saisie">
-        <label for="question" class="visuellement-cache">Votre question</label>
-        <textarea id="question" rows="2" maxlength="500" required dir="auto"
-                  placeholder="Ex. : Combien de touristes français sont arrivés en 2023 ?"></textarea>
-        <div class="envoi">
-          <label class="mode" title="La question est répartie entre experts (marchés, saisonnalité, budget) puis résumée pour un comité de direction. Compter 40 à 60 secondes.">
-            <input id="approfondie" type="checkbox"> Analyse approfondie
-          </label>
-          <button id="envoyer" type="submit">Envoyer</button>
-        </div>
-      </form>
-    </section>
+    </div>
+  </header>
 
-    <aside class="alertes" aria-label="Alertes">
-      <h2>Alertes de votre périmètre</h2>
-      <div id="liste-alertes" class="discret">Chargement…</div>
+  <div class="atelier">
+    <!-- Pistes : des questions prêtes, rangées par thème -->
+    <nav class="pistes" aria-label="Pistes de questions">
+      <p class="pistes-titre">Pistes</p>
+      <div id="pistes-groupes" class="pistes-groupes"></div>
+      <div class="raccourcis">
+        <span><kbd>/</kbd> écrire une question</span>
+        <span><kbd>Entrée</kbd> envoyer · <kbd>Maj</kbd>+<kbd>Entrée</kbd> à la ligne</span>
+        <span><kbd>Échap</kbd> fermer le clavier arabe</span>
+      </div>
+    </nav>
+
+    <main class="scene" id="scene">
+      <section class="accueil" aria-labelledby="titre-accueil">
+        <p class="surtitre"><span class="point" aria-hidden="true"></span><span id="salut">Bonjour</span></p>
+        <h1 id="titre-accueil">Que voulez-vous savoir sur <span class="souligne">le tourisme au Maroc</span>&nbsp;?</h1>
+        <p class="sous-titre">En français ou en darija. Chaque chiffre est calculé sur cette machine, avec ses sources
+          et son raisonnement.</p>
+      </section>
+
+      <div class="composeur-cadre">
+        <form id="form-question" class="composeur">
+          <div class="composeur-interieur">
+            <label for="question" class="visuellement-cache">Votre question</label>
+            <textarea id="question" rows="1" maxlength="500" required dir="auto" autocomplete="off"
+                      placeholder="Ex. : Combien de touristes français sont arrivés en 2023 ?"></textarea>
+            <div class="composeur-outils">
+              <div class="segment" role="radiogroup" aria-label="Type de réponse">
+                <input type="radio" name="mode" id="mode-rapide" value="rapide" checked>
+                <label for="mode-rapide" title="Un chiffre, un tableau, en 10 à 30 secondes">
+                  <svg class="i" aria-hidden="true"><use href="icones.svg#i-eclair"/></svg>Question</label>
+                <input type="radio" name="mode" id="mode-approfondi" value="approfondi">
+                <label for="mode-approfondi" title="Plusieurs experts puis une synthèse pour le comité de direction (40 à 60 s)">
+                  <svg class="i" aria-hidden="true"><use href="icones.svg#i-experts"/></svg>Analyse approfondie</label>
+              </div>
+              <button id="bouton-clavier" class="btn btn-clavier" type="button" aria-pressed="false"
+                      aria-expanded="false" aria-controls="clavier" title="Clavier arabe à l'écran">
+                <span class="ain" lang="ar" aria-hidden="true">ع</span><span class="texte">Clavier arabe</span>
+              </button>
+              <span class="espace"></span>
+              <span id="compteur" class="compteur" aria-live="off">0 / 500</span>
+              <button id="envoyer" class="btn primaire btn-envoyer" type="submit">
+                Envoyer <svg class="i" aria-hidden="true"><use href="icones.svg#i-envoyer"/></svg>
+              </button>
+            </div>
+            <p id="aide-mode" class="aide-mode" hidden>
+              <svg class="i" aria-hidden="true"><use href="icones.svg#i-experts"/></svg>
+              La question sera répartie entre experts (marchés, saisonnalité, budget), puis résumée et vérifiée.
+            </p>
+            <div id="clavier" class="clavier" hidden></div>
+          </div>
+        </form>
+      </div>
+
+      <div class="journal-tete" id="journal-tete" hidden>
+        <h2>Vos fiches</h2>
+        <button id="tout-effacer" class="btn fantome petit" type="button">Tout effacer</button>
+      </div>
+      <section id="journal" class="journal" aria-live="polite" aria-label="Fiches de réponses">
+        <div class="vide" id="vide">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icones.svg#i-etoile"/></svg>
+          <strong>Vos réponses apparaîtront ici, sous forme de fiches.</strong>
+          <span class="petit">Choisissez une piste, ou écrivez votre propre question.</span>
+        </div>
+      </section>
+    </main>
+
+    <!-- Veille : alertes du monitoring dans le périmètre du profil -->
+    <aside id="veille" class="veille" aria-labelledby="titre-veille">
+      <div class="veille-tete">
+        <h2 id="titre-veille"><svg class="i" aria-hidden="true"><use href="icones.svg#i-cloche"/></svg>Veille</h2>
+        <button id="fermer-veille" class="btn icone fantome veille-fermer" type="button" aria-label="Fermer les alertes">
+          <svg class="i" aria-hidden="true"><use href="icones.svg#i-croix"/></svg>
+        </button>
+      </div>
+      <p class="veille-intro">Écarts repérés automatiquement dans votre périmètre, les plus graves d'abord.</p>
+      <div id="filtres" class="filtres" role="group" aria-label="Filtrer par gravité"></div>
+      <div id="liste-alertes" class="alertes"><p class="discret petit">Chargement…</p></div>
     </aside>
   </div>
+
+  <div id="voile" class="voile" hidden></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
 </body>
 </html>

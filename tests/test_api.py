@@ -155,13 +155,29 @@ class TestInterface(ApiTestCase):
         """Rien n'est chargé depuis Internet, et le texte des réponses n'est jamais
         interprété comme du HTML (textContent, pas innerHTML)."""
         app_dir = Path(__file__).resolve().parent.parent / "app"
-        for name in ("index.html", "app.js", "app.css"):
-            text = (app_dir / name).read_text(encoding="utf-8")
-            self.assertNotRegex(text, r"(src|href)=[\"']https?://", name)
-            self.assertNotIn("@import", text, name)
-        js = (app_dir / "app.js").read_text(encoding="utf-8")
-        for dangerous in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval("):
-            self.assertNotIn(dangerous, js)
+        fichiers = sorted(p for p in app_dir.iterdir() if p.suffix in {".html", ".js", ".css", ".svg"})
+        self.assertGreaterEqual({p.name for p in fichiers},
+                                {"index.html", "login.html", "app.js", "login.js", "clavier.js", "theme.js",
+                                 "app.css", "icones.svg"})
+        for p in fichiers:
+            text = p.read_text(encoding="utf-8")
+            self.assertNotRegex(text, r"(src|href)=[\"']https?://", p.name)
+            self.assertNotRegex(text, r"url\([\"']?https?://", p.name)
+            self.assertNotIn("@import", text, p.name)
+            if p.suffix == ".html":    # CSP : ni script ni style en ligne (ils seraient bloqués)
+                self.assertNotRegex(text, r"<script(?![^>]*\bsrc=)", p.name)
+                self.assertNotRegex(text, r"\sstyle=", p.name)
+                self.assertNotRegex(text, r"\son[a-z]+=", p.name)
+            if p.suffix == ".js":
+                for dangerous in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval(",
+                                  "new Function"):
+                    self.assertNotIn(dangerous, text, p.name)
+
+    def test_page_de_connexion(self):
+        r = self.client.get("/app/login.html")
+        self.assertEqual(r.status_code, 200)
+        self.assertIn("Jeton d'accès", r.text)
+        self.assertIn("default-src 'self'", r.headers["content-security-policy"])
 
     def test_documentation_sans_politique_stricte(self):
         """/docs charge Swagger depuis un CDN : la politique stricte ne vise que /app."""

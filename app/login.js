@@ -1,0 +1,106 @@
+// Copilote ONMT : page de connexion.
+//
+// Le jeton est vérifié auprès de l'API (/moi) avant d'ouvrir l'atelier, puis gardé dans
+// sessionStorage : il disparaît à la fermeture de l'onglet. Aucun texte venant du réseau
+// n'est inséré comme du HTML (textContent seulement).
+
+"use strict";
+
+const $ = (id) => document.getElementById(id);
+
+function erreur(texte) {
+  const p = $("erreur-connexion");
+  p.textContent = texte;
+  if (texte) {
+    const f = $("form-connexion");
+    f.classList.remove("secoue");
+    void f.offsetWidth;            // relance l'animation
+    f.classList.add("secoue");
+  }
+}
+
+function occupe(oui) {
+  const b = $("bouton-connexion");
+  b.disabled = oui;
+  b.replaceChildren();
+  if (oui) {
+    b.append(Object.assign(document.createElement("span"), { className: "rouage" }),
+             document.createTextNode("Vérification…"));
+  } else {
+    const t = Object.assign(document.createElement("span"), { className: "texte", textContent: "Entrer dans l'atelier" });
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("class", "i");
+    svg.setAttribute("aria-hidden", "true");
+    const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+    use.setAttribute("href", "icones.svg#i-fleche");
+    svg.append(use);
+    b.append(t, svg);
+  }
+}
+
+async function verifierJeton(jeton) {
+  const r = await fetch("/moi", { headers: { Authorization: `Bearer ${jeton}` } });
+  return r;
+}
+
+async function connecter(jeton) {
+  if (!jeton) {
+    erreur("Collez votre jeton d'accès pour continuer.");
+    $("jeton").focus();
+    return;
+  }
+  erreur("");
+  occupe(true);
+  try {
+    const r = await verifierJeton(jeton);
+    if (r.ok) {
+      sessionStorage.setItem("jeton", jeton);
+      location.replace("./");
+      return;
+    }
+    erreur(r.status === 401 ? "Ce jeton n'est pas reconnu. Vérifiez qu'il est complet, ou demandez-en un nouveau."
+                            : `Le service répond avec une erreur (${r.status}). Réessayez dans un instant.`);
+  } catch {
+    erreur("Le service est injoignable. Le serveur du copilote est-il lancé ?");
+  } finally {
+    occupe(false);
+  }
+}
+
+document.addEventListener("DOMContentLoaded", async () => {
+  // Retour après un jeton refusé ou une déconnexion : expliquer pourquoi on est ici
+  const motif = sessionStorage.getItem("motif");
+  if (motif) {
+    sessionStorage.removeItem("motif");
+    $("erreur-connexion").textContent = motif;
+  }
+
+  // Déjà connecté dans cet onglet : aller directement à l'atelier
+  const jeton = sessionStorage.getItem("jeton");
+  if (jeton) {
+    try {
+      if ((await verifierJeton(jeton)).ok) {
+        location.replace("./");
+        return;
+      }
+    } catch { /* service injoignable : rester sur la page */ }
+    sessionStorage.removeItem("jeton");
+  }
+
+  $("jeton").focus();
+
+  $("voir-jeton").addEventListener("click", (ev) => {
+    const b = ev.currentTarget;
+    const visible = b.getAttribute("aria-pressed") !== "true";
+    b.setAttribute("aria-pressed", String(visible));
+    b.setAttribute("aria-label", visible ? "Masquer le jeton" : "Afficher le jeton");
+    b.title = b.getAttribute("aria-label");
+    $("jeton").type = visible ? "text" : "password";
+    $("jeton").focus();
+  });
+
+  $("form-connexion").addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    connecter($("jeton").value.trim());
+  });
+});

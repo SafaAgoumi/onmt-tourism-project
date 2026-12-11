@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Connexion · Copilote ONMT</title>
+  <link rel="icon" type="image/png" href="logo-onmt-icone.png">
+  <link rel="stylesheet" href="app.css">
+  <script src="theme.js"></script>
+  <script src="login.js" defer></script>
+</head>
+<body>
+  <div class="page-connexion">
+    <!-- Vitrine : ce que fait le copilote, sur un motif de zellige qui dérive lentement -->
+    <section class="vitrine" aria-label="Présentation">
+      <svg class="motif" aria-hidden="true">
+        <defs>
+          <pattern id="zellige" width="56" height="56" patternUnits="userSpaceOnUse">
+            <g fill="none" stroke="currentColor" stroke-width="1.2">
+              <rect x="17" y="17" width="22" height="22"/>
+              <rect x="17" y="17" width="22" height="22" transform="rotate(45 28 28)"/>
+              <circle cx="28" cy="28" r="4"/>
+              <path d="M28 0v12.4M28 43.6V56M0 28h12.4M43.6 28H56"/>
+              <path d="M0 0l9 9M56 0l-9 9M0 56l9-9M56 56l-9-9"/>
+            </g>
+          </pattern>
+        </defs>
+        <rect width="100%" height="100%" fill="url(#zellige)"/>
+      </svg>
+
+      <a class="marque marque-onmt" href="login.html" aria-label="Copilote ONMT">
+        <img class="logo-vitrine" src="logo-onmt-slogan-blanc.png" alt="ONMT, Tourism in action" width="440" height="200">
+        <span class="separateur" aria-hidden="true"></span>
+        <span class="marque-nom"><strong>Copilote</strong><span>Observatoire du tourisme</span></span>
+      </a>
+
+      <div class="vitrine-texte">
+        <h1>Les chiffres du tourisme marocain, <em>en une question.</em></h1>
+        <p>Arrivées, hôtellerie, aérien, campagnes, budget : demandez en français ou en darija,
+          le copilote calcule, cite ses sources et montre son raisonnement.</p>
+      </div>
+
+    </section>
+
+    <!-- Connexion par jeton (créé par l'administrateur : python -m src.api.auth ajouter ...) -->
+    <main class="panneau-connexion">
+      <div class="haut">
+        <button class="btn icone fantome bascule-theme" type="button" aria-label="Changer de thème">
+          <svg class="i lune" aria-hidden="true"><use href="icones.svg#i-lune"/></svg>
+          <svg class="i soleil" aria-hidden="true"><use href="icones.svg#i-soleil"/></svg>
+        </button>
+      </div>
+
+      <form id="form-connexion" class="formulaire-connexion" novalidate>
+        <div>
+          <h2>Bienvenue</h2>
+        </div>
+        <p class="intro">Connectez-vous avec le jeton d'accès que vous a remis l'administrateur.</p>
+
+        <div class="champ">
+          <label for="jeton">Jeton d'accès</label>
+          <div class="champ-jeton">
+            <svg class="i" aria-hidden="true"><use href="icones.svg#i-cle"/></svg>
+            <input id="jeton" name="jeton" type="password" autocomplete="off" spellcheck="false"
+                   autocapitalize="off" required aria-describedby="aide-jeton erreur-connexion">
+            <button id="voir-jeton" class="btn icone fantome voir" type="button" aria-pressed="false"
+                    aria-label="Afficher le jeton" title="Afficher le jeton">
+              <svg class="i montre" aria-hidden="true"><use href="icones.svg#i-oeil"/></svg>
+              <svg class="i cache" aria-hidden="true"><use href="icones.svg#i-oeil-barre"/></svg>
+            </button>
+          </div>
+          <p id="aide-jeton" class="aide">Gardé seulement le temps de cet onglet. Pas de jeton ? Demandez-le à
+            l'administrateur (<code>python -m src.api.auth ajouter …</code>).</p>
+        </div>
+
+        <p id="erreur-connexion" class="message-erreur" role="alert"></p>
+
+        <button id="bouton-connexion" class="btn primaire" type="submit">
+          <span class="texte">Entrer dans l'atelier</span>
+          <svg class="i" aria-hidden="true"><use href="icones.svg#i-fleche"/></svg>
+        </button>
+
+        <div class="garanties">
+          <span><svg class="i" aria-hidden="true"><use href="icones.svg#i-cadenas"/></svg> Tout reste sur cette machine</span>
+          <span><svg class="i" aria-hidden="true"><use href="icones.svg#i-check"/></svg> Chaque accès est tracé</span>
+        </div>
+      </form>
+    </main>
+  </div>
+</body>
+</html>
