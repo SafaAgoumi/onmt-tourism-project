@@ -164,9 +164,24 @@ passe par les mêmes contrôles (jeton, profil, RBAC, audit).
 
 **Deux pages**
 
-- **Connexion** (`login.html`) : un bandeau aux couleurs de l'ONMT (logo, accroche)
-  au-dessus du formulaire, sur tous les écrans. On y colle son jeton ; il est vérifié
-  auprès de l'API (`GET /moi`) avant d'entrer. Sans jeton valide, l'atelier renvoie ici.
+- **Connexion** (`login.html`) : un bandeau bleu aux couleurs de l'ONMT (logo,
+  accroche), puis une **carte de bienvenue** qui le chevauche, bordée en haut d'un liseré
+  aux couleurs du logo :
+  - *à gauche*, le formulaire. Le titre alterne entre **Bienvenue**, **مرحبا** et
+    **Azul**, avec trois pastilles (Français · العربية · Tamazight) qui s'allument tour à
+    tour ; un lecteur d'écran n'entend que « Bienvenue ». On y colle son jeton, vérifié
+    auprès de l'API (`GET /moi`) : le bouton devient vert, « Accès vérifié », puis
+    l'atelier s'ouvre ; un jeton refusé fait trembler la carte, avec un message en rouge ;
+  - *à droite*, **« En trois gestes »** : coller son jeton (il fixe le périmètre), poser
+    sa question (français ou darija, clavier arabe à l'écran), vérifier la réponse
+    (sources, calcul, SQL) ; en bas, « Tout reste sur cette machine » et « Chaque accès
+    est tracé ».
+
+  Sur téléphone, les étapes passent sous le formulaire. Sans jeton valide, l'atelier
+  renvoie ici avec le motif ; une déconnexion volontaire s'affiche en bleu (« Vous êtes
+  déconnecté. À bientôt ! »), comme une information et non une erreur. La page ne montre
+  pas la commande de création des jetons : c'est le rôle de l'administrateur. Si
+  l'ordinateur demande moins d'animations, le titre reste sur « Bienvenue ».
 - **Atelier** (`index.html`), sur trois colonnes en grand écran :
   - *à gauche*, des **pistes** : des questions prêtes à l'emploi, classées par thème
     (arrivées, hôtellerie, aérien, budget et campagnes, darija, analyse approfondie),
@@ -712,7 +727,7 @@ pays CLDR en français, villes OpenFlights) sont versionnés. Pour les reconstru
 | Alertes proactives (`src/monitoring/alerts.py`) | ✅ 6/6 anomalies injectées retrouvées, 0 fausse alerte |
 | Assistant documentaire RAG (`src/rag/`) | 🟨 recherche embeddings succès@1 77 % / @3 100 % (BM25 62 % / 81 %), hybride tables gold@5 100 % ; réponses bien sourcées 21/26, hors corpus refusées 3/4 ; RAGAS (juge local 3B) : fidélité indicative seulement, pertinence inexploitable |
 | API HTTP (`src/api/`, FastAPI) | ✅ jetons par profil, une question à la fois (503 au-delà de l'attente), alertes filtrées par périmètre ; k6 : API seule 0,08 s par question, avec le LLM local médiane 16 s (KPI) mais jusqu'à 4 min hors couche KPI, d'où un budget de 90 s par question et un préchauffage au démarrage |
-| Interface de conversation (`app/`) | ✅ page de connexion aux couleurs de l'ONMT ; atelier avec pistes de questions, fiches à onglets (résultat en chiffre, tuiles, barres ou tableau ; sources ; raisonnement ; SQL), export CSV, veille des alertes filtrable ; clavier arabe à l'écran ; modes clair et sombre ; adaptée au téléphone ; aucune ressource externe ni script en ligne |
+| Interface de conversation (`app/`) | ✅ page de connexion aux couleurs de l'ONMT (carte de bienvenue en français, arabe et amazigh, « En trois gestes ») ; atelier avec pistes de questions, fiches à onglets (résultat en chiffre, tuiles, barres ou tableau ; sources ; raisonnement ; SQL), export CSV, veille des alertes filtrable ; clavier arabe à l'écran ; modes clair et sombre ; adaptée au téléphone ; aucune ressource externe ni script en ligne |
 | Notes de conjoncture PDF (`src/reports/`) | ✅ chiffres par les formules validées dans le bac à sable du profil, 2 graphiques, alertes, formules et requêtes en annexe ; phrases par règles, sans LLM |
 | Questions en darija (`src/semantic/darija.py`) | 🟨 lexique darija -> français, lettres latines et arabes : 19/22 bonnes réponses (5/22 sans traduction, 5/22 traduites par le modèle), pièges 4/4, mot inconnu refusé ; réponses en français |
 | Analyse multi-agents (`src/agents/`, LangGraph) | ✅ 3 experts en parallèle (chiffres par la couche KPI, dans le bac à sable du profil), plan et synthèse COMEX par le modèle ; synthèse gardée seulement si tous ses nombres viennent des experts (2 sur 3 à l'essai), sinon synthèse par règles |
