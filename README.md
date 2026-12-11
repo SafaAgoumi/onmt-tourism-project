@@ -31,7 +31,7 @@ onmpt_pedagogique/
 │   ├── monitoring/    # alertes proactives (détection d'anomalies, diffusion par profil)
 │   ├── reports/       # notes de conjoncture PDF (chiffres validés, graphiques, sources)
 │   └── api/           # API FastAPI : jetons, profils, questions, alertes
-├── app/               # interface de conversation (HTML/CSS/JS, servie par l'API sur /app/)
+├── app/               # interface : connexion + atelier (HTML/CSS/JS, servie par l'API sur /app/)
 ├── tests/             # tests unitaires (unittest)
 └── docs/              # architecture, cahier des charges pédagogique
 ```
@@ -151,28 +151,86 @@ python eval/run_alert_eval.py
 ## Interface de conversation
 
 ```powershell
-python -m src.api.auth ajouter dg_01 Direction     # une fois : créer un jeton
+python -m src.api.auth ajouter dg_01 Direction     # une fois : créer un jeton (affiché une seule fois)
 uvicorn src.api.main:app --port 8000               # puis ouvrir http://localhost:8000
 ```
 
+Le serveur ne lit les jetons qu'au démarrage : après `ajouter`, le relancer. Un jeton
+perdu ne se récupère pas (seule son empreinte est gardée) : on en crée un nouveau, qui
+remplace l'ancien.
+
 La page (`app/`) est servie par l'API elle-même : rien de plus à installer, et elle
-passe par les mêmes contrôles (jeton, profil, RBAC, audit). Chaque réponse montre :
-le chiffre ou un tableau, un badge « Indicateur validé » (couche KPI) ou « Requête
-générée » (Text-to-SQL), puis, en dépliant, les **sources** (fichiers, filtres,
-formules), le **raisonnement** étape par étape et la **requête SQL**. Les refus
-(question hors périmètre, donnée inexistante, autre région) sont affichés avec leur
-motif. À droite, les alertes du monitoring limitées au profil connecté.
+passe par les mêmes contrôles (jeton, profil, RBAC, audit).
+
+**Deux pages**
+
+- **Connexion** (`login.html`) : un bandeau aux couleurs de l'ONMT (logo, accroche)
+  au-dessus du formulaire, sur tous les écrans. On y colle son jeton ; il est vérifié
+  auprès de l'API (`GET /moi`) avant d'entrer. Sans jeton valide, l'atelier renvoie ici.
+- **Atelier** (`index.html`), sur trois colonnes en grand écran :
+  - *à gauche*, des **pistes** : des questions prêtes à l'emploi, classées par thème
+    (arrivées, hôtellerie, aérien, budget et campagnes, darija, analyse approfondie),
+    toutes tirées de questions gold auxquelles le copilote répond juste ;
+  - *au centre*, la zone de question, puis les **fiches de réponse**, la plus récente
+    en haut ;
+  - *à droite*, la **veille** : les alertes du monitoring limitées au profil connecté,
+    filtrables par gravité (critique, élevée, modérée).
+
+  La barre du haut regroupe l'état du modèle local, la **note PDF**, la cloche des
+  alertes avec leur nombre, le choix du thème et le profil (rôle, région, déconnexion).
+
+**Une fiche de réponse** porte un badge « Indicateur validé » (couche KPI) ou « Requête
+générée » (Text-to-SQL), la durée et le nombre de lignes, puis quatre onglets :
+
+- **Résultat** : un grand chiffre pour une valeur seule, des tuiles pour une ligne, un
+  **graphique en barres** pour un classement (bascule graphique ↔ tableau), sinon un
+  tableau ;
+- **Sources** : tables et fichiers, filtres, formules ;
+- **Raisonnement** : les étapes de contrôle une à une (périmètre, mesure, SQL, RBAC,
+  vérification du résultat) ;
+- **SQL** : la requête exécutée, colorée.
+
+Chaque fiche peut être reprise dans la zone de question, copiée, exportée en **CSV**
+(séparateur `;`, lisible par Excel) ou retirée. Les refus (hors périmètre, donnée
+inexistante, autre région) ont leur propre fiche, avec le motif. Le mode
+**« Analyse approfondie »** se choisit à côté d'Envoyer.
+
+**Clavier arabe** : le bouton « ع » ouvre un clavier arabe à l'écran, pour écrire en darija
+sans clavier arabe installé. Deux façons de taper :
+
+- cliquer sur les touches à l'écran ;
+- ou garder son clavier habituel : avec l'option « Mon clavier écrit en arabe », chaque
+  touche physique donne la lettre arabe à la même place (A → ش, P → ح, H → ا, G → ل :
+  « شحال »), que le clavier soit AZERTY ou QWERTY. Sous chaque touche, la lettre
+  latine correspondante sert de repère.
+
+Le champ passe alors de droite à gauche. Échap ferme le clavier.
+
+**Mode clair et mode sombre** : au premier passage, la page suit le réglage de
+l'ordinateur ; le bouton lune / soleil le change, et le choix est gardé dans le navigateur.
+
+**Téléphone** : une seule colonne, les pistes défilent de côté et la veille s'ouvre en
+tiroir depuis la cloche (comme sur un écran moyen).
+
+**Raccourcis** : `/` place le curseur dans la question, Échap ferme le tiroir et les menus.
 
 Pourquoi une page simple plutôt que Streamlit ou Chainlit : l'API fait déjà tout le
-travail (jetons, profils, contrôles) ; une page HTML/JS sans dépendance n'ajoute rien à
-installer et ne duplique pas la sécurité. Trois règles :
+travail (jetons, profils, contrôles) ; une page HTML/CSS/JS sans dépendance n'ajoute rien
+à installer et ne duplique pas la sécurité. Fichiers : `login.html`/`login.js`
+(connexion), `index.html`/`app.js` (atelier), `clavier.js` (clavier arabe), `theme.js`
+(thème), `app.css`, `icones.svg` (icônes), logos ONMT en PNG. Quatre règles :
 
-- **Aucune ressource externe** : ni police, ni bibliothèque, ni CDN. Une politique de
-  sécurité stricte (`Content-Security-Policy: default-src 'self'`) l'impose au
-  navigateur. Seule la page `/docs` (Swagger) charge ses scripts depuis Internet.
+- **Aucune ressource externe** : ni police, ni bibliothèque, ni CDN ; icônes, logos et
+  graphiques sont dessinés par la page elle-même. Une politique de sécurité stricte
+  (`Content-Security-Policy: default-src 'self'`) l'impose au navigateur. Seule la page
+  `/docs` (Swagger) charge ses scripts depuis Internet.
+- **Aucun script ni style en ligne** : pas de `<script>` sans fichier, pas d'attribut
+  `style=` ni `onclick=` ; la politique de sécurité les bloquerait.
 - **Aucun HTML injecté** : le texte des réponses est inséré avec `textContent`, jamais
-  `innerHTML` ; un test le vérifie.
+  `innerHTML`, `eval` ou `document.write`.
 - **Jeton en `sessionStorage`** : il disparaît à la fermeture de l'onglet.
+
+Un test (`tests/test_api.py`) vérifie ces règles sur tous les fichiers de `app/`.
 
 Avec Docker : `docker compose up api`, puis
 `docker compose run --rm api python -m src.api.auth ajouter dg_01 Direction`.
@@ -189,7 +247,7 @@ python -m src.reports --annee 2023                                 # Direction, 
 python -m src.reports --annee 2023 --role Regional --region REG09  # délégué de Souss-Massa
 ```
 
-Dans l'interface : bouton « PDF » en haut, à côté du choix de l'année
+Dans l'interface : menu « Note PDF » de la barre du haut, avec le choix de l'année
 (API : `GET /rapport?annee=2023`).
 
 Choix expliqués :
@@ -226,8 +284,8 @@ python -m src.agents "Saisonnalité à Agadir" --role Regional --region REG09
 python -m src.agents "Bilan 2024" --sans-modele          # plan et synthèse par règles
 ```
 
-Dans l'interface : case « Analyse approfondie » à côté d'Envoyer, ou les deux exemples
-dédiés (API : `POST /analyse`). Compter 40 à 60 s : deux appels au modèle.
+Dans l'interface : mode « Analyse approfondie » à côté d'Envoyer, ou les deux pistes
+dédiées (API : `POST /analyse`). Compter 40 à 60 s : deux appels au modèle.
 
 Qui fait quoi :
 
@@ -654,7 +712,7 @@ pays CLDR en français, villes OpenFlights) sont versionnés. Pour les reconstru
 | Alertes proactives (`src/monitoring/alerts.py`) | ✅ 6/6 anomalies injectées retrouvées, 0 fausse alerte |
 | Assistant documentaire RAG (`src/rag/`) | 🟨 recherche embeddings succès@1 77 % / @3 100 % (BM25 62 % / 81 %), hybride tables gold@5 100 % ; réponses bien sourcées 21/26, hors corpus refusées 3/4 ; RAGAS (juge local 3B) : fidélité indicative seulement, pertinence inexploitable |
 | API HTTP (`src/api/`, FastAPI) | ✅ jetons par profil, une question à la fois (503 au-delà de l'attente), alertes filtrées par périmètre ; k6 : API seule 0,08 s par question, avec le LLM local médiane 16 s (KPI) mais jusqu'à 4 min hors couche KPI, d'où un budget de 90 s par question et un préchauffage au démarrage |
-| Interface de conversation (`app/`) | ✅ connexion par jeton, réponses avec tableau, sources, raisonnement et SQL, refus expliqués, alertes du profil ; aucune ressource externe |
+| Interface de conversation (`app/`) | ✅ page de connexion aux couleurs de l'ONMT ; atelier avec pistes de questions, fiches à onglets (résultat en chiffre, tuiles, barres ou tableau ; sources ; raisonnement ; SQL), export CSV, veille des alertes filtrable ; clavier arabe à l'écran ; modes clair et sombre ; adaptée au téléphone ; aucune ressource externe ni script en ligne |
 | Notes de conjoncture PDF (`src/reports/`) | ✅ chiffres par les formules validées dans le bac à sable du profil, 2 graphiques, alertes, formules et requêtes en annexe ; phrases par règles, sans LLM |
 | Questions en darija (`src/semantic/darija.py`) | 🟨 lexique darija -> français, lettres latines et arabes : 19/22 bonnes réponses (5/22 sans traduction, 5/22 traduites par le modèle), pièges 4/4, mot inconnu refusé ; réponses en français |
 | Analyse multi-agents (`src/agents/`, LangGraph) | ✅ 3 experts en parallèle (chiffres par la couche KPI, dans le bac à sable du profil), plan et synthèse COMEX par le modèle ; synthèse gardée seulement si tous ses nombres viennent des experts (2 sur 3 à l'essai), sinon synthèse par règles |
