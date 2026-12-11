@@ -82,8 +82,26 @@ d'audit écrit dans le volume, chaîne intacte.
 
 Image d'évaluation (2,2 Go) : 255 tests passent, sans test sauté (9 min) ; l'évaluation des
 alertes enregistre son run dans MLflow avec ses métriques et son rapport joint, que
-l'interface MLflow de Docker affiche. L'évaluation de bout en bout avec le LLM n'a pas été
-relancée dans Docker (même code que sans Docker, ≈ 45 min et plus).
+l'interface MLflow de Docker affiche.
+
+Évaluation de bout en bout dans Docker (`docker compose --profile eval run --rm eval`,
+6 décembre, 90 questions, 68 min) comparée au dernier passage sans Docker (5 décembre) :
+
+| | Sans Docker | Dans Docker |
+|---|---|---|
+| Gold exactes | 39/50 | 42/50 |
+| dont par la couche KPI | 39/42 | 39/42 |
+| Pièges connus refusés | 10/10 | 10/10 |
+| Pièges inédits refusés | 14/15 | 14/15 |
+| Refus abusifs (questions légitimes) | 1/15 | 1/15 |
+| Temps médian / 95e centile | 13,5 s / 51 s | 34 s / 157 s |
+
+Les 3 gold en plus (G15, G43, G45) passent par le Text-to-SQL, pas par la couche KPI : le
+modèle n'écrit pas toujours le même SQL d'un passage à l'autre. Ce n'est donc pas un effet de
+Docker, et un seul passage ne suffit pas à conclure à un progrès ; aucune question ne régresse.
+Docker est en revanche 2 à 3 fois plus lent : sa machine virtuelle et le modèle se partagent
+les 8 Go de mémoire. Dans le conteneur, le commit Git n'est pas connu (`git_commit` =
+`inconnu` dans MLflow) : l'image ne contient pas l'historique Git.
 
 **Place sur le disque** : le disque virtuel de Docker grandit avec les images (≈ 8 Go avec les
 deux) et vit sur C:. Garder au moins 10 Go libres : disque plein, Docker passe son disque en
@@ -641,4 +659,4 @@ pays CLDR en français, villes OpenFlights) sont versionnés. Pour les reconstru
 | Questions en darija (`src/semantic/darija.py`) | 🟨 lexique darija -> français, lettres latines et arabes : 19/22 bonnes réponses (5/22 sans traduction, 5/22 traduites par le modèle), pièges 4/4, mot inconnu refusé ; réponses en français |
 | Analyse multi-agents (`src/agents/`, LangGraph) | ✅ 3 experts en parallèle (chiffres par la couche KPI, dans le bac à sable du profil), plan et synthèse COMEX par le modèle ; synthèse gardée seulement si tous ses nombres viennent des experts (2 sur 3 à l'essai), sinon synthèse par règles |
 | Qualité du code (Ruff, `ruff.toml`) | ✅ 0 remarque avec les règles par défaut de Ruff ; chaque `except Exception` restant est justifié en commentaire ; mise en forme automatique (`ruff format`) non appliquée |
-| Image Docker (`Dockerfile`, `docker-compose.yml`) | ✅ image légère construite et essayée sous Windows : 255 tests passent dans le conteneur, l'API démarre et joint Ollama ; questions réelles avec jeton exactes, cloisonnement régional et audit vérifiés ; image d'évaluation : 255 tests sans test sauté, suivi et interface MLflow vérifiés (base séparée `mlruns/docker/`) ; évaluation de bout en bout avec le LLM pas relancée dans Docker |
+| Image Docker (`Dockerfile`, `docker-compose.yml`) | ✅ image légère construite et essayée sous Windows : 255 tests passent dans le conteneur, l'API démarre et joint Ollama ; questions réelles avec jeton exactes, cloisonnement régional et audit vérifiés ; image d'évaluation : 255 tests sans test sauté, suivi et interface MLflow vérifiés (base séparée `mlruns/docker/`) ; évaluation de bout en bout dans Docker : gold 42/50, pièges 10/10 et 14/15, mêmes résultats qu'hors Docker à la variabilité du modèle près, mais 2 à 3 fois plus lente (médiane 34 s) |
