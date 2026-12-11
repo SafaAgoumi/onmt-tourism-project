@@ -10,6 +10,7 @@ const $ = (id) => document.getElementById(id);
 
 function erreur(texte) {
   const p = $("erreur-connexion");
+  p.classList.remove("info");
   p.textContent = texte;
   if (texte) {
     const f = $("form-connexion");
@@ -38,6 +39,19 @@ function occupe(oui) {
   }
 }
 
+function reussi() {
+  const b = $("bouton-connexion");
+  b.classList.add("reussi");
+  b.replaceChildren();
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("class", "i");
+  svg.setAttribute("aria-hidden", "true");
+  const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+  use.setAttribute("href", "icones.svg#i-check");
+  svg.append(use);
+  b.append(svg, document.createTextNode("Accès vérifié, bienvenue !"));
+}
+
 async function verifierJeton(jeton) {
   const r = await fetch("/moi", { headers: { Authorization: `Bearer ${jeton}` } });
   return r;
@@ -55,16 +69,16 @@ async function connecter(jeton) {
     const r = await verifierJeton(jeton);
     if (r.ok) {
       sessionStorage.setItem("jeton", jeton);
-      location.replace("./");
+      reussi();
+      setTimeout(() => location.replace("./"), 550);   // le temps de voir « Accès vérifié »
       return;
     }
     erreur(r.status === 401 ? "Ce jeton n'est pas reconnu. Vérifiez qu'il est complet, ou demandez-en un nouveau."
                             : `Le service répond avec une erreur (${r.status}). Réessayez dans un instant.`);
   } catch {
     erreur("Le service est injoignable. Le serveur du copilote est-il lancé ?");
-  } finally {
-    occupe(false);
   }
+  occupe(false);
 }
 
 document.addEventListener("DOMContentLoaded", async () => {
@@ -73,6 +87,9 @@ document.addEventListener("DOMContentLoaded", async () => {
   if (motif) {
     sessionStorage.removeItem("motif");
     $("erreur-connexion").textContent = motif;
+    // simple information (déconnexion volontaire) : en bleu, pas en rouge
+    if (sessionStorage.getItem("motif-info")) $("erreur-connexion").classList.add("info");
+    sessionStorage.removeItem("motif-info");
   }
 
   // Déjà connecté dans cet onglet : aller directement à l'atelier

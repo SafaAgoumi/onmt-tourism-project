@@ -134,10 +134,11 @@ function telecharger(contenu, nom, type) {
 // ---------------------------------------------------------------------------
 // Session et appels à l'API
 // ---------------------------------------------------------------------------
-function versConnexion(motif = "") {
+function versConnexion(motif = "", info = false) {
   jeton = null;
   sessionStorage.removeItem("jeton");
   if (motif) sessionStorage.setItem("motif", motif);
+  if (info) sessionStorage.setItem("motif-info", "1");
   location.replace("login.html");
 }
 
@@ -855,7 +856,7 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   $("tout-effacer").addEventListener("click", viderJournal);
-  $("deconnexion").addEventListener("click", () => versConnexion("Vous êtes déconnecté."));
+  $("deconnexion").addEventListener("click", () => versConnexion("Vous êtes déconnecté. À bientôt !", true));
   $("form-rapport").addEventListener("submit", (ev) => {
     ev.preventDefault();
     telechargerRapport();

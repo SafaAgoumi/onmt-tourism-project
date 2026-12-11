@@ -52,40 +52,72 @@
         </button>
       </div>
 
-      <form id="form-connexion" class="formulaire-connexion" novalidate>
-        <div>
-          <h2>Bienvenue</h2>
-        </div>
-        <p class="intro">Connectez-vous avec le jeton d'accès que vous a remis l'administrateur.</p>
-
-        <div class="champ">
-          <label for="jeton">Jeton d'accès</label>
-          <div class="champ-jeton">
-            <svg class="i" aria-hidden="true"><use href="icones.svg#i-cle"/></svg>
-            <input id="jeton" name="jeton" type="password" autocomplete="off" spellcheck="false"
-                   autocapitalize="off" required aria-describedby="aide-jeton erreur-connexion">
-            <button id="voir-jeton" class="btn icone fantome voir" type="button" aria-pressed="false"
-                    aria-label="Afficher le jeton" title="Afficher le jeton">
-              <svg class="i montre" aria-hidden="true"><use href="icones.svg#i-oeil"/></svg>
-              <svg class="i cache" aria-hidden="true"><use href="icones.svg#i-oeil-barre"/></svg>
-            </button>
+      <div class="carte-connexion">
+        <form id="form-connexion" class="formulaire-connexion" novalidate>
+          <div class="salut">
+            <h2 aria-label="Bienvenue">
+              <span class="salut-mots" aria-hidden="true">
+                <span>Bienvenue</span>
+                <span lang="ar" dir="rtl">مرحبا</span>
+                <span lang="ber">Azul</span>
+              </span>
+            </h2>
+            <p class="salut-langues" aria-hidden="true">
+              <span>Français</span><span lang="ar">العربية</span><span>Tamazight</span>
+            </p>
           </div>
-          <p id="aide-jeton" class="aide">Gardé seulement le temps de cet onglet. Pas de jeton ? Demandez-le à
-            l'administrateur (<code>python -m src.api.auth ajouter …</code>).</p>
-        </div>
+          <p class="intro">Connectez-vous avec le jeton d'accès que vous a remis l'administrateur.</p>
 
-        <p id="erreur-connexion" class="message-erreur" role="alert"></p>
+          <div class="champ">
+            <label for="jeton">Jeton d'accès</label>
+            <div class="champ-jeton">
+              <svg class="i" aria-hidden="true"><use href="icones.svg#i-cle"/></svg>
+              <input id="jeton" name="jeton" type="password" autocomplete="off" spellcheck="false"
+                     autocapitalize="off" required aria-describedby="aide-jeton erreur-connexion">
+              <button id="voir-jeton" class="btn icone fantome voir" type="button" aria-pressed="false"
+                      aria-label="Afficher le jeton" title="Afficher le jeton">
+                <svg class="i montre" aria-hidden="true"><use href="icones.svg#i-oeil"/></svg>
+                <svg class="i cache" aria-hidden="true"><use href="icones.svg#i-oeil-barre"/></svg>
+              </button>
+            </div>
+            <p id="aide-jeton" class="aide">Gardé seulement le temps de cet onglet. Pas de jeton ? Demandez-le à
+              l'administrateur.</p>
+          </div>
 
-        <button id="bouton-connexion" class="btn primaire" type="submit">
-          <span class="texte">Entrer dans l'atelier</span>
-          <svg class="i" aria-hidden="true"><use href="icones.svg#i-fleche"/></svg>
-        </button>
+          <p id="erreur-connexion" class="message-erreur" role="alert"></p>
 
-        <div class="garanties">
-          <span><svg class="i" aria-hidden="true"><use href="icones.svg#i-cadenas"/></svg> Tout reste sur cette machine</span>
-          <span><svg class="i" aria-hidden="true"><use href="icones.svg#i-check"/></svg> Chaque accès est tracé</span>
-        </div>
-      </form>
+          <button id="bouton-connexion" class="btn primaire" type="submit">
+            <span class="texte">Entrer dans l'atelier</span>
+            <svg class="i" aria-hidden="true"><use href="icones.svg#i-fleche"/></svg>
+          </button>
+        </form>
+
+        <aside class="parcours" aria-labelledby="titre-parcours">
+          <svg class="etoile-deco" aria-hidden="true"><use href="icones.svg#i-etoile"/></svg>
+          <h3 id="titre-parcours">En trois gestes</h3>
+          <ol>
+            <li>
+              <span class="num" aria-hidden="true">1</span>
+              <div><strong>Collez votre jeton</strong>
+                <p>Il fixe votre périmètre : tout le pays, ou votre seule région.</p></div>
+            </li>
+            <li>
+              <span class="num" aria-hidden="true">2</span>
+              <div><strong>Posez votre question</strong>
+                <p>En français ou en darija, avec un clavier arabe à l'écran si besoin.</p></div>
+            </li>
+            <li>
+              <span class="num" aria-hidden="true">3</span>
+              <div><strong>Vérifiez la réponse</strong>
+                <p>Chaque chiffre arrive avec ses sources, son calcul et sa requête SQL.</p></div>
+            </li>
+          </ol>
+          <div class="garanties">
+            <span><svg class="i" aria-hidden="true"><use href="icones.svg#i-cadenas"/></svg> Tout reste sur cette machine</span>
+            <span><svg class="i" aria-hidden="true"><use href="icones.svg#i-check"/></svg> Chaque accès est tracé</span>
+          </div>
+        </aside>
+      </div>
     </main>
   </div>
 </body>
