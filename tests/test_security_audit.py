@@ -204,3 +204,61 @@ class TestAuditConcurrent(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestAuditHistorique(unittest.TestCase):
+    """La réponse livrée est gardée et scellée ; les anciens journaux restent valides."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        self.chemin = Path(self.tmp.name) / "audit.db"
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_ancien_journal_sans_colonne_reponse_reste_valide(self):
+        """Un journal écrit avant l'historique (sans colonne « reponse ») est migré par
+        simple ajout de colonne : ses empreintes ne changent pas."""
+        conn = sqlite3.connect(str(self.chemin))
+        conn.execute("""CREATE TABLE audit_log (id INTEGER PRIMARY KEY AUTOINCREMENT, timestamp TEXT NOT NULL,
+                        user_id TEXT NOT NULL, role TEXT NOT NULL, region_id TEXT, action_type TEXT NOT NULL,
+                        prompt_text TEXT, sql_query TEXT, status TEXT NOT NULL, details TEXT,
+                        prev_hash TEXT NOT NULL, curr_hash TEXT NOT NULL);""")
+        ancien = AuditLogger.__new__(AuditLogger)        # calcul d'empreinte de l'ancienne version
+        h = ancien._compute_hash(1, "2026-01-01T00:00:00+00:00", "u", "Analyste", None, "SQL_QUERY",
+                                 None, "SELECT 1", "SUCCESS", "0" * 64)
+        conn.execute("INSERT INTO audit_log VALUES (1, '2026-01-01T00:00:00+00:00', 'u', 'Analyste', NULL, "
+                     "'SQL_QUERY', NULL, 'SELECT 1', 'SUCCESS', '', ?, ?);", ("0" * 64, h))
+        conn.commit()
+        conn.close()
+
+        audit = AuditLogger(self.chemin)                 # migration : ajout de la colonne
+        audit.log_event("u", "Analyste", "ECHANGE_QUESTION", "SUCCESS", prompt_text="q",
+                        reponse={"status": "SUCCESS", "answer": "42"})
+        v = audit.verify_integrity()
+        self.assertTrue(v["valid"], v)
+        self.assertEqual(v["count"], 2)
+
+    def test_reponse_scellee(self):
+        audit = AuditLogger(self.chemin)
+        n = audit.log_event("u", "Analyste", "ECHANGE_QUESTION", "SUCCESS", prompt_text="q",
+                            reponse={"status": "SUCCESS", "answer": "42"})
+        conn = sqlite3.connect(str(self.chemin))
+        conn.execute("DROP TRIGGER audit_prevent_update;")
+        conn.execute("UPDATE audit_log SET reponse = ? WHERE id = ?;", ('{"answer": "43"}', n))
+        conn.commit()
+        conn.close()
+        v = audit.verify_integrity()
+        self.assertFalse(v["valid"])
+        self.assertEqual(v["tampered_at_id"], n)
+
+    def test_historique_limite_a_ses_echanges(self):
+        audit = AuditLogger(self.chemin)
+        audit.log_event("a", "Analyste", "ECHANGE_QUESTION", "SUCCESS", prompt_text="q1", reponse={"answer": "1"})
+        audit.log_event("a", "Analyste", "SQL_QUERY", "SUCCESS", sql_query="SELECT 1")    # pas un échange
+        audit.log_event("b", "Analyste", "ECHANGE_QUESTION", "SUCCESS", prompt_text="q2", reponse={"answer": "2"})
+        n3 = audit.log_event("a", "Analyste", "ECHANGE_ANALYSE", "SUCCESS", prompt_text="q3", reponse={"answer": "3"})
+        self.assertEqual([r["prompt_text"] for r in audit.historique("a")], ["q3", "q1"])
+        self.assertEqual([r["prompt_text"] for r in audit.historique("a", avant=n3)], ["q1"])
+        self.assertIsNone(audit.echange("b", n3))
+        self.assertEqual(audit.echange("a", n3)["prompt_text"], "q3")

@@ -228,6 +228,46 @@ class TestAnalyse(ApiTestCase):
         self.assertEqual(self.client.post("/analyse", json={"question": "Bilan 2023"}).status_code, 401)
 
 
+class TestHistorique(ApiTestCase):
+    """Chaque échange est relu depuis le journal d'audit, chacun ne voit que les siens."""
+
+    def test_echange_trace_et_relu_tel_quel(self):
+        r = self.ask(QUESTION_G01).json()
+        self.assertIsInstance(r["echange_id"], int)
+        h = self.get("/historique", "dg").json()
+        self.assertEqual(h["echanges"][0]["id"], r["echange_id"])
+        self.assertEqual((h["echanges"][0]["question"], h["echanges"][0]["type"]), (QUESTION_G01, "question"))
+        e = self.get(f"/historique/{r['echange_id']}", "dg").json()
+        self.assertEqual(e["reponse"]["data"], r["data"])
+        self.assertEqual(e["reponse"]["sql"], r["sql"])
+        self.assertEqual(len(e["empreinte"]), 64)
+
+    def test_chacun_ses_echanges(self):
+        r = self.ask(QUESTION_G01, who="dg").json()
+        self.assertNotIn(r["echange_id"], [x["id"] for x in self.get("/historique", "souss").json()["echanges"]])
+        self.assertEqual(self.get(f"/historique/{r['echange_id']}", "souss").status_code, 404)
+
+    def test_refus_aussi_dans_l_historique(self):
+        r = self.ask("شحال من سائح جا من البرازيل ف 2023؟", who="souss").json()   # refusé : Brésil inconnu
+        e = self.get(f"/historique/{r['echange_id']}", "souss").json()
+        self.assertEqual(e["statut"], r["status"])
+        self.assertNotEqual(e["statut"], "SUCCESS")
+
+    def test_pages_et_verification(self):
+        for _ in range(3):
+            self.ask(QUESTION_G01, who="souss")
+        p1 = self.get("/historique", "souss", params={"limite": 2}).json()
+        self.assertEqual(len(p1["echanges"]), 2)
+        p2 = self.get("/historique", "souss", params={"limite": 2, "avant": p1["suite"]}).json()
+        self.assertTrue(p2["echanges"])
+        self.assertLess(p2["echanges"][0]["id"], p1["echanges"][-1]["id"])
+        self.assertTrue(self.get("/historique/verification", "souss").json()["valide"])
+
+    def test_jeton_obligatoire(self):
+        self.assertEqual(self.client.get("/historique").status_code, 401)
+        self.assertEqual(self.client.get("/historique/1").status_code, 401)
+
+
 class SlowPipeline:
     """Pipeline factice qui reste occupé tant qu'on ne le libère pas."""
 
@@ -309,8 +349,9 @@ class TestDelai(ApiTestCase):
         r = self.ask("une question bien trop longue à calculer")
         self.assertEqual(r.status_code, 200)
         self.assertEqual(r.json()["status"], "DELAI_DEPASSE")
-        last = self.audit.get_recent_logs(1)[0]
-        self.assertEqual((last["action_type"], last["status"]), ("DELAI_DEPASSE", "DELAI"))
+        echange, delai = self.audit.get_recent_logs(2)      # du plus récent au plus ancien
+        self.assertEqual((delai["action_type"], delai["status"]), ("DELAI_DEPASSE", "DELAI"))
+        self.assertEqual((echange["action_type"], echange["status"]), ("ECHANGE_QUESTION", "DELAI_DEPASSE"))
         # la file est libérée : la question suivante n'attend pas
         self.assertEqual(self.ask("encore une question").json()["attente_s"], 0)
 

@@ -1,4 +1,4 @@
-// Copilote ONMT : l'atelier (questions, fiches de réponse, veille, note PDF).
+// Copilote ONMT : l'atelier (questions, fiches de réponse, veille, note PDF, historique).
 //
 // Règles suivies :
 // - la page ne parle qu'à l'API du copilote, sur la même machine (aucune ressource externe) ;
@@ -276,6 +276,7 @@ async function poser(question, approfondie = false) {
     } else {
       const d = await r.json();
       carte = approfondie ? ficheAnalyse(question, d) : ficheReponse(question, d);
+      if (d.echange_id) insererApresTete(carte, bandeauTrace(d.echange_id));
     }
   } catch (e) {
     if (e.message === "401") return;
@@ -784,6 +785,149 @@ function ouvrirVeille(ouvrir) {
 }
 
 // ---------------------------------------------------------------------------
+// Historique : vos échanges, relus depuis le journal d'audit (lecture seule)
+// ---------------------------------------------------------------------------
+const STATUTS = {
+  SUCCESS: ["Réponse", "ok"], REFUS: ["Refus", "refus"], BLOCKED_RBAC: ["Hors périmètre", "refus"],
+  HORS_CHAMP: ["Hors champ", "refus"], AUCUN_RESULTAT: ["Sans résultat", "refus"],
+  DELAI_DEPASSE: ["Arrêtée", "refus"],
+};
+let echanges = [];          // échanges déjà chargés (pour la recherche)
+let suiteHistorique = null; // identifiant à partir duquel charger la page suivante
+
+function dateLocale(iso) {
+  return new Date(iso);
+}
+
+function jourLibelle(d) {
+  const auj = new Date();
+  const hier = new Date(auj.getFullYear(), auj.getMonth(), auj.getDate() - 1);
+  const memeJour = (a, b) => a.toDateString() === b.toDateString();
+  if (memeJour(d, auj)) return "Aujourd'hui";
+  if (memeJour(d, hier)) return "Hier";
+  return d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+}
+
+function heure(d) {
+  return d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+}
+
+function bandeauTrace(id, date = null, empreinte = null) {
+  const texte = date
+    ? `Depuis l'historique · ${jourLibelle(date).toLowerCase()} à ${heure(date)} · échange n° ${id}`
+    : `Tracé dans le journal d'audit · échange n° ${id}`;
+  return el("p", { classe: "trace" }, icone("i-cadenas"), texte,
+            empreinte ? el("code", { title: `Empreinte SHA-256 : ${empreinte}` }, `· ${empreinte.slice(0, 12)}…`) : null);
+}
+
+async function verifierChaine() {
+  const p = $("integrite");
+  p.className = "integrite";
+  p.textContent = "Vérification de la chaîne d'audit…";
+  try {
+    const r = await api("/historique/verification");
+    const v = await r.json();
+    p.className = `integrite ${v.valide ? "ok" : "ko"}`;
+    p.replaceChildren(icone(v.valide ? "i-bouclier" : "i-bouclier-x"),
+      v.valide ? `Chaîne d'audit intacte · ${formater(v.entrees, 0)} entrées vérifiées`
+               : "Chaîne d'audit rompue : prévenez l'administrateur");
+  } catch (e) {
+    if (e.message !== "401") p.textContent = "";
+  }
+}
+
+async function chargerHistorique(suite = false) {
+  const liste = $("liste-historique");
+  if (!suite) {
+    echanges = [];
+    liste.replaceChildren(el("p", { classe: "discret petit" }, "Chargement…"));
+  }
+  try {
+    const params = new URLSearchParams({ limite: "30" });
+    if (suite && suiteHistorique) params.set("avant", String(suiteHistorique));
+    const r = await api(`/historique?${params}`);
+    const d = await r.json();
+    echanges = echanges.concat(d.echanges);
+    suiteHistorique = d.suite;
+    afficherHistorique();
+  } catch (e) {
+    if (e.message !== "401") liste.replaceChildren(el("p", { classe: "discret petit" }, "Historique indisponible."));
+  }
+}
+
+function afficherHistorique() {
+  const liste = $("liste-historique");
+  const filtre = sansAccent($("recherche-historique").value.trim().toLowerCase());
+  const visibles = echanges.filter((e) => !filtre || sansAccent((e.question || "").toLowerCase()).includes(filtre));
+  $("plus-historique").hidden = !suiteHistorique || Boolean(filtre);
+  if (!visibles.length) {
+    liste.replaceChildren(el("p", { classe: "discret petit" }, echanges.length
+      ? "Aucune question ne correspond à cette recherche."
+      : "Aucun échange pour l'instant : vos questions apparaîtront ici."));
+    return;
+  }
+  const noeuds = [];
+  let jourPrecedent = "";
+  visibles.forEach((e, i) => {
+    const d = dateLocale(e.date);
+    const jour = jourLibelle(d);
+    if (jour !== jourPrecedent) {
+      noeuds.push(el("h3", {}, jour));
+      jourPrecedent = jour;
+    }
+    const [libelleStatut, classeStatut] = STATUTS[e.statut] || ["Échec", "erreur"];
+    const b = el("button", { classe: "echange", type: "button" },
+      el("span", { classe: "echange-tete" },
+         el("span", { classe: "heure" }, heure(d)),
+         e.type === "analyse" ? el("span", { classe: "statut analyse" }, "Analyse") : null,
+         el("span", { classe: `statut ${classeStatut}` }, libelleStatut),
+         e.duree_s ? el("span", {}, `${formater(e.duree_s, 1)} s`) : null),
+      el("span", { classe: "echange-q", dir: "auto" }, e.question || ""),
+      e.apercu ? el("span", { classe: "echange-apercu", dir: "auto" }, e.apercu) : null);
+    b.style.setProperty("--i", String(Math.min(i, 12)));
+    b.addEventListener("click", () => rouvrir(e.id));
+    noeuds.push(b);
+  });
+  liste.replaceChildren(...noeuds);
+}
+
+async function rouvrir(id) {
+  try {
+    const r = await api(`/historique/${id}`);
+    if (!r.ok) { toast("Échange introuvable.", "i-info"); return; }
+    const e = await r.json();
+    const rep = e.reponse || {};
+    const carte = e.type === "analyse" ? ficheAnalyse(e.question, rep) : ficheReponse(e.question, rep);
+    carte.classList.add("depuis-historique");
+    insererApresTete(carte, bandeauTrace(e.id, dateLocale(e.date), e.empreinte));
+    ajouterAuJournal(carte);
+    ouvrirHistorique(false);
+    carte.scrollIntoView({ behavior: MOINS_DE_MOUVEMENT.matches ? "auto" : "smooth", block: "start" });
+  } catch (err) {
+    if (err.message !== "401") toast("Service injoignable.", "i-alerte");
+  }
+}
+
+function ouvrirHistorique(ouvrir) {
+  $("historique").classList.toggle("ouverte", ouvrir);
+  $("voile").hidden = !ouvrir;
+  $("bouton-historique").setAttribute("aria-expanded", String(ouvrir));
+  if (ouvrir) {
+    $("recherche-historique").value = "";
+    chargerHistorique();
+    verifierChaine();
+    setTimeout(() => $("recherche-historique").focus(), 60);   // après l'ouverture du tiroir
+  } else {
+    $("bouton-historique").focus();
+  }
+}
+
+function fermerTiroirs() {
+  if ($("historique").classList.contains("ouverte")) ouvrirHistorique(false);
+  if ($("veille").classList.contains("ouverte")) ouvrirVeille(false);
+}
+
+// ---------------------------------------------------------------------------
 // Branchements
 // ---------------------------------------------------------------------------
 document.addEventListener("DOMContentLoaded", () => {
@@ -825,7 +969,7 @@ document.addEventListener("DOMContentLoaded", () => {
       $("question").focus();
     }
     if (ev.key === "Escape") {
-      if ($("veille").classList.contains("ouverte")) ouvrirVeille(false);
+      fermerTiroirs();
       if ($("menu-note").open) $("menu-note").open = false;
     }
   });
@@ -841,7 +985,11 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   $("bouton-veille").addEventListener("click", () => ouvrirVeille(true));
   $("fermer-veille").addEventListener("click", () => ouvrirVeille(false));
-  $("voile").addEventListener("click", () => ouvrirVeille(false));
+  $("voile").addEventListener("click", fermerTiroirs);
+  $("bouton-historique").addEventListener("click", () => ouvrirHistorique(true));
+  $("fermer-historique").addEventListener("click", () => ouvrirHistorique(false));
+  $("recherche-historique").addEventListener("input", afficherHistorique);
+  $("plus-historique").addEventListener("click", () => chargerHistorique(true));
 
   ajusterHauteur();
   demarrer();

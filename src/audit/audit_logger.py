@@ -15,6 +15,10 @@ BASE_DIR = Path(__file__).resolve().parent.parent.parent
 DEFAULT_AUDIT_DB = BASE_DIR / "data" / "audit.db"
 GENESIS_HASH = "0" * 64
 
+# Un échange complet (question + réponse livrée) : ce que l'historique de l'interface relit.
+# Les autres événements (exécutions SQL, refus internes…) restent dans le journal sans y figurer.
+ECHANGES = ("ECHANGE_QUESTION", "ECHANGE_ANALYSE")
+
 class AuditLogger:
     def __init__(self, db_path: Path | None = None):
         self.db_path = db_path or DEFAULT_AUDIT_DB
@@ -63,13 +67,26 @@ class AuditLogger:
                     SELECT RAISE(ABORT, 'Suppression interdite : le journal d audit ONMT est strictement append-only.');
                 END;
             """)
+
+            # Colonne « reponse » ajoutée pour l'historique (réponse livrée, en JSON, scellée
+            # par le hachage). Ajout de colonne seulement : les entrées existantes ne changent pas.
+            colonnes = {r["name"] for r in cursor.execute("PRAGMA table_info(audit_log);")}
+            if "reponse" not in colonnes:
+                cursor.execute("ALTER TABLE audit_log ADD COLUMN reponse TEXT;")
+            cursor.execute("CREATE INDEX IF NOT EXISTS audit_par_utilisateur ON audit_log (user_id, action_type, id);")
             conn.commit()
 
-    def _compute_hash(self, entry_id: int, timestamp: str, user_id: str, role: str, 
-                      region_id: str | None, action_type: str, prompt_text: str | None, 
-                      sql_query: str | None, status: str, prev_hash: str) -> str:
-        """Calcule le hachage SHA-256 scellant l'entrée et chaîné à l'entrée précédente."""
+    def _compute_hash(self, entry_id: int, timestamp: str, user_id: str, role: str,
+                      region_id: str | None, action_type: str, prompt_text: str | None,
+                      sql_query: str | None, status: str, prev_hash: str,
+                      reponse: str | None = None) -> str:
+        """Calcule le hachage SHA-256 scellant l'entrée et chaîné à l'entrée précédente.
+
+        La réponse livrée n'entre dans le calcul que si elle existe : les entrées écrites
+        avant l'historique (sans réponse) gardent exactement le même hachage."""
         payload = f"{entry_id}|{timestamp}|{user_id}|{role}|{region_id or ''}|{action_type}|{prompt_text or ''}|{sql_query or ''}|{status}|{prev_hash}"
+        if reponse is not None:
+            payload += f"|{reponse}"
         return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
     def get_latest_hash(self) -> str:
@@ -84,10 +101,16 @@ class AuditLogger:
 
     def log_event(self, user_id: str, role: str, action_type: str, status: str,
                   region_id: str | None = None, prompt_text: str | None = None,
-                  sql_query: str | None = None, details: dict[str, Any] | None = None) -> int:
-        """Enregistre un événement de manière immuable avec chaînage cryptographique."""
+                  sql_query: str | None = None, details: dict[str, Any] | None = None,
+                  reponse: dict[str, Any] | None = None) -> int:
+        """Enregistre un événement de manière immuable avec chaînage cryptographique.
+
+        `reponse` : la réponse livrée à l'utilisateur (échanges seulement), gardée en JSON
+        et scellée par le hachage, pour pouvoir la relire telle quelle plus tard."""
         timestamp = datetime.now(UTC).isoformat()
         details_str = json.dumps(details, ensure_ascii=False) if details else ""
+        reponse_str = (json.dumps(reponse, ensure_ascii=False, sort_keys=True, default=str)
+                       if reponse is not None else None)
 
         with self._get_connection() as conn:
             cursor = conn.cursor()
@@ -108,17 +131,17 @@ class AuditLogger:
 
             curr_hash = self._compute_hash(
                 next_id, timestamp, user_id, role, region_id,
-                action_type, prompt_text, sql_query, status, prev_hash
+                action_type, prompt_text, sql_query, status, prev_hash, reponse_str
             )
 
             cursor.execute("""
                 INSERT INTO audit_log (
                     id, timestamp, user_id, role, region_id, action_type,
-                    prompt_text, sql_query, status, details, prev_hash, curr_hash
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+                    prompt_text, sql_query, status, details, prev_hash, curr_hash, reponse
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
             """, (
                 next_id, timestamp, user_id, role, region_id, action_type,
-                prompt_text, sql_query, status, details_str, prev_hash, curr_hash
+                prompt_text, sql_query, status, details_str, prev_hash, curr_hash, reponse_str
             ))
             conn.commit()
             return next_id
@@ -153,7 +176,7 @@ class AuditLogger:
                 recomputed_hash = self._compute_hash(
                     entry_id, row["timestamp"], row["user_id"], row["role"],
                     row["region_id"], row["action_type"], row["prompt_text"],
-                    row["sql_query"], row["status"], row["prev_hash"]
+                    row["sql_query"], row["status"], row["prev_hash"], row["reponse"]
                 )
 
                 if recomputed_hash != row["curr_hash"]:
@@ -178,3 +201,27 @@ class AuditLogger:
             cursor = conn.cursor()
             cursor.execute("SELECT * FROM audit_log ORDER BY id DESC LIMIT ?;", (limit,))
             return [dict(row) for row in cursor.fetchall()]
+
+    # -- historique des échanges d'un utilisateur ------------------------------------
+    def historique(self, user_id: str, limite: int = 50, avant: int | None = None) -> list[dict[str, Any]]:
+        """Échanges de cet utilisateur, du plus récent au plus ancien (lecture seule).
+        `avant` : identifiant à partir duquel continuer (page suivante)."""
+        sql = ("SELECT id, timestamp, action_type, prompt_text, status, reponse, curr_hash "
+               "FROM audit_log WHERE user_id = ? AND action_type IN (?, ?)")
+        params: list[Any] = [user_id, *ECHANGES]
+        if avant is not None:
+            sql += " AND id < ?"
+            params.append(avant)
+        sql += " ORDER BY id DESC LIMIT ?;"
+        params.append(limite)
+        with self._get_connection() as conn:
+            return [dict(r) for r in conn.execute(sql, params).fetchall()]
+
+    def echange(self, user_id: str, entry_id: int) -> dict[str, Any] | None:
+        """Un échange de cet utilisateur, ou None (inexistant ou appartenant à un autre)."""
+        with self._get_connection() as conn:
+            row = conn.execute(
+                "SELECT id, timestamp, action_type, prompt_text, status, reponse, curr_hash "
+                "FROM audit_log WHERE id = ? AND user_id = ? AND action_type IN (?, ?);",
+                (entry_id, user_id, *ECHANGES)).fetchone()
+        return dict(row) if row else None

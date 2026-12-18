@@ -42,6 +42,11 @@
         </form>
       </details>
 
+      <button id="bouton-historique" class="btn fantome" type="button" aria-controls="historique"
+              aria-expanded="false" title="Historique de vos échanges">
+        <svg class="i" aria-hidden="true"><use href="icones.svg#i-horloge"/></svg><span class="texte">Historique</span>
+      </button>
+
       <button id="bouton-veille" class="btn icone fantome seulement-tiroir" type="button"
               aria-controls="veille" aria-expanded="false" aria-label="Alertes de votre périmètre" title="Alertes">
         <svg class="i" aria-hidden="true"><use href="icones.svg#i-cloche"/></svg>
@@ -143,6 +148,23 @@
       <div id="liste-alertes" class="alertes"><p class="discret petit">Chargement…</p></div>
     </aside>
   </div>
+
+  <aside id="historique" class="tiroir" aria-labelledby="titre-historique">
+    <div class="veille-tete">
+      <h2 id="titre-historique"><svg class="i" aria-hidden="true"><use href="icones.svg#i-horloge"/></svg>Historique</h2>
+      <button id="fermer-historique" class="btn icone fantome" type="button" aria-label="Fermer l'historique">
+        <svg class="i" aria-hidden="true"><use href="icones.svg#i-croix"/></svg>
+      </button>
+    </div>
+    <p class="veille-intro">Vos échanges, tels qu'ils ont été livrés. Ils sont scellés dans le journal
+      d'audit : personne ne peut les modifier ni les effacer.</p>
+    <p id="integrite" class="integrite" role="status"></p>
+    <label class="visuellement-cache" for="recherche-historique">Rechercher dans vos questions</label>
+    <input id="recherche-historique" class="recherche" type="search" placeholder="Rechercher dans vos questions…"
+           autocomplete="off" dir="auto">
+    <div id="liste-historique" class="liste-historique"></div>
+    <button id="plus-historique" class="btn fantome plus" type="button" hidden>Afficher les échanges plus anciens</button>
+  </aside>
 
   <div id="voile" class="voile" hidden></div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>

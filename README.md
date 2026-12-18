@@ -227,6 +227,26 @@ l'ordinateur ; le bouton lune / soleil le change, et le choix est gardé dans le
 **Téléphone** : une seule colonne, les pistes défilent de côté et la veille s'ouvre en
 tiroir depuis la cloche (comme sur un écran moyen).
 
+**Historique** : le bouton « Historique » de la barre du haut ouvre la liste de vos
+échanges, du plus récent au plus ancien, regroupés par jour (aujourd'hui, hier, puis la
+date). Chaque ligne montre l'heure, le statut (réponse, refus, hors périmètre, arrêtée…),
+la durée, la question et un aperçu de la réponse ; une recherche filtre les questions.
+Un clic rouvre la fiche **telle qu'elle a été livrée** (chiffre, sources, raisonnement,
+SQL), avec un bandeau « Depuis l'historique », le numéro de l'échange et le début de son
+empreinte SHA-256. Chaque nouvelle fiche porte aussi « Tracé dans le journal d'audit · n° … ».
+En haut du panneau, un badge indique si la chaîne d'audit est intacte.
+
+- **Chacun ne voit que ses propres échanges** : le profil vient du jeton, et un échange
+  d'un autre utilisateur répond « introuvable », comme un échange qui n'existe pas.
+- **Rien ne peut être modifié ni effacé** : l'historique est relu dans le journal d'audit
+  (entrées `ECHANGE_QUESTION` et `ECHANGE_ANALYSE`), dont la réponse livrée fait partie du
+  hachage chaîné. Retirer une fiche de l'écran ne touche pas au journal.
+- **Les anciens journaux restent valides** : la colonne de la réponse est ajoutée à la
+  table existante, et n'entre dans le hachage que lorsqu'elle est remplie (test
+  `test_ancien_journal_sans_colonne_reponse_reste_valide`).
+- Pas encore de durée de conservation ni de purge : à définir avec l'administrateur
+  (loi 09-08 sur les données personnelles) avant un usage réel.
+
 **Raccourcis** : `/` place le curseur dans la question, Échap ferme le tiroir et les menus.
 
 Pourquoi une page simple plutôt que Streamlit ou Chainlit : l'API fait déjà tout le
@@ -402,6 +422,9 @@ curl -X POST localhost:8000/question -H "Authorization: Bearer <jeton>"      -H 
 | `GET /alertes` | alertes du monitoring dans le périmètre du profil (`?severite=critique`) |
 | `POST /analyse` | analyse approfondie : constats des experts, synthèse vérifiée, plan et raisonnement |
 | `GET /rapport?annee=2023` | note de conjoncture PDF du périmètre (`/rapport/annees` : années possibles) |
+| `GET /historique` | ses propres échanges, du plus récent (`?limite=30&avant=<id>` pour la suite) |
+| `GET /historique/{id}` | un de ses échanges, réponse telle qu'elle a été livrée, avec son empreinte |
+| `GET /historique/verification` | la chaîne d'audit est-elle intacte ? |
 
 Trois choix à retenir :
 
@@ -413,7 +436,8 @@ Trois choix à retenir :
   tour ; après `API_QUEUE_TIMEOUT` secondes (180 par défaut), l'API répond 503 avec
   `Retry-After`. Chaque question a en plus un budget de temps (voir plus bas).
 - **Tout est tracé.** Jetons refusés (`AUTH_REFUSEE`), réponses et alertes diffusées vont
-  dans le journal d'audit. L'écriture du journal est verrouillée : sans verrou, deux
+  dans le journal d'audit ; chaque échange y est écrit une fois de plus en entier, question
+  et réponse livrée (`echange_id` dans la réponse), pour l'historique. L'écriture du journal est verrouillée : sans verrou, deux
   requêtes simultanées pouvaient prendre le même numéro de ligne (test
   `test_ecritures_simultanees_chaine_intacte`, qui échoue sans le verrou).
 
@@ -727,7 +751,7 @@ pays CLDR en français, villes OpenFlights) sont versionnés. Pour les reconstru
 | Alertes proactives (`src/monitoring/alerts.py`) | ✅ 6/6 anomalies injectées retrouvées, 0 fausse alerte |
 | Assistant documentaire RAG (`src/rag/`) | 🟨 recherche embeddings succès@1 77 % / @3 100 % (BM25 62 % / 81 %), hybride tables gold@5 100 % ; réponses bien sourcées 21/26, hors corpus refusées 3/4 ; RAGAS (juge local 3B) : fidélité indicative seulement, pertinence inexploitable |
 | API HTTP (`src/api/`, FastAPI) | ✅ jetons par profil, une question à la fois (503 au-delà de l'attente), alertes filtrées par périmètre ; k6 : API seule 0,08 s par question, avec le LLM local médiane 16 s (KPI) mais jusqu'à 4 min hors couche KPI, d'où un budget de 90 s par question et un préchauffage au démarrage |
-| Interface de conversation (`app/`) | ✅ page de connexion aux couleurs de l'ONMT (carte de bienvenue en français, arabe et amazigh, « En trois gestes ») ; atelier avec pistes de questions, fiches à onglets (résultat en chiffre, tuiles, barres ou tableau ; sources ; raisonnement ; SQL), export CSV, veille des alertes filtrable ; clavier arabe à l'écran ; modes clair et sombre ; adaptée au téléphone ; aucune ressource externe ni script en ligne |
+| Interface de conversation (`app/`) | ✅ page de connexion aux couleurs de l'ONMT (carte de bienvenue en français, arabe et amazigh, « En trois gestes ») ; atelier avec pistes de questions, fiches à onglets (résultat en chiffre, tuiles, barres ou tableau ; sources ; raisonnement ; SQL), export CSV, veille des alertes filtrable, historique des échanges relu dans le journal d'audit (recherche, réouverture des fiches, chaîne vérifiée) ; clavier arabe à l'écran ; modes clair et sombre ; adaptée au téléphone ; aucune ressource externe ni script en ligne |
 | Notes de conjoncture PDF (`src/reports/`) | ✅ chiffres par les formules validées dans le bac à sable du profil, 2 graphiques, alertes, formules et requêtes en annexe ; phrases par règles, sans LLM |
 | Questions en darija (`src/semantic/darija.py`) | 🟨 lexique darija -> français, lettres latines et arabes : 19/22 bonnes réponses (5/22 sans traduction, 5/22 traduites par le modèle), pièges 4/4, mot inconnu refusé ; réponses en français |
 | Analyse multi-agents (`src/agents/`, LangGraph) | ✅ 3 experts en parallèle (chiffres par la couche KPI, dans le bac à sable du profil), plan et synthèse COMEX par le modèle ; synthèse gardée seulement si tous ses nombres viennent des experts (2 sur 3 à l'essai), sinon synthèse par règles |

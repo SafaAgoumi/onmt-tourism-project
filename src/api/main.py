@@ -15,6 +15,9 @@ Points d'entrée
 - GET  /alertes   les alertes du monitoring, limitées au périmètre du profil
 - GET  /rapport   note de conjoncture PDF de l'année, dans le périmètre du profil
                   (src/reports : chiffres par les formules validées, aucun texte du LLM)
+- GET  /historique             ses propres échanges (question, statut, aperçu), du plus récent
+- GET  /historique/{id}        un échange complet, réponse telle qu'elle a été livrée
+- GET  /historique/verification  la chaîne d'audit est-elle intacte ?
 - GET  /app/      l'interface de conversation (dossier app/ : HTML, CSS, JS sans
                   ressource externe) ; « / » y redirige
 
@@ -35,8 +38,12 @@ Choix expliqués
   désactiver. Le modèle reste chargé API_KEEP_ALIVE (30 min par défaut) après la
   dernière question : la première vraie question ne paie pas ces coûts.
 - Chaque refus d'authentification est écrit dans le journal d'audit.
+- Historique : chaque échange (question + réponse livrée) est une entrée du journal
+  d'audit (ECHANGE_QUESTION / ECHANGE_ANALYSE), réponse comprise dans le hachage chaîné.
+  On ne lit que ses propres échanges ; rien ne peut être modifié ni effacé.
 """
 
+import json
 import os
 import threading
 import time
@@ -99,6 +106,7 @@ class Reponse(BaseModel):
                                                                  "en français et la correspondance des mots")
     attente_s: float = Field(description="temps passé à attendre son tour (file)")
     duree_s: float = Field(description="temps de traitement par le copilote")
+    echange_id: int | None = Field(None, description="numéro de l'échange dans le journal d'audit")
 
 
 class Analyse(BaseModel):
@@ -111,6 +119,7 @@ class Analyse(BaseModel):
     traduction: dict[str, Any] | None = None
     attente_s: float = 0
     duree_s: float = 0
+    echange_id: int | None = None
 
 
 def create_app(pipeline=None, llm_client=None, tokens: TokenStore | None = None,
@@ -233,6 +242,22 @@ def create_app(pipeline=None, llm_client=None, tokens: TokenStore | None = None,
                            "découpez-la en plusieurs questions."),
                 "data": []}
 
+    def tracer_echange(action: str, question: str, user: UserContext, reponse: dict[str, Any]) -> int:
+        """Écrit l'échange (question + réponse livrée) dans le journal d'audit : c'est ce
+        que l'historique relit. La réponse est scellée par le hachage chaîné."""
+        return audit_log.log_event(user.user_id, user.role, action, reponse.get("status") or "INCONNU",
+                                   region_id=user.region_id, prompt_text=question,
+                                   sql_query=reponse.get("sql"), reponse=reponse)
+
+    def entete_echange(row: dict[str, Any]) -> dict[str, Any]:
+        rep = json.loads(row["reponse"]) if row.get("reponse") else {}
+        apercu = rep.get("answer") or ""
+        return {"id": row["id"], "date": row["timestamp"],
+                "type": "analyse" if row["action_type"] == "ECHANGE_ANALYSE" else "question",
+                "question": row["prompt_text"], "statut": row["status"],
+                "apercu": apercu[:220] + ("…" if len(apercu) > 220 else ""),
+                "lignes": rep.get("lignes_total"), "duree_s": rep.get("duree_s")}
+
     # -- points d'entrée ---------------------------------------------------------
     @app.get("/sante", summary="État du service (sans jeton)")
     def sante():
@@ -281,7 +306,9 @@ def create_app(pipeline=None, llm_client=None, tokens: TokenStore | None = None,
         out.update(data=[list(r) for r in rows[:MAX_ROWS]], lignes_total=len(rows),
                    tronque=len(rows) > MAX_ROWS, attente_s=round(waited, 3),
                    duree_s=round(time.perf_counter() - start, 3))
-        return jsonable_encoder(out)
+        out = jsonable_encoder(out)
+        out["echange_id"] = tracer_echange("ECHANGE_QUESTION", body.question, user, out)
+        return out
 
     @app.post("/analyse", response_model=Analyse, summary="Analyse approfondie (experts + synthèse)")
     def analyse(body: Question, user: CurrentUser):
@@ -303,7 +330,9 @@ def create_app(pipeline=None, llm_client=None, tokens: TokenStore | None = None,
         finally:
             copilot_turn.release()
         res["attente_s"] = round(waited, 3)
-        return jsonable_encoder(res)
+        res = jsonable_encoder(res)
+        res["echange_id"] = tracer_echange("ECHANGE_ANALYSE", body.question, user, res)
+        return res
 
     def note_builder():
         from src.reports.note import NoteBuilder
@@ -340,6 +369,28 @@ def create_app(pipeline=None, llm_client=None, tokens: TokenStore | None = None,
             visibles = [a for a in visibles if a.severite == severite]
         return jsonable_encoder({"nombre": len(visibles),
                                  "alertes": [a.as_dict() for a in visibles[:limite]]})
+
+    # -- historique des échanges (lecture seule, ses propres échanges) ----------------
+    @app.get("/historique", summary="Mes échanges, du plus récent au plus ancien")
+    def historique(user: CurrentUser,
+                   limite: Annotated[int, Query(ge=1, le=100)] = 30,
+                   avant: Annotated[int | None, Query(ge=1, description="continuer avant cet échange")] = None):
+        rows = audit_log.historique(user.user_id, limite, avant)
+        return {"echanges": [entete_echange(r) for r in rows],
+                "suite": rows[-1]["id"] if len(rows) == limite else None}
+
+    @app.get("/historique/verification", summary="La chaîne d'audit est-elle intacte ?")
+    def historique_verification(user: CurrentUser):
+        v = audit_log.verify_integrity()
+        return {"valide": v["valid"], "entrees": v.get("count")}
+
+    @app.get("/historique/{entry_id}", summary="Un de mes échanges, tel qu'il a été livré")
+    def historique_echange(entry_id: int, user: CurrentUser):
+        row = audit_log.echange(user.user_id, entry_id)
+        if row is None:       # inexistant ou à quelqu'un d'autre : même réponse
+            raise HTTPException(404, "Échange introuvable.")
+        return {**entete_echange(row), "empreinte": row["curr_hash"],
+                "reponse": json.loads(row["reponse"]) if row["reponse"] else None}
 
     # -- interface ----------------------------------------------------------------
     if APP_DIR.is_dir():
