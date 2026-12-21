@@ -118,6 +118,10 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   $("form-connexion").addEventListener("submit", (ev) => {
     ev.preventDefault();
-    connecter($("jeton").value.trim());
+    connecter($("jeton").value.trim()).catch((e) => {
+      console.error(e);
+      erreur("Un incident est survenu. Rechargez la page.");
+      occupe(false);
+    });
   });
 });

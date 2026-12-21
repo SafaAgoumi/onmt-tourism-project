@@ -38,3 +38,13 @@ mlruns/
 # Jetons de l API (empreintes, propres à chaque machine : python -m src.api.auth ajouter ...)
 config/api_users.yaml
 data/api_users.yaml
+
+# Rapports produits par le pipeline (GitHub Actions) ou par les mêmes commandes en local
+.coverage
+coverage.xml
+pytest-report.xml
+eval/results/validation.json
+results.jtl
+jmeter-report/
+jmeter.log
+api.log

@@ -7,6 +7,8 @@ Documentation interactive : http://localhost:8000/docs
 Points d'entrée
 ---------------
 - GET  /sante     sans jeton : l'entrepôt et le LLM local sont-ils prêts ?
+- GET  /metrics   sans jeton : mesures de fonctionnement pour Prometheus, totaux seulement
+                  (src/api/metriques.py)
 - GET  /moi       le profil associé au jeton (rôle, région, tables accessibles)
 - POST /question  une question en français -> réponse sourcée, ou refus expliqué
 - POST /analyse   analyse approfondie : la question est répartie entre experts métier
@@ -60,6 +62,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from src.api.auth import TokenStore
+from src.api.metriques import Metriques
 from src.audit.audit_logger import AuditLogger
 from src.llm.client import LLMUnavailableError, get_llm_client
 from src.llm.deadline import DeadlineLLM, QuestionTimeout
@@ -144,6 +147,7 @@ def create_app(pipeline=None, llm_client=None, tokens: TokenStore | None = None,
     app = FastAPI(title="Copilote ONMT (version pédagogique)", version="0.1.0", lifespan=lifespan,
                   description="Questions en français sur les données touristiques, "
                               "réponses sourcées, contrôle d'accès par profil.")
+    metriques = app.state.metriques = Metriques(app)
     store = tokens if tokens is not None else TokenStore.load()
     audit_log = audit or AuditLogger()
     bearer = HTTPBearer(auto_error=False)
@@ -223,6 +227,7 @@ def create_app(pipeline=None, llm_client=None, tokens: TokenStore | None = None,
                      cred: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)]) -> UserContext:
         user = store.authenticate(cred.credentials) if cred else None
         if user is None:
+            metriques.auth_refusees.inc()
             audit_log.log_event("inconnu", "aucun", "AUTH_REFUSEE", "REFUS",
                                 details={"chemin": request.url.path,
                                          "motif": "jeton absent" if cred is None else "jeton inconnu"})
@@ -307,6 +312,7 @@ def create_app(pipeline=None, llm_client=None, tokens: TokenStore | None = None,
                    tronque=len(rows) > MAX_ROWS, attente_s=round(waited, 3),
                    duree_s=round(time.perf_counter() - start, 3))
         out = jsonable_encoder(out)
+        metriques.compter("question", out)
         out["echange_id"] = tracer_echange("ECHANGE_QUESTION", body.question, user, out)
         return out
 
@@ -331,6 +337,7 @@ def create_app(pipeline=None, llm_client=None, tokens: TokenStore | None = None,
             copilot_turn.release()
         res["attente_s"] = round(waited, 3)
         res = jsonable_encoder(res)
+        metriques.compter("analyse", res)
         res["echange_id"] = tracer_echange("ECHANGE_ANALYSE", body.question, user, res)
         return res
 

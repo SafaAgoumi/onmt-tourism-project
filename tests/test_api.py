@@ -184,6 +184,41 @@ class TestInterface(ApiTestCase):
         self.assertNotIn("content-security-policy", self.client.get("/docs").headers)
 
 
+class TestMetriques(ApiTestCase):
+    """GET /metrics, lu par Prometheus : des totaux, jamais de données."""
+
+    def valeur(self, nom, **etiquettes):
+        registre = self.app.state.metriques.registre
+        return registre.get_sample_value(nom, etiquettes) or 0
+
+    def test_questions_et_refus_comptes(self):
+        self.ask(QUESTION_G01)
+        self.ask("شحال من سائح جا من البرازيل ف 2023؟")
+        self.assertEqual(self.valeur("copilote_questions_total", type="question", statut="SUCCESS", voie="sql"), 1)
+        self.assertEqual(self.valeur("copilote_questions_total", type="question", statut="REFUS", voie="aucune"), 1)
+        self.assertEqual(self.valeur("copilote_refus_total", couche="A_question"), 1)
+        self.assertEqual(self.valeur("copilote_traitement_seconds_count", type="question"), 2)
+
+    def test_jeton_refuse_compte(self):
+        avant = self.valeur("copilote_auth_refusees_total")
+        self.client.get("/moi")
+        self.assertEqual(self.valeur("copilote_auth_refusees_total"), avant + 1)
+
+    def test_mesures_http_par_point_d_entree(self):
+        self.get("/moi", "dg")
+        page = self.client.get("/metrics")
+        self.assertEqual(page.status_code, 200)
+        self.assertRegex(page.text, r'http_requests_total\{handler="/moi",method="GET",status="2xx"\}')
+        self.assertRegex(page.text, r'http_request_duration_seconds_bucket\{handler="/moi",le="90.0"')
+
+    def test_rien_de_confidentiel(self):
+        """La page se lit sans jeton : ni question, ni utilisateur, ni chiffre de l'entrepôt."""
+        total = self.ask(QUESTION_G01).json()["data"][0][0]
+        page = self.client.get("/metrics").text
+        for secret in ("dg_01", "reg_souss", "touristiques", str(total), *self.tokens.values()):
+            self.assertNotIn(secret, page)
+
+
 class TestRapport(ApiTestCase):
     def test_annees_disponibles(self):
         self.assertEqual(self.get("/rapport/annees", "dg").json()["annees"], [2023, 2024])

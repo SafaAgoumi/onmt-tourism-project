@@ -1,7 +1,11 @@
 # Outils de développement : tests, qualité du code, notebooks
 -r requirements.txt
 pytest>=8.0
-ruff>=0.17          # règles par défaut utilisées par ruff.toml
+pytest-cov>=5.0      # couverture des tests, lue par SonarQube
+# Versions bornées : une version majeure de Black ou de Ruff change les règles, et le
+# pipeline échouerait sans que le code ait changé.
+ruff>=0.17,<0.18     # règles par défaut utilisées par ruff.toml
+black>=26.1,<27      # mise en forme (pyproject.toml)
 mlflow>=2.15
 chromadb>=0.5
 jupyter

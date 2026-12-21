@@ -10,3 +10,5 @@ uvicorn>=0.29
 matplotlib>=3.8
 reportlab>=4.0
 langgraph>=1.0          # orchestration des experts (src/agents)
+prometheus-client>=0.20                  # /metrics : compteurs du copilote
+prometheus-fastapi-instrumentator>=7.0   # /metrics : mesures HTTP

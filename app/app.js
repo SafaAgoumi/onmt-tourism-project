@@ -113,6 +113,12 @@ function toast(texte, nomIcone = "i-check") {
   toast.minuteur = setTimeout(() => t.classList.remove("visible"), 2200);
 }
 
+// Dernier filet : une erreur que la fonction appelée n'a pas traitée elle-même
+function incident(e) {
+  console.error(e);
+  toast("Un incident est survenu. Rechargez la page.", "i-alerte");
+}
+
 async function copier(texte, message = "Copié") {
   try {
     await navigator.clipboard.writeText(texte);
@@ -178,8 +184,8 @@ async function demarrer() {
   $("salut").textContent = `${heure >= 18 || heure < 5 ? "Bonsoir" : "Bonjour"}, ${moi.user_id}`;
   document.body.classList.add("pret");
   $("question").focus();
-  chargerAlertes();
-  chargerAnnees();
+  chargerAlertes().catch(incident);
+  chargerAnnees().catch(incident);
 }
 
 // ---------------------------------------------------------------------------
@@ -195,7 +201,7 @@ function construirePistes() {
                    p.etiquette ? el("span", { classe: "etiquette" }, p.etiquette) : null, p.court || p.q);
       b.addEventListener("click", () => {
         choisirMode(Boolean(p.approfondie));
-        poser(p.q, Boolean(p.approfondie));
+        poser(p.q, Boolean(p.approfondie)).catch(incident);
       });
       groupe.append(b);
     }
@@ -914,8 +920,8 @@ function ouvrirHistorique(ouvrir) {
   $("bouton-historique").setAttribute("aria-expanded", String(ouvrir));
   if (ouvrir) {
     $("recherche-historique").value = "";
-    chargerHistorique();
-    verifierChaine();
+    chargerHistorique().catch(incident);
+    verifierChaine().catch(incident);
     setTimeout(() => $("recherche-historique").focus(), 60);   // après l'ouverture du tiroir
   } else {
     $("bouton-historique").focus();
@@ -957,7 +963,7 @@ document.addEventListener("DOMContentLoaded", () => {
     $("question").value = "";
     ajusterHauteur();
     if (clavier.ouvert()) $("question").dir = "rtl";
-    poser(q, modeApprofondi());
+    poser(q, modeApprofondi()).catch(incident);
   });
 
   // « / » : aller au champ de question (sauf si on écrit déjà quelque part)
@@ -978,7 +984,7 @@ document.addEventListener("DOMContentLoaded", () => {
   $("deconnexion").addEventListener("click", () => versConnexion("Vous êtes déconnecté. À bientôt !", true));
   $("form-rapport").addEventListener("submit", (ev) => {
     ev.preventDefault();
-    telechargerRapport();
+    telechargerRapport().catch(incident);
   });
   document.addEventListener("click", (ev) => {           // fermer le menu PDF en cliquant ailleurs
     if ($("menu-note").open && !$("menu-note").contains(ev.target)) $("menu-note").open = false;
@@ -992,5 +998,5 @@ document.addEventListener("DOMContentLoaded", () => {
   $("plus-historique").addEventListener("click", () => chargerHistorique(true));
 
   ajusterHauteur();
-  demarrer();
+  demarrer().catch(incident);
 });

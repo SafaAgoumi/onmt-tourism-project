@@ -1,0 +1,175 @@
+# Chaîne d'intégration du copilote ONMT.
+#
+#   quality ─┐
+#            ├─> sonarqube ─> validation ─> performance ─> (déploiement Azure, à venir)
+#   tests ───┘
+#
+# Un job qui échoue arrête la suite. Aucun LLM n'est appelé ici : les tests et le test de
+# charge utilisent la doublure (LLM_PROVIDER=offline), la validation ne mesure que ce qui
+# se calcule sans modèle.
+
+name: CI-CD copilote ONMT
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-cd-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  PYTHON_VERSION: "3.12"
+  PYTHONIOENCODING: utf-8
+
+jobs:
+  quality:
+    name: Qualité (Ruff, Black)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Installer Ruff et Black (versions de requirements-dev.txt)
+        run: |
+          grep -E '^(ruff|black)' requirements-dev.txt > outils.txt
+          pip install -r outils.txt
+      - name: Ruff
+        run: ruff check .
+      - name: Black
+        run: black --check .
+
+  tests:
+    name: Tests (Pytest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - name: Installer les dépendances
+        run: pip install -r requirements-dev.txt
+      - name: Générer l'entrepôt (graine fixe)
+        run: python -m src.data.generator
+      - name: Pytest avec couverture
+        run: python -m pytest --cov --cov-report=term --cov-report=xml --junitxml=pytest-report.xml
+      - name: Garder les rapports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: rapports-tests
+          path: |
+            coverage.xml
+            pytest-report.xml
+
+  sonarqube:
+    name: SonarQube (Quality Gate)
+    needs: [quality, tests]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # historique complet : SonarQube distingue le nouveau code de l'ancien
+      - uses: actions/download-artifact@v8
+        with:
+          name: rapports-tests
+      - name: Analyse et Quality Gate
+        uses: SonarSource/sonarqube-scan-action@v9
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+
+  validation:
+    name: Validation du copilote (MLflow)
+    needs: sonarqube
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - name: Installer les dépendances
+        run: |
+          pip install -r requirements.txt
+          grep -E '^mlflow' requirements-dev.txt > outils.txt
+          pip install -r outils.txt
+      - name: Générer l'entrepôt (graine fixe)
+        run: python -m src.data.generator
+      - name: Comparer les évaluations aux seuils
+        run: python eval/validation.py
+      - name: Garder le rapport et le suivi MLflow
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: rapports-validation
+          path: |
+            eval/results/validation.json
+            mlruns/
+
+  performance:
+    name: Performances (JMeter)
+    needs: validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      JMETER_VERSION: "5.6.3"
+      LLM_PROVIDER: offline # doublure : on mesure l'API, pas le modèle
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Installer les dépendances
+        run: pip install -r requirements.txt
+      - name: Générer l'entrepôt (graine fixe)
+        run: python -m src.data.generator
+      - name: Installer JMeter (empreinte vérifiée)
+        run: |
+          base="https://archive.apache.org/dist/jmeter/binaries/apache-jmeter-$JMETER_VERSION.tgz"
+          curl -fSL --retry 3 "$base" -o "apache-jmeter-$JMETER_VERSION.tgz"
+          curl -fSL --retry 3 "$base.sha512" -o jmeter.sha512
+          sha512sum -c jmeter.sha512
+          tar -xzf "apache-jmeter-$JMETER_VERSION.tgz"
+      - name: Démarrer l'API avec un jeton jetable
+        run: |
+          jeton=$(python -m src.api.auth ajouter ci_perf Direction | tail -n 1)
+          echo "::add-mask::$jeton"
+          echo "JETON=$jeton" >> "$GITHUB_ENV"
+          nohup uvicorn src.api.main:app --host 127.0.0.1 --port 8000 > api.log 2>&1 &
+          for _ in {1..60}; do
+            if curl -fs http://127.0.0.1:8000/sante; then exit 0; fi
+            sleep 1
+          done
+          cat api.log
+          exit 1
+      - name: Lancer JMeter
+        run: |
+          "apache-jmeter-$JMETER_VERSION/bin/jmeter" -n -t performance/test.jmx -Jjeton="$JETON" \
+            -l results.jtl -e -o jmeter-report
+      - name: Vérifier les seuils
+        run: python performance/check_results.py
+      - name: Garder les rapports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: rapports-performance
+          path: |
+            results.jtl
+            jmeter-report/
+            api.log

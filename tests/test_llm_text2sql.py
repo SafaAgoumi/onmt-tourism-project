@@ -149,11 +149,11 @@ class TestText2SQLPipeline(unittest.TestCase):
 
 def _ollama_available() -> bool:
     # Même configuration que le pipeline (OLLAMA_BASE_URL, DEFAULT_FAST_MODEL) : dans Docker,
-    # Ollama est sur l'hôte (host.docker.internal), pas sur localhost.
-    from src.llm.client import LLMUnavailableError, get_llm_client
+    # Ollama est sur l'hôte (host.docker.internal), pas sur localhost. La doublure
+    # (LLM_PROVIDER=offline) ne compte pas : elle ne sait pas refuser.
+    from src.llm.client import LLMUnavailableError, OllamaClient, get_llm_client
     try:
-        get_llm_client()
-        return True
+        return isinstance(get_llm_client(), OllamaClient)
     except LLMUnavailableError:
         return False
 

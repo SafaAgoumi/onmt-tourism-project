@@ -33,6 +33,8 @@ onmpt_pedagogique/
 │   └── api/           # API FastAPI : jetons, profils, questions, alertes
 ├── app/               # interface : connexion + atelier (HTML/CSS/JS, servie par l'API sur /app/)
 ├── tests/             # tests unitaires (unittest)
+├── performance/       # test de charge JMeter du pipeline et ses seuils
+├── .github/workflows/ # pipeline GitHub Actions (ci-cd.yml)
 └── docs/              # architecture, cahier des charges pédagogique
 ```
 
@@ -133,6 +135,7 @@ python -m unittest discover -s tests -t .
 
 # 3 bis. Vérifier le style et les erreurs courantes (règles : ruff.toml)
 python -m ruff check .
+python -m black --check .
 
 # 4. Vérifier que les 50 requêtes gold s'exécutent
 python eval/run_eval.py
@@ -417,6 +420,7 @@ curl -X POST localhost:8000/question -H "Authorization: Bearer <jeton>"      -H 
 | Point d'entrée | Rôle |
 |---|---|
 | `GET /sante` | entrepôt et LLM prêts ? (sans jeton) |
+| `GET /metrics` | mesures de fonctionnement pour Prometheus, totaux seulement (sans jeton) |
 | `GET /moi` | profil du jeton : rôle, région, tables accessibles |
 | `POST /question` | réponse sourcée (SQL, sources, raisonnement, formule) ou refus expliqué |
 | `GET /alertes` | alertes du monitoring dans le périmètre du profil (`?severite=critique`) |
@@ -596,10 +600,77 @@ Les garanties viennent des contrôles déterministes : citation obligatoire et v
 abstention si la réponse n'a pas de source. Un juge plus fiable demanderait un modèle
 d'au moins 7 milliards de paramètres, donc une machine de 16 Go de RAM ou plus.
 
+## CI/CD : contrôles automatiques à chaque envoi
+
+À chaque `git push` sur `main`, GitHub Actions rejoue les contrôles
+(`.github/workflows/ci-cd.yml`). Un contrôle qui échoue arrête la suite. Le déploiement sur
+Azure viendra après le dernier.
+
+| Job | Ce qu'il vérifie | Ce qui l'arrête |
+|---|---|---|
+| `quality` | Ruff (erreurs courantes), Black (mise en forme) | une remarque, un fichier mal formaté |
+| `tests` | Pytest et couverture, sur un entrepôt régénéré (graine 42) | un test en échec |
+| `sonarqube` | SonarQube Cloud : bugs, vulnérabilités, duplication, couverture | Quality Gate non respecté |
+| `validation` | évaluations sans LLM comparées à `eval/seuils.yaml`, suivies dans MLflow | un seuil manqué |
+| `performance` | JMeter, 20 utilisateurs à la fois (`performance/test.jmx`) | P95 ou taux d'erreur trop élevé |
+
+`quality` et `tests` tournent en parallèle, les autres l'un après l'autre. Les rapports
+(couverture, validation, MLflow, JMeter) se téléchargent depuis la page de l'exécution.
+
+**Pas d'entraînement, une validation.** Une chaîne MLOps entraîne d'habitude un modèle et
+vérifie son score. Ici le LLM est préentraîné : ce qui change d'un commit à l'autre, ce sont
+les formules, les règles de refus, le contrôle d'accès et les alertes. `eval/validation.py`
+rejoue leurs évaluations et compare 11 résultats à leurs seuils (43 réponses KPI exactes, 15
+attaques bloquées, 0 refus abusif...). **Limite** : la qualité du LLM lui-même n'est pas
+mesurée ici ; elle l'est par `eval/run_e2e_eval.py`, sur une machine équipée d'Ollama.
+
+**Deux seuils de performance.** Le test tourne avec la doublure de LLM : il mesure l'API, pas
+le modèle (~16 s par question). Mesuré en local, 400 requêtes, aucune erreur :
+
+| Requête | P95 mesuré | Seuil | Pourquoi |
+|---|---|---|---|
+| `GET /moi` (jeton, profil) | 5 ms | 500 ms | l'API répond à tous en parallèle |
+| `POST /question` | 2,2 à 2,4 s | 5 s | une question à la fois : ~0,11 s de traitement, le reste est l'attente des 20 utilisateurs |
+
+Mêmes contrôles en local :
+
+```powershell
+python -m ruff check .
+python -m black --check .
+python -m pytest --cov --cov-report=xml
+python eval/validation.py
+
+# Test de charge : serveur avec la doublure dans un terminal, JMeter dans un autre
+$env:LLM_PROVIDER = "offline"; uvicorn src.api.main:app --port 8000
+jmeter -n -t performance/test.jmx "-Jjeton=<jeton>" -l results.jtl
+python performance/check_results.py
+```
+
+Black refuse de tourner avec Python 3.12.5 (bug de cette version de Python) : prendre une
+version 3.12 plus récente.
+
+**Réglage unique** : le secret GitHub `SONAR_TOKEN` (SonarQube Cloud, gratuit pour un dépôt
+public ; l'analyse automatique doit y être désactivée, puisque c'est le pipeline qui analyse).
+
+### Mesures pour la surveillance (`/metrics`)
+
+L'API publie ses mesures au format Prometheus (`src/api/metriques.py`) : requêtes et temps de
+réponse par point d'entrée, et surtout ce que HTTP ne dit pas :
+
+| Mesure | Contenu |
+|---|---|
+| `copilote_questions_total` | questions par type, statut et voie (formule KPI, SQL du modèle, experts, aucune) |
+| `copilote_refus_total` | refus par couche |
+| `copilote_auth_refusees_total` | jetons absents ou inconnus |
+| `copilote_traitement_seconds`, `copilote_attente_seconds` | temps de traitement, temps dans la file |
+
+La page se lit sans jeton : elle ne contient que des totaux, jamais une question, un
+utilisateur ou un chiffre de l'entrepôt (test `test_rien_de_confidentiel`).
+
 ## Suivi des évaluations avec MLflow
 
 Chaque évaluation (`run_e2e_eval.py`, `run_guardrail_eval.py`, `run_rbac_attacks.py`,
-`run_alert_eval.py`) est
+`run_alert_eval.py`, `validation.py`) est
 enregistrée dans MLflow, en local (`mlruns/`) : paramètres (modèle, auto-correction,
 version du prompt, commit git), métriques (exactitude, refus, latence) et rapport JSON.
 
@@ -755,5 +826,6 @@ pays CLDR en français, villes OpenFlights) sont versionnés. Pour les reconstru
 | Notes de conjoncture PDF (`src/reports/`) | ✅ chiffres par les formules validées dans le bac à sable du profil, 2 graphiques, alertes, formules et requêtes en annexe ; phrases par règles, sans LLM |
 | Questions en darija (`src/semantic/darija.py`) | 🟨 lexique darija -> français, lettres latines et arabes : 19/22 bonnes réponses (5/22 sans traduction, 5/22 traduites par le modèle), pièges 4/4, mot inconnu refusé ; réponses en français |
 | Analyse multi-agents (`src/agents/`, LangGraph) | ✅ 3 experts en parallèle (chiffres par la couche KPI, dans le bac à sable du profil), plan et synthèse COMEX par le modèle ; synthèse gardée seulement si tous ses nombres viennent des experts (2 sur 3 à l'essai), sinon synthèse par règles |
-| Qualité du code (Ruff, `ruff.toml`) | ✅ 0 remarque avec les règles par défaut de Ruff ; chaque `except Exception` restant est justifié en commentaire ; mise en forme automatique (`ruff format`) non appliquée |
+| Qualité du code (Ruff, `ruff.toml`) | ✅ 0 remarque avec les règles par défaut de Ruff ; chaque `except Exception` restant est justifié en commentaire ; mise en forme par Black, lignes de 120 caractères |
+| CI (`.github/workflows/ci-cd.yml`) | 🟨 qualité, tests, SonarQube, validation sans LLM (11 seuils), JMeter ; contrôles essayés en local, déploiement Azure et surveillance Prometheus/Grafana à venir |
 | Image Docker (`Dockerfile`, `docker-compose.yml`) | ✅ image légère construite et essayée sous Windows : 255 tests passent dans le conteneur, l'API démarre et joint Ollama ; questions réelles avec jeton exactes, cloisonnement régional et audit vérifiés ; image d'évaluation : 255 tests sans test sauté, suivi et interface MLflow vérifiés (base séparée `mlruns/docker/`) ; évaluation de bout en bout dans Docker : gold 42/50, pièges 10/10 et 14/15, mêmes résultats qu'hors Docker à la variabilité du modèle près, mais 2 à 3 fois plus lente (médiane 34 s) |

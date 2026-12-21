@@ -114,7 +114,7 @@ def verifier_chiffres(texte: str, faits: list[str]) -> list[str]:
     connus = [v for f in faits for _, v, _ in nombres(f)]
     inconnus = []
     for ecrit, v, tol in nombres(texte):
-        if v == int(v) and v <= 12 and tol == 0.5:
+        if v.is_integer() and v <= 12 and tol == 0.5:
             continue
         if not any(abs(v - c) <= tol + 1e-9 for c in connus):
             inconnus.append(ecrit)

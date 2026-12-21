@@ -43,8 +43,9 @@ class TestMetriques(unittest.TestCase):
         self.assertEqual(m["latence_s.mediane"], 18.1)
 
     def test_version_du_prompt_stable(self):
-        self.assertEqual(prompt_version(), prompt_version())
-        self.assertEqual(len(prompt_version()), 10)
+        premiere, seconde = prompt_version(), prompt_version()
+        self.assertEqual(premiere, seconde)
+        self.assertEqual(len(premiere), 10)
 
     def test_parametres_deduits_d_un_ancien_rapport(self):
         ancien = {"resume": {"modele": "qwen2.5-coder:3b", "jeux": {"gold": {"total": 50}}},

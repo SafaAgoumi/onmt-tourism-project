@@ -1,0 +1,11 @@
+# Réglages des outils de qualité. Ruff a son propre fichier (ruff.toml), même longueur de ligne.
+
+[tool.black]
+line-length = 120
+target-version = ["py312"]
+extend-exclude = "notebooks"      # brouillons d'exploration, comme pour Ruff
+
+[tool.coverage.run]
+source = ["src"]
+relative_files = true             # chemins lisibles par SonarQube depuis une autre machine
+omit = ["src/data/downloader.py", "src/semantic/reference/build_reference.py"]  # scripts réseau, lancés à la main

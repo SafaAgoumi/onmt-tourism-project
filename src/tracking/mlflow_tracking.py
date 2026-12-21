@@ -37,6 +37,7 @@ EXPERIMENTS = {
     "rbac": "rbac_attaques",
     "alertes": "alertes_proactives",
     "rag": "rag_documentaire",
+    "validation": "validation_avant_deploiement",
 }
 
 
