@@ -26,6 +26,7 @@ Le modèle ne touche donc jamais aux données : il choisit et il rédige, sous c
 
 from __future__ import annotations
 
+import math
 import operator
 import re
 import time
@@ -155,7 +156,7 @@ def verifier_chiffres(texte: str, faits: list[str]) -> list[str]:
     connus = [v for f in faits for _, v, _ in nombres(f)]
     inconnus = []
     for ecrit, v, tol in nombres(texte):
-        if v.is_integer() and v <= 12 and tol == 0.5:
+        if v.is_integer() and v <= 12 and math.isclose(tol, 0.5):
             continue
         if not any(abs(v - c) <= tol + 1e-9 for c in connus):
             inconnus.append(ecrit)
