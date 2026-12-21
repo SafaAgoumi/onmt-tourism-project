@@ -1,8 +1,8 @@
 """Produire une note de conjoncture PDF en ligne de commande.
 
-    python -m src.reports --annee 2023                               # profil Direction, national
-    python -m src.reports --annee 2023 --role Regional --region REG09
-    python -m src.reports --annee 2024 --role Analyste --sortie note.pdf
+python -m src.reports --annee 2023                               # profil Direction, national
+python -m src.reports --annee 2023 --role Regional --region REG09
+python -m src.reports --annee 2024 --role Analyste --sortie note.pdf
 """
 
 import argparse

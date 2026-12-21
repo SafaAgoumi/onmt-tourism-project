@@ -39,8 +39,11 @@ def build_countries():
     rows = [
         {"iso2": code, "name_fr": name}
         for code, name in sorted(fr.territories.items())
-        if len(code) == 2 and code.isalpha() and code.isupper()
-        and code not in EXCLUDED and code not in {"EU", "EZ", "UN", "QO", "ZZ", "XA", "XB"}
+        if len(code) == 2
+        and code.isalpha()
+        and code.isupper()
+        and code not in EXCLUDED
+        and code not in {"EU", "EZ", "UN", "QO", "ZZ", "XA", "XB"}
     ]
     out = HERE / "countries_fr.json"
     out.write_text(json.dumps(rows, ensure_ascii=False, indent=1), encoding="utf-8")

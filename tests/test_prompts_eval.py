@@ -33,6 +33,7 @@ class TestPrompt(unittest.TestCase):
         def jaccard(a, b):
             a, b = set(a.split()), set(b.split())
             return len(a & b) / len(a | b)
+
         worst = max(jaccard(e, g) for e in examples for g in gold)
         self.assertLess(worst, 0.5, "un exemple du prompt ressemble trop à une question gold")
 
@@ -46,9 +47,9 @@ class TestPrompt(unittest.TestCase):
 
     def test_schema_genere_depuis_l_entrepot(self):
         schema = build_schema()
-        self.assertIn("origin_city", schema)            # colonne oubliée par l'ancien schéma manuscrit
-        self.assertIn("'Souss-Massa'", schema)          # valeurs catégorielles listées
-        self.assertIn("REG09 = Souss-Massa", schema)    # correspondances identifiant -> nom
+        self.assertIn("origin_city", schema)  # colonne oubliée par l'ancien schéma manuscrit
+        self.assertIn("'Souss-Massa'", schema)  # valeurs catégorielles listées
+        self.assertIn("REG09 = Souss-Massa", schema)  # correspondances identifiant -> nom
 
     def test_schema_limite_au_profil(self):
         schema = build_schema(allowed_tables={"dim_region", "fact_arrivals"})
@@ -71,12 +72,12 @@ class TestEntites(unittest.TestCase):
         return {(h.column, h.value) for h in link_entities(q)}
 
     def test_region_et_marche(self):
-        self.assertEqual(self.hints("Touristes italiens à Essaouira en 2022"),
-                         {("region_id", "REG07"), ("market_id", "MKT05")})
+        self.assertEqual(
+            self.hints("Touristes italiens à Essaouira en 2022"), {("region_id", "REG07"), ("market_id", "MKT05")}
+        )
 
     def test_entite_nommee_partielle(self):
-        self.assertIn(("event_name", "Festival Gnaoua Essaouira 2022"),
-                      self.hints("Impact du Festival Gnaoua"))
+        self.assertIn(("event_name", "Festival Gnaoua Essaouira 2022"), self.hints("Impact du Festival Gnaoua"))
 
     def test_code_pays_de_trois_lettres_ignore(self):
         """« CAN 2025 » est une compétition, pas le Canada."""
@@ -88,11 +89,13 @@ class TestEntites(unittest.TestCase):
 
     def test_entite_incluse_dans_une_autre_ignoree(self):
         """« Madrid » fait partie du nom de l'événement, « France » du nom de la campagne."""
-        self.assertEqual(self.hints("Budget consacré au salon FITUR Madrid 2022"),
-                         {("event_name", "FITUR Madrid 2022")})
+        self.assertEqual(
+            self.hints("Budget consacré au salon FITUR Madrid 2022"), {("event_name", "FITUR Madrid 2022")}
+        )
         self.assertEqual(
             self.hints("Coût par conversion de la campagne 'Terre de Lumière - France Printemps'"),
-            {("campaign_name", "Terre de Lumière - France Printemps")})
+            {("campaign_name", "Terre de Lumière - France Printemps")},
+        )
 
     def test_entite_seule_gardee(self):
         self.assertIn(("origin_city", "Madrid"), self.hints("Vols au départ de Madrid en 2023"))
@@ -101,7 +104,7 @@ class TestEntites(unittest.TestCase):
 class TestComparateur(unittest.TestCase):
     def test_valeur_unique(self):
         self.assertEqual(result_matches(14463001, [(14463001,)]), "exact")
-        self.assertEqual(result_matches(32.57, [(32.5712,)]), "exact")          # arrondi différent
+        self.assertEqual(result_matches(32.57, [(32.5712,)]), "exact")  # arrondi différent
         self.assertIsNone(result_matches(32.57, [(41.2,)]))
 
     def test_echelle_pourcentage(self):
@@ -114,7 +117,7 @@ class TestComparateur(unittest.TestCase):
     def test_plusieurs_lignes(self):
         exp = [["Marrakech-Safi", 5077875], ["Souss-Massa", 2221997]]
         self.assertEqual(result_matches(exp, [("Souss-Massa", 2221997), ("Marrakech-Safi", 5077875)]), "exact")
-        self.assertIsNone(result_matches(exp, [("Marrakech-Safi", 5077875)]))   # ligne manquante
+        self.assertIsNone(result_matches(exp, [("Marrakech-Safi", 5077875)]))  # ligne manquante
 
     def test_vide(self):
         self.assertIsNone(result_matches(5, []))

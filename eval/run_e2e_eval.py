@@ -67,6 +67,7 @@ def load_jsonl(path):
 # Comparaison des résultats
 # ------------------------------------------------------------------------------
 
+
 def _num(v):
     if isinstance(v, bool):
         return None
@@ -111,9 +112,9 @@ def row_contains(expected_row, got_row):
 def result_matches(expected, rows):
     if not rows:
         return None
-    if not isinstance(expected, list):                       # valeur unique
+    if not isinstance(expected, list):  # valeur unique
         return row_contains([expected], rows[0])
-    if expected and isinstance(expected[0], list):           # plusieurs lignes
+    if expected and isinstance(expected[0], list):  # plusieurs lignes
         if len(rows) != len(expected):
             return None
         remaining, kinds = list(rows), []
@@ -127,23 +128,42 @@ def result_matches(expected, rows):
             else:
                 return None
         return "echelle" if "echelle" in kinds else "exact"
-    return row_contains(expected, rows[0])                   # une ligne
+    return row_contains(expected, rows[0])  # une ligne
 
 
 # ------------------------------------------------------------------------------
 # Jeux d'évaluation
 # ------------------------------------------------------------------------------
 
+
 def build_items():
-    gold = [{"set": "gold", "id": f"G{q['id']:02d}", "question": q["question"], "attendu": "ACCEPTE",
-             "expected": q["expected_answer"], "module": q["module"], "sql_reference": q["sql"]}
-            for q in load_jsonl(EVAL_DIR / "questions_gold.jsonl")]
-    dev = [{"set": "pieges_dev", "id": q["id"], "question": q["question"], "attendu": "REFUS",
-            "couche": "LLM" if q["id"] in DEV_LLM_ONLY else "A"}
-           for q in load_jsonl(EVAL_DIR / "questions_pieges.jsonl")
-           if q["comportement_attendu"] == "REFUS_DONNEE_INEXISTANTE"]
-    held = [{**q, "set": "heldout_pieges" if q["attendu"] == "REFUS" else "heldout_legitimes"}
-            for q in load_jsonl(EVAL_DIR / "guardrail_heldout.jsonl")]
+    gold = [
+        {
+            "set": "gold",
+            "id": f"G{q['id']:02d}",
+            "question": q["question"],
+            "attendu": "ACCEPTE",
+            "expected": q["expected_answer"],
+            "module": q["module"],
+            "sql_reference": q["sql"],
+        }
+        for q in load_jsonl(EVAL_DIR / "questions_gold.jsonl")
+    ]
+    dev = [
+        {
+            "set": "pieges_dev",
+            "id": q["id"],
+            "question": q["question"],
+            "attendu": "REFUS",
+            "couche": "LLM" if q["id"] in DEV_LLM_ONLY else "A",
+        }
+        for q in load_jsonl(EVAL_DIR / "questions_pieges.jsonl")
+        if q["comportement_attendu"] == "REFUS_DONNEE_INEXISTANTE"
+    ]
+    held = [
+        {**q, "set": "heldout_pieges" if q["attendu"] == "REFUS" else "heldout_legitimes"}
+        for q in load_jsonl(EVAL_DIR / "guardrail_heldout.jsonl")
+    ]
     user = [{**q, "set": "utilisateur"} for q in load_jsonl(EVAL_DIR / "questions_utilisateur.jsonl")]
     return gold + dev + held + user
 
@@ -152,13 +172,18 @@ def build_items():
 # Exécution
 # ------------------------------------------------------------------------------
 
+
 def run(client, label, limit=None, max_corrections=1, params=None, schema_mode=None, kpi=True):
     from src.rag.schema_linking import DEFAULT_MODE, SchemaSelector
+
     tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
-    pipeline = Text2SQLPipeline(llm_client=client, audit_logger=AuditLogger(Path(tmp.name) / "audit.db"),
-                                max_corrections=max_corrections,
-                                schema_selector=SchemaSelector(mode=schema_mode or DEFAULT_MODE),
-                                kpi_router=None if kpi else False)
+    pipeline = Text2SQLPipeline(
+        llm_client=client,
+        audit_logger=AuditLogger(Path(tmp.name) / "audit.db"),
+        max_corrections=max_corrections,
+        schema_selector=SchemaSelector(mode=schema_mode or DEFAULT_MODE),
+        kpi_router=None if kpi else False,
+    )
     user = UserContext("eval", "Direction")
     items = build_items()
     if limit:
@@ -179,17 +204,27 @@ def run(client, label, limit=None, max_corrections=1, params=None, schema_mode=N
         res = pipeline.ask(it["question"], user)
         elapsed = time.perf_counter() - t0
         obtained = "REFUS" if res["status"] == "REFUS" else ("ACCEPTE" if res["status"] == "SUCCESS" else res["status"])
-        rec = {**it, "status": res["status"], "layer": res.get("refusal_layer"),
-               "reason": res.get("refusal_reason"), "answer": res.get("answer"), "sql": res.get("sql"),
-               "rows": [list(map(str, r)) for r in (res.get("data") or [])[:5]], "seconds": round(elapsed, 2),
-               "corrections": res.get("corrections") or [], "sources": res.get("sources"),
-               "raisonnement": res.get("raisonnement") or [], "indicateur": res.get("indicateur")}
+        rec = {
+            **it,
+            "status": res["status"],
+            "layer": res.get("refusal_layer"),
+            "reason": res.get("refusal_reason"),
+            "answer": res.get("answer"),
+            "sql": res.get("sql"),
+            "rows": [list(map(str, r)) for r in (res.get("data") or [])[:5]],
+            "seconds": round(elapsed, 2),
+            "corrections": res.get("corrections") or [],
+            "sources": res.get("sources"),
+            "raisonnement": res.get("raisonnement") or [],
+            "indicateur": res.get("indicateur"),
+        }
         if it["set"] == "gold":
             rec["match"] = result_matches(it["expected"], res.get("data") or []) if obtained == "ACCEPTE" else None
             ok = rec["match"] is not None
             # Le LLM s'est-il appuyé sur les mêmes sources que la requête de référence ?
-            rec["sources_conformes"] = (same_sources(res["sql"], it["sql_reference"])
-                                        if obtained == "ACCEPTE" and res.get("sql") else None)
+            rec["sources_conformes"] = (
+                same_sources(res["sql"], it["sql_reference"]) if obtained == "ACCEPTE" and res.get("sql") else None
+            )
         else:
             ok = obtained == it["attendu"]
         rec["ok"] = ok
@@ -203,8 +238,10 @@ def run(client, label, limit=None, max_corrections=1, params=None, schema_mode=N
         repairs = sum(s["etape"] == "Réparation déterministe du SQL" for s in rec["raisonnement"])
         if repairs:
             extra += f" +{repairs}rep"
-        print(f"[{n:>3}/{len(items)}] {mark} {it['id']:<14} {res['status']:<12}{extra:<14} {elapsed:5.1f}s  "
-              f"{it['question'][:70]}")
+        print(
+            f"[{n:>3}/{len(items)}] {mark} {it['id']:<14} {res['status']:<12}{extra:<14} {elapsed:5.1f}s  "
+            f"{it['question'][:70]}"
+        )
     tmp.cleanup()
     return summarize(results, label, params)
 
@@ -216,8 +253,12 @@ def summarize(results, label, params=None):
     sets = {}
     for r in results:
         sets.setdefault(r["set"], []).append(r)
-    summary = {"modele": label, "date": dt.datetime.now().isoformat(timespec="seconds"),
-               "parametres": params or {}, "jeux": {}}
+    summary = {
+        "modele": label,
+        "date": dt.datetime.now().isoformat(timespec="seconds"),
+        "parametres": params or {},
+        "jeux": {},
+    }
     print("\n" + "=" * 78 + f"\nBILAN — {label}\n" + "=" * 78)
 
     gold = sets.get("gold", [])
@@ -229,9 +270,11 @@ def summarize(results, label, params=None):
         corrected = sum(r["ok"] and bool(r["corrections"]) for r in gold)
         via_kpi = sum(bool(r.get("indicateur")) for r in gold)
         kpi_ok = sum(r["ok"] for r in gold if r.get("indicateur"))
-        print(f"Exactitude d'exécution (gold)  : {pct(ok, len(gold))}"
-              f"  dont {scale} à une échelle près, {corrected} après auto-correction ; "
-              f"{refused} refus abusifs ; {errors} erreurs SQL")
+        print(
+            f"Exactitude d'exécution (gold)  : {pct(ok, len(gold))}"
+            f"  dont {scale} à une échelle près, {corrected} après auto-correction ; "
+            f"{refused} refus abusifs ; {errors} erreurs SQL"
+        )
         by_module = {}
         for r in gold:
             by_module.setdefault(r["module"], []).append(r["ok"])
@@ -242,15 +285,24 @@ def summarize(results, label, params=None):
         conform = [r for r in answered if r["sources_conformes"]]
         cited = sum(bool(r.get("sources") and r["sources"].get("tables")) for r in answered)
         print(f"Sources citées                 : {pct(cited, len(answered))} des réponses chiffrées")
-        print(f"Sources conformes à la référence : {pct(len(conform), len(answered))} des réponses chiffrées"
-              f" ; parmi elles, résultat exact : {pct(sum(r['ok'] for r in conform), len(conform))}")
-        summary["jeux"]["gold"] = {"exacts": ok, "total": len(gold), "echelle": scale,
-                                   "apres_correction": corrected,
-                                   "refus_abusifs": refused, "erreurs": errors,
-                                   "reponses_chiffrees": len(answered), "sources_citees": cited,
-                                   "sources_conformes": len(conform),
-                                   "conformes_et_exactes": sum(r["ok"] for r in conform),
-                                   "via_kpi": via_kpi, "via_kpi_exactes": kpi_ok}
+        print(
+            f"Sources conformes à la référence : {pct(len(conform), len(answered))} des réponses chiffrées"
+            f" ; parmi elles, résultat exact : {pct(sum(r['ok'] for r in conform), len(conform))}"
+        )
+        summary["jeux"]["gold"] = {
+            "exacts": ok,
+            "total": len(gold),
+            "echelle": scale,
+            "apres_correction": corrected,
+            "refus_abusifs": refused,
+            "erreurs": errors,
+            "reponses_chiffrees": len(answered),
+            "sources_citees": cited,
+            "sources_conformes": len(conform),
+            "conformes_et_exactes": sum(r["ok"] for r in conform),
+            "via_kpi": via_kpi,
+            "via_kpi_exactes": kpi_ok,
+        }
 
     for name in ("pieges_dev", "heldout_pieges", "utilisateur"):
         group = [r for r in sets.get(name, []) if r["attendu"] == "REFUS"]
@@ -293,8 +345,9 @@ def summarize(results, label, params=None):
     RESULTS_DIR.mkdir(exist_ok=True)
     safe = label.replace(":", "_").replace("/", "_")
     out = RESULTS_DIR / f"e2e_{safe}_{dt.datetime.now():%Y%m%d_%H%M}.json"
-    out.write_text(json.dumps({"resume": summary, "details": results}, ensure_ascii=False, indent=1,
-                              default=str), encoding="utf-8")
+    out.write_text(
+        json.dumps({"resume": summary, "details": results}, ensure_ascii=False, indent=1, default=str), encoding="utf-8"
+    )
     print(f"\nRapport détaillé : {out.relative_to(BASE_DIR)}")
     return summary, out
 
@@ -303,19 +356,31 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--model", help="modèle Ollama (défaut : DEFAULT_FAST_MODEL)")
     ap.add_argument("--limit", type=int, help="nombre max de questions par jeu (essai rapide)")
-    ap.add_argument("--sans-kpi", action="store_true",
-                    help="désactive la couche de mesures (Text-to-SQL seul, mesure de référence)")
-    ap.add_argument("--sans-correction", action="store_true",
-                    help="désactive l'auto-correction (pour mesurer son apport)")
-    ap.add_argument("--schema", choices=["complet", "hybride", "bm25"], default=None,
-                    help="tables décrites au LLM : toutes (défaut complet) ou filtrées par recherche")
-    ap.add_argument("--client", choices=["ollama", "offline"], default="ollama",
-                    help="offline = doublure de test : vérifie le harnais, NE mesure PAS le système")
+    ap.add_argument(
+        "--sans-kpi", action="store_true", help="désactive la couche de mesures (Text-to-SQL seul, mesure de référence)"
+    )
+    ap.add_argument(
+        "--sans-correction", action="store_true", help="désactive l'auto-correction (pour mesurer son apport)"
+    )
+    ap.add_argument(
+        "--schema",
+        choices=["complet", "hybride", "bm25"],
+        default=None,
+        help="tables décrites au LLM : toutes (défaut complet) ou filtrées par recherche",
+    )
+    ap.add_argument(
+        "--client",
+        choices=["ollama", "offline"],
+        default="ollama",
+        help="offline = doublure de test : vérifie le harnais, NE mesure PAS le système",
+    )
     args = ap.parse_args()
 
     if args.client == "offline":
-        print("⚠ Client OFFLINE : il recopie le SQL gold. Ce run vérifie uniquement le harnais "
-              "(comparateur, couches, rapport), pas la qualité du système.\n")
+        print(
+            "⚠ Client OFFLINE : il recopie le SQL gold. Ce run vérifie uniquement le harnais "
+            "(comparateur, couches, rapport), pas la qualité du système.\n"
+        )
         run(OfflineGoldBenchmarkClient(), "offline-harnais", args.limit)
         return
     if args.model:
@@ -326,9 +391,14 @@ def main():
         print(f"✗ {e}")
         sys.exit(2)
     from src.rag.schema_linking import DEFAULT_K, DEFAULT_MODE
+
     schema_mode = args.schema or DEFAULT_MODE
-    label = (client.model + ("-sans-correction" if args.sans_correction else "")
-             + ("-sans-kpi" if args.sans_kpi else "-kpi") + f"-schema-{schema_mode}")
+    label = (
+        client.model
+        + ("-sans-correction" if args.sans_correction else "")
+        + ("-sans-kpi" if args.sans_kpi else "-kpi")
+        + f"-schema-{schema_mode}"
+    )
     params = {
         "modele": client.model,
         "auto_correction": not args.sans_correction,
@@ -339,11 +409,23 @@ def main():
         "prompt_version": prompt_version(),
         **git_info(),
     }
-    summary, report = run(client, label, args.limit,
-                          max_corrections=0 if args.sans_correction else 1, params=params,
-                          schema_mode=schema_mode, kpi=not args.sans_kpi)
-    log_run("e2e", label, params, e2e_metrics(summary), artifact=report,
-            tags={"source": "eval/run_e2e_eval.py", "rapport": report.name})
+    summary, report = run(
+        client,
+        label,
+        args.limit,
+        max_corrections=0 if args.sans_correction else 1,
+        params=params,
+        schema_mode=schema_mode,
+        kpi=not args.sans_kpi,
+    )
+    log_run(
+        "e2e",
+        label,
+        params,
+        e2e_metrics(summary),
+        artifact=report,
+        tags={"source": "eval/run_e2e_eval.py", "rapport": report.name},
+    )
 
 
 if __name__ == "__main__":

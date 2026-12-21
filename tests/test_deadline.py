@@ -10,12 +10,21 @@ from pathlib import Path
 
 from src.llm.deadline import DeadlineLLM, QuestionTimeout
 
-AUCUNE = {"mesures": ["aucune"], "annees": [], "mois": [], "filtres": {}, "par": [],
-          "ordre": "aucun", "limite": 0, "comparer": "aucune"}
+AUCUNE = {
+    "mesures": ["aucune"],
+    "annees": [],
+    "mois": [],
+    "filtres": {},
+    "par": [],
+    "ordre": "aucun",
+    "limite": 0,
+    "comparer": "aucune",
+}
 
 
 class SlowLLM:
     """Doublure : chaque appel dure `delay` secondes ; note le délai réseau reçu."""
+
     model = "lent"
 
     def __init__(self, delay=0.0, json_answer=None, fail=False):
@@ -59,8 +68,8 @@ class TestDeadlineLLM(unittest.TestCase):
         inner = SlowLLM(delay=0.3)
         llm = DeadlineLLM(inner)
         with llm.budget(0.2), self.assertRaises(QuestionTimeout):
-            llm.generate("p")          # dure 0,3 s : le budget est épuisé à la fin
-            llm.generate("p")          # n'est jamais lancé
+            llm.generate("p")  # dure 0,3 s : le budget est épuisé à la fin
+            llm.generate("p")  # n'est jamais lancé
         self.assertEqual(inner.calls, ["sql"])
 
     def test_erreur_reseau_apres_le_delai_devient_question_timeout(self):
@@ -77,7 +86,9 @@ class TestDeadlineLLM(unittest.TestCase):
         class SqlOnly:
             def generate(self, prompt, temperature=0.0):
                 return ""
+
         from src.llm.kpi_router import KPIRouter
+
         self.assertTrue(KPIRouter.available(DeadlineLLM(SlowLLM())))
         self.assertFalse(KPIRouter.available(DeadlineLLM(SqlOnly())))
 
@@ -89,14 +100,20 @@ class TestPipelineDelai(unittest.TestCase):
         from src.llm.text2sql import Text2SQLPipeline
         from src.rag.schema_linking import SchemaSelector
         from src.security.rbac import UserContext
+
         llm = DeadlineLLM(inner)
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
-            p = Text2SQLPipeline(llm_client=llm, audit_logger=AuditLogger(Path(tmp) / "audit.db"),
-                                 schema_selector=SchemaSelector(mode="complet"), kpi_router=KPIRouter(llm))
+            p = Text2SQLPipeline(
+                llm_client=llm,
+                audit_logger=AuditLogger(Path(tmp) / "audit.db"),
+                schema_selector=SchemaSelector(mode="complet"),
+                kpi_router=KPIRouter(llm),
+            )
             try:
                 with llm.budget(budget):
-                    return p.ask("Combien de sièges sont garantis par les partenariats actifs ?",
-                                 UserContext("u", "Direction"))
+                    return p.ask(
+                        "Combien de sièges sont garantis par les partenariats actifs ?", UserContext("u", "Direction")
+                    )
             finally:
                 del p
                 gc.collect()
@@ -109,7 +126,7 @@ class TestPipelineDelai(unittest.TestCase):
         self.assertEqual(inner.calls, ["json"])
 
     def test_delai_epuise_avant_le_text_to_sql(self):
-        inner = SlowLLM(delay=0.3)              # « aucune » mesure, mais trop tard
+        inner = SlowLLM(delay=0.3)  # « aucune » mesure, mais trop tard
         with self.assertRaises(QuestionTimeout):
             self.ask(inner, 0.2)
         self.assertEqual(inner.calls, ["json"])

@@ -42,6 +42,7 @@ class TestRBACIsolation(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
         import gc
+
         del cls.audit
         gc.collect()
         cls._tmp.cleanup()

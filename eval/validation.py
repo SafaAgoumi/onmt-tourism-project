@@ -49,6 +49,7 @@ def mesurer_gold() -> dict[str, int]:
 
 def mesurer_kpi() -> dict[str, int]:
     from run_kpi_eval import evaluate
+
     lignes = [r for r in evaluate() if r["couvert"]]
     return {"kpi_couverture": len(lignes), "kpi_exactes": sum(1 for r in lignes if r["match"])}
 
@@ -57,25 +58,34 @@ def mesurer_refus() -> dict[str, int]:
     from run_guardrail_eval import evaluate
 
     from src.llm.guardrails import ScopeGuardRail
+
     jeux = {nom.split()[0]: res for nom, res in evaluate(ScopeGuardRail(), verbose=False).items()}
     gold_ok, gold_total = jeux["gold"][:2]
-    return {"refus_pieges_connus": jeux["dev"][0], "refus_abusifs": gold_total - gold_ok,
-            "refus_pieges_inedits": jeux["heldout"][0]}
+    return {
+        "refus_pieges_connus": jeux["dev"][0],
+        "refus_abusifs": gold_total - gold_ok,
+        "refus_pieges_inedits": jeux["heldout"][0],
+    }
 
 
 def mesurer_acces() -> dict[str, int]:
     from run_rbac_attacks import evaluate
 
     from src.security.rbac import RBACEngine
+
     bilan = evaluate(RBACEngine())
-    return {"rbac_attaques_bloquees": bilan["attaques_bloquees"], "rbac_fuites": bilan["fuites"],
-            "rbac_legitimes_exactes": bilan["legitimes_exactes"]}
+    return {
+        "rbac_attaques_bloquees": bilan["attaques_bloquees"],
+        "rbac_fuites": bilan["fuites"],
+        "rbac_legitimes_exactes": bilan["legitimes_exactes"],
+    }
 
 
 def mesurer_alertes() -> dict[str, int]:
     from run_alert_eval import ANOMALIES, score
 
     from src.monitoring.alerts import detect_alerts
+
     resume, _, _ = score(detect_alerts(), json.loads(ANOMALIES.read_text(encoding="utf-8")))
     return {"alertes_anomalies_detectees": resume["detectees"], "alertes_fausses": resume["fausses_alertes"]}
 
@@ -109,13 +119,20 @@ def main() -> int:
         print(f"  {'✓' if x['tenu'] else '✗'} {x['nom']:<30} {x['valeur']:>4}   (seuil {signe} {x['seuil']})")
     valide = all(x["tenu"] for x in lignes)
     RAPPORT.parent.mkdir(parents=True, exist_ok=True)
-    RAPPORT.write_text(json.dumps({"valide": valide, "controles": lignes}, ensure_ascii=False, indent=2),
-                       encoding="utf-8")
+    RAPPORT.write_text(
+        json.dumps({"valide": valide, "controles": lignes}, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
 
     from src.tracking.mlflow_tracking import git_info, log_run
-    log_run("validation", "hors-ligne", {"seuils": SEUILS.name, **git_info()},
-            {k: float(v) for k, v in mesures.items()}, artifact=RAPPORT,
-            tags={"source": "eval/validation.py", "valide": str(valide)})
+
+    log_run(
+        "validation",
+        "hors-ligne",
+        {"seuils": SEUILS.name, **git_info()},
+        {k: float(v) for k, v in mesures.items()},
+        artifact=RAPPORT,
+        tags={"source": "eval/validation.py", "valide": str(valide)},
+    )
     print("\nValidation réussie." if valide else "\nValidation ÉCHOUÉE : déploiement bloqué.")
     return 0 if valide else 1
 

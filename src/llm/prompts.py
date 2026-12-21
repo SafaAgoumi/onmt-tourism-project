@@ -61,26 +61,43 @@ TABLE_NOTES = {
 }
 COLUMN_NOTES = {
     "arrivals_count": "nombre de touristes arrivés",
-    "air_arrivals": "arrivées par avion", "sea_arrivals": "arrivées par mer", "land_arrivals": "arrivées par route",
+    "air_arrivals": "arrivées par avion",
+    "sea_arrivals": "arrivées par mer",
+    "land_arrivals": "arrivées par route",
     "avg_length_of_stay_days": "durée moyenne de séjour (jours)",
-    "capacity_seats": "sièges offerts", "passengers_count": "passagers transportés",
+    "capacity_seats": "sièges offerts",
+    "passengers_count": "passagers transportés",
     "load_factor": "taux de remplissage entre 0 et 1",
-    "origin_city": "ville de départ du vol", "destination_city": "ville marocaine d'arrivée",
-    "committed_seats": "sièges garantis par l'accord", "onmt_support_mad": "soutien financier ONMT (MAD)",
+    "origin_city": "ville de départ du vol",
+    "destination_city": "ville marocaine d'arrivée",
+    "committed_seats": "sièges garantis par l'accord",
+    "onmt_support_mad": "soutien financier ONMT (MAD)",
     "focus_region": "region_id ciblé par l'accord",
-    "available_room_nights": "chambres disponibles x jours", "occupied_room_nights": "chambres louées x jours",
-    "overnight_stays": "nuitées", "occupancy_rate_pct": "taux d'occupation (%)",
-    "adr_mad": "prix moyen d'une chambre louée (MAD)", "revpar_mad": "revenu par chambre disponible (MAD)",
-    "total_beds": "nombre de lits", "rooms_guest_houses_riads": "chambres en maisons d'hôtes et riads",
-    "domestic_overnights": "nuitées des résidents marocains", "international_overnights": "nuitées des étrangers",
+    "available_room_nights": "chambres disponibles x jours",
+    "occupied_room_nights": "chambres louées x jours",
+    "overnight_stays": "nuitées",
+    "occupancy_rate_pct": "taux d'occupation (%)",
+    "adr_mad": "prix moyen d'une chambre louée (MAD)",
+    "revpar_mad": "revenu par chambre disponible (MAD)",
+    "total_beds": "nombre de lits",
+    "rooms_guest_houses_riads": "chambres en maisons d'hôtes et riads",
+    "domestic_overnights": "nuitées des résidents marocains",
+    "international_overnights": "nuitées des étrangers",
     "domestic_share_pct": "part des résidents (%)",
-    "allocated_amount_mad": "budget alloué (MAD)", "committed_amount_mad": "budget engagé (MAD)",
-    "execution_rate_pct": "engagé / alloué x 100", "variance_mad": "engagé - alloué (MAD)",
-    "budget_mad": "budget de la campagne (MAD)", "conversions_bookings": "réservations générées",
-    "est_revenue_generated_mad": "revenus estimés générés (MAD)", "roi_ratio": "revenus générés / budget",
-    "target_market_id": "market_id ciblé", "target_region_id": "region_id ciblé",
-    "attendance": "fréquentation", "direct_economic_impact_mad": "impact économique direct (MAD)",
-    "weight": "poids du marché dans les arrivées", "base_rooms": "chambres de référence",
+    "allocated_amount_mad": "budget alloué (MAD)",
+    "committed_amount_mad": "budget engagé (MAD)",
+    "execution_rate_pct": "engagé / alloué x 100",
+    "variance_mad": "engagé - alloué (MAD)",
+    "budget_mad": "budget de la campagne (MAD)",
+    "conversions_bookings": "réservations générées",
+    "est_revenue_generated_mad": "revenus estimés générés (MAD)",
+    "roi_ratio": "revenus générés / budget",
+    "target_market_id": "market_id ciblé",
+    "target_region_id": "region_id ciblé",
+    "attendance": "fréquentation",
+    "direct_economic_impact_mad": "impact économique direct (MAD)",
+    "weight": "poids du marché dans les arrivées",
+    "base_rooms": "chambres de référence",
 }
 
 
@@ -90,7 +107,8 @@ def _schema_lines(db_path: str, tables: tuple | None) -> str:
     try:
         cols = con.execute(
             "SELECT table_name, column_name, data_type FROM information_schema.columns "
-            "WHERE table_schema = 'main' ORDER BY table_name, ordinal_position").fetchall()
+            "WHERE table_schema = 'main' ORDER BY table_name, ordinal_position"
+        ).fetchall()
         by_table = {}
         for t, c, dtype in cols:
             if tables is None or t in tables:
@@ -105,8 +123,12 @@ def _schema_lines(db_path: str, tables: tuple | None) -> str:
                 if dtype == "VARCHAR" and not c.endswith("_id") or c == "region_id" and t == "dim_region":
                     n = con.execute(f'SELECT COUNT(DISTINCT "{c}") FROM "{t}"').fetchone()[0]
                     if n <= MAX_LISTED_VALUES:
-                        vals = [r[0] for r in con.execute(
-                            f'SELECT DISTINCT "{c}" FROM "{t}" WHERE "{c}" IS NOT NULL ORDER BY 1').fetchall()]
+                        vals = [
+                            r[0]
+                            for r in con.execute(
+                                f'SELECT DISTINCT "{c}" FROM "{t}" WHERE "{c}" IS NOT NULL ORDER BY 1'
+                            ).fetchall()
+                        ]
                         line += " ; valeurs : " + ", ".join(f"'{v}'" for v in vals)
                 out.append(line)
         # Correspondances identifiant -> nom (évite au LLM de deviner 'REG07' ou 'MKT04')
@@ -158,15 +180,20 @@ SQL : REFUS : l'entrepôt ne contient aucune donnée d'abonnements de streaming.
 """
 
 
-def build_text2sql_prompt(user_question: str, entity_hints: Sequence[Any] | None = None,
-                          allowed_tables: Iterable[str] | None = None,
-                          db_path: Path | None = None) -> str:
+def build_text2sql_prompt(
+    user_question: str,
+    entity_hints: Sequence[Any] | None = None,
+    allowed_tables: Iterable[str] | None = None,
+    db_path: Path | None = None,
+) -> str:
     """Prompt complet. `entity_hints` : liste d'EntityHint ; `allowed_tables` : tables du profil."""
     hints = ""
     if entity_hints:
         hints = "ENTITÉS RECONNUES :\n" + "\n".join(h.as_prompt_line() for h in entity_hints) + "\n"
-    return (f"{SYSTEM_PROMPT_TEXT2SQL}\n{build_schema(allowed_tables, db_path)}\n\n{FEW_SHOT_EXAMPLES}\n"
-            f"Question utilisateur : {user_question}\n{hints}SQL :")
+    return (
+        f"{SYSTEM_PROMPT_TEXT2SQL}\n{build_schema(allowed_tables, db_path)}\n\n{FEW_SHOT_EXAMPLES}\n"
+        f"Question utilisateur : {user_question}\n{hints}SQL :"
+    )
 
 
 def build_synthesis_prompt(user_question: str, sql_query: str, sql_results: list[Any]) -> str:

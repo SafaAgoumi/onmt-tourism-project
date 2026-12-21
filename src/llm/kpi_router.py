@@ -69,8 +69,19 @@ synthese correlation lien dirham dirhams mad venus janvier fevrier mars avril ma
 aout septembre octobre novembre decembre
 """.split())  # noqa: SIM905 (liste lisible, un mot par entrée)
 MIN_WORD = 3
-FILTER_DIMENSIONS = ["region", "marche", "type_destination", "compagnie", "aeroport", "ville_depart",
-                     "poste_budgetaire", "campagne", "canal", "evenement", "type_evenement"]
+FILTER_DIMENSIONS = [
+    "region",
+    "marche",
+    "type_destination",
+    "compagnie",
+    "aeroport",
+    "ville_depart",
+    "poste_budgetaire",
+    "campagne",
+    "canal",
+    "evenement",
+    "type_evenement",
+]
 
 RULES = """Tu es l'assistant analytique de l'Office National Marocain du Tourisme (ONMT).
 Tu ne réponds PAS par du SQL : tu choisis, dans le catalogue ci-dessous, la mesure qui répond à la
@@ -92,40 +103,104 @@ question et tu remplis une demande JSON.
 """
 
 EXAMPLES = [
-    ("Combien de passagers aériens ont été transportés en 2024 ?", [],
-     {"mesures": ["passagers"], "annees": [2024], "mois": [], "filtres": {}, "par": [], "ordre": "aucun",
-      "limite": 0, "comparer": "aucune"}),
-    ("Quelles sont les 2 compagnies qui ont transporté le plus de passagers en 2022 ?", [],
-     {"mesures": ["passagers"], "annees": [2022], "mois": [], "filtres": {}, "par": ["compagnie"],
-      "ordre": "desc", "limite": 2, "comparer": "aucune"}),
-    ("De combien de pourcents le budget engagé à Fès a-t-il évolué entre 2022 et 2024 ?",
-     ["« Fès » -> region = 'REG03' (Fès-Meknès)"],
-     {"mesures": ["budget_engage"], "annees": [2022, 2024], "mois": [], "filtres": {"region": ["REG03"]},
-      "par": [], "ordre": "aucun", "limite": 0, "comparer": "variation_pct"}),
-    ("Donne le taux d'exécution du budget mois par mois en juillet et août 2024.", [],
-     {"mesures": ["taux_execution"], "annees": [2024], "mois": [7, 8], "filtres": {}, "par": ["mois"],
-      "ordre": "aucun", "limite": 0, "comparer": "aucune"}),
-    ("Quels partenariats avec des tour-opérateurs ont été clôturés ?", [],
-     {"mesures": ["aucune"], "annees": [], "mois": [], "filtres": {}, "par": [], "ordre": "aucun",
-      "limite": 0, "comparer": "aucune"}),
+    (
+        "Combien de passagers aériens ont été transportés en 2024 ?",
+        [],
+        {
+            "mesures": ["passagers"],
+            "annees": [2024],
+            "mois": [],
+            "filtres": {},
+            "par": [],
+            "ordre": "aucun",
+            "limite": 0,
+            "comparer": "aucune",
+        },
+    ),
+    (
+        "Quelles sont les 2 compagnies qui ont transporté le plus de passagers en 2022 ?",
+        [],
+        {
+            "mesures": ["passagers"],
+            "annees": [2022],
+            "mois": [],
+            "filtres": {},
+            "par": ["compagnie"],
+            "ordre": "desc",
+            "limite": 2,
+            "comparer": "aucune",
+        },
+    ),
+    (
+        "De combien de pourcents le budget engagé à Fès a-t-il évolué entre 2022 et 2024 ?",
+        ["« Fès » -> region = 'REG03' (Fès-Meknès)"],
+        {
+            "mesures": ["budget_engage"],
+            "annees": [2022, 2024],
+            "mois": [],
+            "filtres": {"region": ["REG03"]},
+            "par": [],
+            "ordre": "aucun",
+            "limite": 0,
+            "comparer": "variation_pct",
+        },
+    ),
+    (
+        "Donne le taux d'exécution du budget mois par mois en juillet et août 2024.",
+        [],
+        {
+            "mesures": ["taux_execution"],
+            "annees": [2024],
+            "mois": [7, 8],
+            "filtres": {},
+            "par": ["mois"],
+            "ordre": "aucun",
+            "limite": 0,
+            "comparer": "aucune",
+        },
+    ),
+    (
+        "Quels partenariats avec des tour-opérateurs ont été clôturés ?",
+        [],
+        {
+            "mesures": ["aucune"],
+            "annees": [],
+            "mois": [],
+            "filtres": {},
+            "par": [],
+            "ordre": "aucun",
+            "limite": 0,
+            "comparer": "aucune",
+        },
+    ),
 ]
 
 
 def _root(word: str) -> str:
-    return word[:max(4, len(word) - 3)]
+    return word[: max(4, len(word) - 3)]
 
 
 def _matches(token: str, vocab: set[str]) -> bool:
     if token in vocab or token.rstrip("sx") in vocab:
         return True
-    if len(token) < 4:                     # « d », « des » : pas de rapprochement par préfixe
+    if len(token) < 4:  # « d », « des » : pas de rapprochement par préfixe
         return False
     r = _root(token)
     return any(v.startswith(r) or token.startswith(_root(v)) for v in vocab if len(v) >= 4)
 
 
-SHARE_WORDS = {"part", "parts", "proportion", "pourcentage", "pourcent", "pourcents", "poids", "represente",
-               "representent", "quote"}
+SHARE_WORDS = {
+    "part",
+    "parts",
+    "proportion",
+    "pourcentage",
+    "pourcent",
+    "pourcents",
+    "poids",
+    "represente",
+    "representent",
+    "quote",
+}
 INTERROGATIVES = {"quel", "quelle", "quels", "quelles"}
 
 
@@ -149,8 +224,10 @@ class KPIRouter:
         for m in measures:
             d = self.compiler.measures[m]
             tables = self.compiler.base_tables(m)
-            dims = sorted({k for t in tables for k in self.compiler.tables[t] if k != "temps"} |
-                          ({"type_destination"} if all("region" in self.compiler.tables[t] for t in tables) else set()))
+            dims = sorted(
+                {k for t in tables for k in self.compiler.tables[t] if k != "temps"}
+                | ({"type_destination"} if all("region" in self.compiler.tables[t] for t in tables) else set())
+            )
             when = "par année" if any(self.compiler.tables[t]["temps"] == "year" for t in tables) else "par mois"
             lines.append(f"- {m} : {d['libelle']} [{d['unite']}] ; relevé {when} ; dimensions : {', '.join(dims)}")
         return "\n".join(lines)
@@ -164,8 +241,7 @@ class KPIRouter:
                 "annees": {"type": "array", "items": {"type": "integer"}},
                 "mois": {"type": "array", "items": {"type": "integer"}},
                 "filtres": {"type": "object", "properties": {d: str_list for d in FILTER_DIMENSIONS}},
-                "par": {"type": "array", "items": {"type": "string",
-                                                   "enum": sorted(self.compiler.dimensions)}},
+                "par": {"type": "array", "items": {"type": "string", "enum": sorted(self.compiler.dimensions)}},
                 "ordre": {"type": "string", "enum": ["aucun", "desc", "asc"]},
                 "limite": {"type": "integer"},
                 "comparer": {"type": "string", "enum": [NONE, *COMPARISONS]},
@@ -175,6 +251,7 @@ class KPIRouter:
 
     def build_prompt(self, question: str, hints: list[EntityHint], measures: list[str]) -> str:
         import json
+
         parts = [RULES, "### CATALOGUE DES MESURES", self._catalogue(measures), "", "### EXEMPLES"]
         for q, h, answer in EXAMPLES:
             parts.append(f"Question : {q}")
@@ -185,15 +262,20 @@ class KPIRouter:
         parts.append("### À TOI")
         parts.append(f"Question : {question}")
         if hints:
-            parts.append("Entités reconnues : " + " ; ".join(
-                f"« {h.mention} » -> {HINT_DIMENSION.get(h.column, h.column)} = '{h.value}' ({h.label})"
-                for h in hints))
+            parts.append(
+                "Entités reconnues : "
+                + " ; ".join(
+                    f"« {h.mention} » -> {HINT_DIMENSION.get(h.column, h.column)} = '{h.value}' ({h.label})"
+                    for h in hints
+                )
+            )
         parts.append("Demande :")
         return "\n".join(parts)
 
     # ------------------------------------------------------------------ couverture
     def vocabulary(self, measures: Iterable[str]) -> set[str]:
         from src.semantic.catalog import normalize
+
         words: set[str] = set()
         for m in measures:
             d = self.compiler.measures[m]
@@ -205,21 +287,27 @@ class KPIRouter:
                 words |= self.vocabulary([d["base"]])
         return words
 
-    def unexplained_terms(self, question: str, measures: Iterable[str], hints: list[EntityHint],
-                          dimensions: Iterable[str] = (), filter_values: dict | None = None) -> list[str]:
+    def unexplained_terms(
+        self,
+        question: str,
+        measures: Iterable[str],
+        hints: list[EntityHint],
+        dimensions: Iterable[str] = (),
+        filter_values: dict | None = None,
+    ) -> list[str]:
         """Mots significatifs de la question qu'aucune partie de la demande n'explique.
 
         dimensions : celles que la demande regroupe ou filtre ; leur vocabulaire, les valeurs
         de leur colonne et, pour region / marche, les noms et gentilés connus sont acceptés."""
         from src.semantic.catalog import get_catalog, normalize, word_matches_name
+
         cat = get_catalog()
         dims = set(dimensions)
         vocab = self.vocabulary(measures) | GENERIC_WORDS
         dim_words = self.compiler.metrics.get("vocabulaire_dimensions", {})
         for d in dims:
             vocab |= {w for x in dim_words.get(d, []) for w in normalize(x).split()}
-            column = {"type_destination": "destination_type", "type_evenement": "event_type",
-                      "canal": "channel"}.get(d)
+            column = {"type_destination": "destination_type", "type_evenement": "event_type", "canal": "channel"}.get(d)
             if column:
                 vocab |= {w for v in cat.categorical_values.get(column, ()) for w in v.split() if len(w) >= 4}
         explained = {w for h in hints for w in normalize(h.mention).split()}
@@ -233,7 +321,7 @@ class KPIRouter:
             if len(tok) < MIN_WORD or tok.isdigit() or tok in explained or tok in places:
                 continue
             if "marche" in dims and any(word_matches_name(tok, w) for w in market_words):
-                continue                      # « allemandes » avec un filtre ou un regroupement par marché
+                continue  # « allemandes » avec un filtre ou un regroupement par marché
             if not _matches(tok, vocab):
                 out.append(tok)
         return list(dict.fromkeys(out))
@@ -241,6 +329,7 @@ class KPIRouter:
     # ------------------------------------------------------------------ corrections
     def _triggers(self, dim: str) -> set[str]:
         from src.semantic.catalog import normalize
+
         words = self.compiler.metrics.get("vocabulaire_dimensions", {}).get(dim, [])
         return {normalize(w) for w in words}
 
@@ -252,6 +341,7 @@ class KPIRouter:
         « part » pour un volume, met « Maroc » en filtre. Chaque correction est notée et
         affichée dans le raisonnement."""
         from src.semantic.catalog import normalize
+
         notes: list[str] = []
         tokens = re.findall(r"[a-z0-9]+", normalize(question))
         token_set = set(tokens)
@@ -260,11 +350,13 @@ class KPIRouter:
         #    « international ». Une valeur inconnue mais significative (« Hélicoptères ») est
         #    gardée : la couche B la refusera.
         for dim, values in list(q.filtres.items()):
-            kept = [v for v in values
-                    if not set(normalize(str(v)).split()) <= (GENERIC_WORDS | {"maroc", "tout", "tous"})]
+            kept = [
+                v for v in values if not set(normalize(str(v)).split()) <= (GENERIC_WORDS | {"maroc", "tout", "tous"})
+            ]
             if kept != values:
-                notes.append(f"filtre {dim} = {', '.join(map(str, set(values) - set(kept)))} retiré "
-                             "(périmètre national)")
+                notes.append(
+                    f"filtre {dim} = {', '.join(map(str, set(values) - set(kept)))} retiré " "(périmètre national)"
+                )
                 if kept:
                     q.filtres[dim] = kept
                 else:
@@ -274,7 +366,7 @@ class KPIRouter:
         #    « les 3 régions », « quel type de destination ».
         tables = {t for m in q.mesures for t in self.compiler.base_tables(m)}
         for i, tok in enumerate(tokens):
-            nxt = tokens[i + 1:i + 3]
+            nxt = tokens[i + 1 : i + 3]
             if tok in INTERROGATIVES or (tok == "les" and nxt and nxt[0].isdigit()):
                 words = [w for w in nxt if not w.isdigit()][:1]
                 for dim in self.compiler.dimensions:
@@ -292,7 +384,7 @@ class KPIRouter:
                         try:
                             for t in tables:
                                 self.compiler._dim_expr(t, dim)
-                        except UnsupportedQuery:          # dimension absente d'une des tables
+                        except UnsupportedQuery:  # dimension absente d'une des tables
                             continue
                         q.par.append(dim)
                         notes.append(f"regroupement par {dim} ajouté (« {tok} {words[0]} »)")
@@ -327,8 +419,9 @@ class KPIRouter:
         return q, notes
 
     # ------------------------------------------------------------------ décision
-    def route(self, question: str, hints: list[EntityHint],
-              allowed_tables: Iterable[str]) -> tuple[MetricQuery | None, dict[str, Any], str]:
+    def route(
+        self, question: str, hints: list[EntityHint], allowed_tables: Iterable[str]
+    ) -> tuple[MetricQuery | None, dict[str, Any], str]:
         """(demande, réponse brute du LLM, explication). La demande vaut None si le LLM
         répond « aucune » ou si une entité reconnue ne peut pas servir de filtre."""
         measures = self.measures_for(allowed_tables)
@@ -336,8 +429,9 @@ class KPIRouter:
         chosen = [m for m in raw.get("mesures") or [] if m != NONE]
         if not chosen:
             return None, raw, "aucune mesure du catalogue ne répond à la question"
-        filters: dict[str, list[str]] = {d: [str(v) for v in vals if str(v).strip()]
-                                         for d, vals in (raw.get("filtres") or {}).items() if vals}
+        filters: dict[str, list[str]] = {
+            d: [str(v) for v in vals if str(v).strip()] for d, vals in (raw.get("filtres") or {}).items() if vals
+        }
         # Les entités reconnues de façon déterministe font foi pour leur dimension. Une entité
         # que la couche de mesures ne sait pas filtrer (partenaire…) : on passe la main au SQL,
         # plutôt que de l'ignorer et de répondre pour un périmètre plus large que la question.
@@ -366,6 +460,5 @@ class KPIRouter:
         used = list(q.filtres) + q.par + (["annee"] if q.annees else []) + (["mois"] if q.mois else [])
         unexplained = self.unexplained_terms(question, q.mesures, hints, used, q.filtres)
         if unexplained:
-            return None, raw, (f"la demande ({', '.join(q.mesures)}) n'explique pas : "
-                               f"{', '.join(unexplained)}")
+            return None, raw, (f"la demande ({', '.join(q.mesures)}) n'explique pas : " f"{', '.join(unexplained)}")
         return q, raw, "mesure choisie dans le catalogue"

@@ -50,14 +50,16 @@ class TestRepairRules(unittest.TestCase):
         rep = self.repaired(sql)
         self.assertEqual(rep.rule, "R1")
         self.assertIn("YEAR(f.date) = 2023", rep.sql)
-        self.assertEqual(self.run_sql(rep.sql), self.run_sql(
-            "SELECT SUM(capacity_seats) FROM fact_air_connectivity WHERE YEAR(date) = 2023"))
+        self.assertEqual(
+            self.run_sql(rep.sql),
+            self.run_sql("SELECT SUM(capacity_seats) FROM fact_air_connectivity WHERE YEAR(date) = 2023"),
+        )
 
     def test_r1_mois_non_qualifie_sans_toucher_alias_de_sortie(self):
         sql = "SELECT month AS month, SUM(arrivals_count) FROM fact_arrivals WHERE month = 8 GROUP BY month"
         rep = self.repaired(sql)
         self.assertEqual(rep.rule, "R1")
-        self.assertIn("AS month", rep.sql)                  # l'alias de sortie est conservé
+        self.assertIn("AS month", rep.sql)  # l'alias de sortie est conservé
         self.assertNotIn("WHERE month", rep.sql)
         self.run_sql(rep.sql)
 
@@ -65,14 +67,17 @@ class TestRepairRules(unittest.TestCase):
         sql = "SELECT SUM(total_rooms) FROM fact_capacity WHERE YEAR(date) = 2023"
         rep = self.repaired(sql)
         self.assertEqual(rep.rule, "R2")
-        self.assertEqual(self.run_sql(rep.sql),
-                         self.run_sql("SELECT SUM(total_rooms) FROM fact_capacity WHERE year = 2023"))
+        self.assertEqual(
+            self.run_sql(rep.sql), self.run_sql("SELECT SUM(total_rooms) FROM fact_capacity WHERE year = 2023")
+        )
 
     # --- réécritures refusées ----------------------------------------------------------
     def test_ne_deplace_pas_une_colonne_de_jointure(self):
         # Piège « jets privés » : b.market_id -> m.market_id rendrait la jointure toujours vraie
-        sql = ("SELECT SUM(b.allocated_amount_mad) FROM fact_budget b "
-               "JOIN dim_market m ON b.market_id = m.market_id WHERE YEAR(b.date) = 2024")
+        sql = (
+            "SELECT SUM(b.allocated_amount_mad) FROM fact_budget b "
+            "JOIN dim_market m ON b.market_id = m.market_id WHERE YEAR(b.date) = 2024"
+        )
         self.assertIsNone(self.repaired(sql))
 
     def test_ne_devine_pas_un_nom_approchant(self):
@@ -83,8 +88,10 @@ class TestRepairRules(unittest.TestCase):
         self.assertIsNone(self.repaired(sql))
 
     def test_colonne_nue_avec_plusieurs_tables(self):
-        sql = ("SELECT SUM(a.arrivals_count) FROM fact_arrivals a JOIN dim_market m "
-               "ON a.market_id = m.market_id WHERE year = 2023")
+        sql = (
+            "SELECT SUM(a.arrivals_count) FROM fact_arrivals a JOIN dim_market m "
+            "ON a.market_id = m.market_id WHERE year = 2023"
+        )
         # year existe dans dim_date seulement ; deux tables candidates à la colonne nue : on ne devine pas
         err = self.error_of(sql)
         self.assertIsNone(repair_sql(sql, err, self.cols))
@@ -111,8 +118,11 @@ class TestPipelineRepair(unittest.TestCase):
 
         llm = ScriptedLLM(answers)
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
-            pipeline = Text2SQLPipeline(llm_client=llm, audit_logger=AuditLogger(Path(tmp) / "audit.db"),
-                                        schema_selector=SchemaSelector(mode="complet"))
+            pipeline = Text2SQLPipeline(
+                llm_client=llm,
+                audit_logger=AuditLogger(Path(tmp) / "audit.db"),
+                schema_selector=SchemaSelector(mode="complet"),
+            )
             res = pipeline.ask(question, UserContext("dg", "Direction"))
             del pipeline
             gc.collect()
@@ -121,19 +131,23 @@ class TestPipelineRepair(unittest.TestCase):
     def test_reparee_sans_second_appel_au_llm(self):
         res, llm = self.ask(
             ["SELECT SUM(f.capacity_seats) AS sieges FROM fact_air_connectivity f WHERE f.year = 2023;"],
-            "Combien de sièges d'avion ont été offerts vers le Maroc en 2023 ?")
+            "Combien de sièges d'avion ont été offerts vers le Maroc en 2023 ?",
+        )
         self.assertEqual(res["status"], "SUCCESS")
         self.assertEqual(llm.calls, 1)
         self.assertEqual(res["corrections"], [])
-        self.assertIn("YEAR(f.date)", res["sql"])            # c'est le SQL réparé qui est sourcé
+        self.assertIn("YEAR(f.date)", res["sql"])  # c'est le SQL réparé qui est sourcé
         step = next(s for s in res["raisonnement"] if s["etape"] == "Réparation déterministe du SQL")
         self.assertEqual(step["resultat"], "OK (R1)")
 
     def test_erreur_non_reparable_part_en_auto_correction(self):
         res, llm = self.ask(
-            ["SELECT SUM(overnights) FROM fact_hotel_perf WHERE YEAR(date) = 2023;",
-             "SELECT SUM(overnight_stays) FROM fact_hotel_perf WHERE YEAR(date) = 2023;"],
-            "Combien de nuitées hôtelières en 2023 ?")
+            [
+                "SELECT SUM(overnights) FROM fact_hotel_perf WHERE YEAR(date) = 2023;",
+                "SELECT SUM(overnight_stays) FROM fact_hotel_perf WHERE YEAR(date) = 2023;",
+            ],
+            "Combien de nuitées hôtelières en 2023 ?",
+        )
         self.assertEqual(res["status"], "SUCCESS")
         self.assertEqual(llm.calls, 2)
         self.assertEqual(len(res["corrections"]), 1)

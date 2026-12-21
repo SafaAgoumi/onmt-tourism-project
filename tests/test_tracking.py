@@ -48,8 +48,10 @@ class TestMetriques(unittest.TestCase):
         self.assertEqual(len(premiere), 10)
 
     def test_parametres_deduits_d_un_ancien_rapport(self):
-        ancien = {"resume": {"modele": "qwen2.5-coder:3b", "jeux": {"gold": {"total": 50}}},
-                  "details": [{"id": "G01", "corrections": []}]}
+        ancien = {
+            "resume": {"modele": "qwen2.5-coder:3b", "jeux": {"gold": {"total": 50}}},
+            "details": [{"id": "G01", "corrections": []}],
+        }
         p = infer_params(ancien)
         self.assertTrue(p["auto_correction"])
         self.assertEqual(p["perimetre"], "complet")
@@ -61,6 +63,7 @@ class TestMetriques(unittest.TestCase):
 class TestEnregistrement(unittest.TestCase):
     def test_run_enregistre_puis_relu(self):
         import mlflow
+
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
             os.environ["MLFLOW_TRACKING_URI"] = f"sqlite:///{(Path(tmp) / 'mlflow.db').as_posix()}"
             os.environ["MLFLOW_ARTIFACTS_DIR"] = str(Path(tmp) / "artifacts")

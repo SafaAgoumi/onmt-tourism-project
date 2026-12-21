@@ -15,15 +15,17 @@ ROOT = Path(__file__).resolve().parent.parent
 
 class TestDetection(unittest.TestCase):
     def test_francais_inchange(self):
-        for q in ["Quel est le 3e marché émetteur en 2023 ?",
-                  "Combien de touristes à la fin de 2023 ?",                     # « fin » = « où » en darija
-                  "Arrivées du T1 2024 pour MKT04 et REG09 ?",
-                  "Taux d'occupation à Agadir en février 2023 ?"]:
+        for q in [
+            "Quel est le 3e marché émetteur en 2023 ?",
+            "Combien de touristes à la fin de 2023 ?",  # « fin » = « où » en darija
+            "Arrivées du T1 2024 pour MKT04 et REG09 ?",
+            "Taux d'occupation à Agadir en février 2023 ?",
+        ]:
             t = traduire(q)
             self.assertEqual((t.langue, t.francais), ("francais", q))
 
     def test_lettres_latines_et_arabes(self):
-        self.assertEqual(detecter("Ch7al mn touriste ja f 2023 ?"), "darija_latine")     # chiffre-lettre
+        self.assertEqual(detecter("Ch7al mn touriste ja f 2023 ?"), "darija_latine")  # chiffre-lettre
         self.assertEqual(detecter("chno homa les marchés dyal 2024"), "darija_latine")  # deux marqueurs
         self.assertEqual(detecter("شحال من سائح جا ف 2023؟"), "darija_arabe")
 
@@ -32,11 +34,9 @@ class TestTraduction(unittest.TestCase):
     CAS: ClassVar[dict[str, str]] = {
         "Ch7al mn touriste ja l lmaghrib f 3am 2023 ?": "Combien de touriste sont arrivés au Maroc en 2023 ?",
         "شحال من سائح جا للمغرب فعام 2023؟": "Combien de touristes sont arrivés au Maroc en 2023 ?",
-        "أشمن جهة فيها أقل نسبة ديال الملء ف 2023؟":
-            "Quelle région a le taux d'occupation le plus faible en 2023 ?",
+        "أشمن جهة فيها أقل نسبة ديال الملء ف 2023؟": "Quelle région a le taux d'occupation le plus faible en 2023 ?",
         "Achmen jiha fiha ktar RevPAR f 2023 ?": "Quelle région a le RevPAR le plus élevé en 2023 ?",
-        "شحال من سبليوني زارو جهة طنجة تطوان الحسيمة ف 2023؟":
-            "Combien d'Espagnols ont visité la région Tanger Tétouan Al Hoceïma en 2023 ?",
+        "شحال من سبليوني زارو جهة طنجة تطوان الحسيمة ف 2023؟": "Combien d'Espagnols ont visité la région Tanger Tétouan Al Hoceïma en 2023 ?",
     }
 
     def test_questions_types(self):
@@ -48,7 +48,7 @@ class TestTraduction(unittest.TestCase):
         self.assertEqual(len({cle(m) for m in ("ch7al", "chhal", "sh7al")}), 1)
         self.assertEqual(cle("أَكادير"), cle("اكادير"))
         self.assertEqual(cle("جهة"), cle("جهه"))
-        self.assertNotEqual(cle("3la"), cle("a3la"))              # « sur » / « le plus élevé »
+        self.assertNotEqual(cle("3la"), cle("a3la"))  # « sur » / « le plus élevé »
 
     def test_chiffres_arabes_orientaux(self):
         self.assertIn("2023", traduire("شحال من سائح جا ف ٢٠٢٣؟").francais)
@@ -100,20 +100,27 @@ class TestPipeline(unittest.TestCase):
         from src.llm.client import OfflineGoldBenchmarkClient
         from src.llm.text2sql import Text2SQLPipeline
         from src.rag.schema_linking import SchemaSelector
+
         cls.tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         cls.audit = AuditLogger(Path(cls.tmp.name) / "audit.db")
-        cls.pipe = Text2SQLPipeline(llm_client=OfflineGoldBenchmarkClient(), audit_logger=cls.audit,
-                                    schema_selector=SchemaSelector(mode="complet"), kpi_router=False)
+        cls.pipe = Text2SQLPipeline(
+            llm_client=OfflineGoldBenchmarkClient(),
+            audit_logger=cls.audit,
+            schema_selector=SchemaSelector(mode="complet"),
+            kpi_router=False,
+        )
 
     @classmethod
     def tearDownClass(cls):
         import gc
+
         del cls.pipe
         gc.collect()
         cls.tmp.cleanup()
 
     def ask(self, q, role="Direction", region=None):
         from src.security.rbac import UserContext
+
         return self.pipe.ask(q, UserContext("t", role, region))
 
     def test_marche_absent_refuse_dans_les_deux_ecritures(self):

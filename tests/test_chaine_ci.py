@@ -36,15 +36,17 @@ class TestSeuilsValidation(unittest.TestCase):
 
     def test_fichier_de_seuils_lisible(self):
         seuils = yaml.safe_load(SEUILS.read_text(encoding="utf-8"))
-        self.assertTrue(all(x["tenu"] for x in comparer({k: next(iter(v.values())) for k, v in seuils.items()},
-                                                        seuils)))
+        self.assertTrue(
+            all(x["tenu"] for x in comparer({k: next(iter(v.values())) for k, v in seuils.items()}, seuils))
+        )
 
 
 class TestSeuilsJMeter(unittest.TestCase):
     def controler(self, profil_ms=10, question_ms=100, echecs=0, n=100):
         lignes = [{"label": "profil", "elapsed": str(profil_ms), "success": "true"}] * n
-        lignes += [{"label": "question", "elapsed": str(question_ms), "success": str(i >= echecs).lower()}
-                   for i in range(n)]
+        lignes += [
+            {"label": "question", "elapsed": str(question_ms), "success": str(i >= echecs).lower()} for i in range(n)
+        ]
         with contextlib.redirect_stdout(io.StringIO()):
             return controler(lignes)
 
@@ -54,7 +56,7 @@ class TestSeuilsJMeter(unittest.TestCase):
 
     def test_resultats_corrects_acceptes(self):
         self.assertEqual(self.controler(), [])
-        self.assertEqual(self.controler(echecs=1), [])       # 1 % : toléré
+        self.assertEqual(self.controler(echecs=1), [])  # 1 % : toléré
 
     def test_lenteur_et_erreurs_refusees(self):
         self.assertEqual(len(self.controler(profil_ms=501)), 1)

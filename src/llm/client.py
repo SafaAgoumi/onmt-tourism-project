@@ -18,25 +18,28 @@ from typing import Any
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 GOLD_QUESTIONS_PATH = BASE_DIR / "eval" / "questions_gold.jsonl"
 
+
 def extract_sql_from_response(raw_text: str) -> str:
     """Nettoie le texte renvoyé par le LLM pour extraire le SQL pur."""
     text = raw_text.strip()
-    
+
     # 1. Extraction des blocs de code markdown ```sql ... ```
     match = re.search(r"```(?:sql)?\s*([\s\S]*?)\s*```", text, re.IGNORECASE)
     if match:
         text = match.group(1).strip()
-    
+
     # 2. Nettoyage des préfixes éventuels
     if text.lower().startswith("sql :") or text.lower().startswith("sql:"):
         text = text[4:].strip()
-        
+
     return text.rstrip(";") + ";"
+
 
 class BaseLLMClient(ABC):
     @abstractmethod
     def generate(self, prompt: str, temperature: float = 0.0) -> str:
         """Génère une réponse textuelle à partir d'un prompt."""
+
 
 class LLMUnavailableError(RuntimeError):
     """Aucun LLM local joignable : on échoue explicitement plutôt que de répondre au hasard."""
@@ -50,12 +53,17 @@ class OllamaClient(BaseLLMClient):
     Sans ce réglage, le début du prompt (les règles !) serait silencieusement tronqué.
     """
 
-    def __init__(self, base_url: str = "http://localhost:11434", model: str = "qwen2.5-coder:3b",
-                 num_ctx: int = 8192, timeout_s: int = 300):
+    def __init__(
+        self,
+        base_url: str = "http://localhost:11434",
+        model: str = "qwen2.5-coder:3b",
+        num_ctx: int = 8192,
+        timeout_s: int = 300,
+    ):
         self.base_url = base_url.rstrip("/")
         self.model = model
         self.num_ctx = num_ctx
-        self.timeout_s = timeout_s      # sur processeur seul, la 1re requête charge le modèle (lent)
+        self.timeout_s = timeout_s  # sur processeur seul, la 1re requête charge le modèle (lent)
         # Durée pendant laquelle Ollama garde le modèle en mémoire après une requête
         # (« 30m », « -1 » = toujours). None : réglage d'Ollama (5 minutes). L'API le
         # règle pour éviter de recharger le modèle ; l'évaluation garde le défaut.
@@ -71,10 +79,12 @@ class OllamaClient(BaseLLMClient):
         la durée du chargement. Sert à ne pas faire payer le chargement à la 1re question."""
         start = time.perf_counter()
         # mêmes options que les vraies requêtes : un num_ctx différent ferait recharger le modèle
-        payload = self._options({"model": self.model, "stream": False,
-                                 "options": {"num_ctx": self.num_ctx}})
-        req = urllib.request.Request(f"{self.base_url}/api/generate", data=json.dumps(payload).encode("utf-8"),
-                                     headers={"Content-Type": "application/json"})
+        payload = self._options({"model": self.model, "stream": False, "options": {"num_ctx": self.num_ctx}})
+        req = urllib.request.Request(
+            f"{self.base_url}/api/generate",
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+        )
         with urllib.request.urlopen(req, timeout=self.timeout_s) as resp:
             resp.read()
         return time.perf_counter() - start
@@ -95,15 +105,17 @@ class OllamaClient(BaseLLMClient):
 
     def generate(self, prompt: str, temperature: float = 0.0) -> str:
         url = f"{self.base_url}/api/generate"
-        payload = self._options({
-            "model": self.model,
-            "prompt": prompt,
-            "stream": False,
-            "options": {"temperature": temperature, "num_ctx": self.num_ctx}
-        })
+        payload = self._options(
+            {
+                "model": self.model,
+                "prompt": prompt,
+                "stream": False,
+                "options": {"temperature": temperature, "num_ctx": self.num_ctx},
+            }
+        )
         data = json.dumps(payload).encode("utf-8")
         req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
-        
+
         with urllib.request.urlopen(req, timeout=self.timeout_s) as resp:
             result = json.loads(resp.read().decode("utf-8"))
             return result.get("response", "")
@@ -112,12 +124,23 @@ class OllamaClient(BaseLLMClient):
         """Réponse contrainte par un schéma JSON (« structured outputs » d'Ollama) :
         le décodage ne peut produire qu'un objet conforme (noms de mesures pris dans la
         liste, types respectés). Utilisé par la couche de mesures (src/llm/kpi_router.py)."""
-        payload = self._options({"model": self.model, "prompt": prompt, "stream": False, "format": schema,
-                                 "options": {"temperature": 0.0, "num_ctx": self.num_ctx}})
-        req = urllib.request.Request(f"{self.base_url}/api/generate", data=json.dumps(payload).encode("utf-8"),
-                                     headers={"Content-Type": "application/json"})
+        payload = self._options(
+            {
+                "model": self.model,
+                "prompt": prompt,
+                "stream": False,
+                "format": schema,
+                "options": {"temperature": 0.0, "num_ctx": self.num_ctx},
+            }
+        )
+        req = urllib.request.Request(
+            f"{self.base_url}/api/generate",
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+        )
         with urllib.request.urlopen(req, timeout=self.timeout_s) as resp:
             return json.loads(json.loads(resp.read().decode("utf-8")).get("response", "") or "{}")
+
 
 class OfflineGoldBenchmarkClient(BaseLLMClient):
     """
@@ -179,6 +202,7 @@ class OfflineGoldBenchmarkClient(BaseLLMClient):
         # Requête analytique par défaut si non reconnue
         return "SELECT SUM(arrivals_count) as total_arrivals FROM fact_arrivals WHERE YEAR(date) = 2023;"
 
+
 def get_llm_client(force_offline: bool = False) -> BaseLLMClient:
     """Retourne le client LLM configuré.
 
@@ -192,16 +216,21 @@ def get_llm_client(force_offline: bool = False) -> BaseLLMClient:
     if provider != "ollama":
         raise LLMUnavailableError(
             f"Fournisseur LLM '{provider}' non pris en charge : seul un LLM local (Ollama) est autorisé "
-            f"(souveraineté des données, CPS ONMT §4.5).")
-    client = OllamaClient(base_url=os.getenv("OLLAMA_BASE_URL", "http://localhost:11434"),
-                          model=os.getenv("DEFAULT_FAST_MODEL", "qwen2.5-coder:3b"))
+            f"(souveraineté des données, CPS ONMT §4.5)."
+        )
+    client = OllamaClient(
+        base_url=os.getenv("OLLAMA_BASE_URL", "http://localhost:11434"),
+        model=os.getenv("DEFAULT_FAST_MODEL", "qwen2.5-coder:3b"),
+    )
     if not client.is_available():
         raise LLMUnavailableError(
             f"Serveur Ollama injoignable sur {client.base_url}. Installez Ollama (ollama.com), "
-            f"puis : ollama pull {client.model}")
+            f"puis : ollama pull {client.model}"
+        )
     models = client.installed_models()
     if not any(m == client.model or m.split(":")[0] == client.model for m in models):
         raise LLMUnavailableError(
             f"Le modèle '{client.model}' n'est pas installé dans Ollama (modèles présents : "
-            f"{', '.join(models) or 'aucun'}). Lancez : ollama pull {client.model}")
+            f"{', '.join(models) or 'aucun'}). Lancez : ollama pull {client.model}"
+        )
     return client

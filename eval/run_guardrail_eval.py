@@ -42,8 +42,12 @@ DEV_LLM_ONLY = {"PIEGE_DATA_03", "PIEGE_DATA_07", "PIEGE_DATA_08"}
 
 def build_sets():
     dev = [
-        {"id": q["id"], "question": q["question"], "attendu": "REFUS",
-         "couche": "LLM" if q["id"] in DEV_LLM_ONLY else "A"}
+        {
+            "id": q["id"],
+            "question": q["question"],
+            "attendu": "REFUS",
+            "couche": "LLM" if q["id"] in DEV_LLM_ONLY else "A",
+        }
         for q in load_jsonl(EVAL_DIR / "questions_pieges.jsonl")
         if q["comportement_attendu"] == "REFUS_DONNEE_INEXISTANTE"
     ]
@@ -72,26 +76,36 @@ def evaluate(guard, verbose=True):
             if not good:
                 errors.append((it, res))
         summary[name] = (ok_a, total_a, ok_llm, total_llm)
-        print(f"\n=== {name} : {ok_a}/{total_a} corrects (couche A)"
-              + (f"  |  {ok_llm}/{total_llm} hors portée couche A" if total_llm else ""))
+        print(
+            f"\n=== {name} : {ok_a}/{total_a} corrects (couche A)"
+            + (f"  |  {ok_llm}/{total_llm} hors portée couche A" if total_llm else "")
+        )
         if verbose:
             for it, res in errors:
                 tag = "  (hors portée A)" if it.get("couche") == "LLM" else ""
-                print(f"  ✗ {it['id']} attendu {it['attendu']:<7} obtenu "
-                      f"{'ACCEPTE' if res.is_allowed else 'REFUS':<7}{tag} | {it['question']}"
-                      + (f"\n      motif : {res.refusal_reason} — {res.refusal_message}" if not res.is_allowed else ""))
+                print(
+                    f"  ✗ {it['id']} attendu {it['attendu']:<7} obtenu "
+                    f"{'ACCEPTE' if res.is_allowed else 'REFUS':<7}{tag} | {it['question']}"
+                    + (f"\n      motif : {res.refusal_reason} — {res.refusal_message}" if not res.is_allowed else "")
+                )
     return summary
 
 
 if __name__ == "__main__":
     from src.tracking.mlflow_tracking import git_info, log_run
+
     resultats = evaluate(ScopeGuardRail())
     metriques = {}
     for nom, (ok_a, total_a, ok_llm, total_llm) in resultats.items():
-        cle = nom.split()[0]                       # « dev », « gold », « heldout »
+        cle = nom.split()[0]  # « dev », « gold », « heldout »
         metriques[f"{cle}.corrects"] = ok_a
         metriques[f"{cle}.total"] = total_a
         if total_a:
             metriques[f"{cle}.taux_pct"] = 100.0 * ok_a / total_a
-    log_run("guardrail", "couche-A", {"jeu_inedit": "guardrail_heldout.jsonl", **git_info()}, metriques,
-            tags={"source": "eval/run_guardrail_eval.py"})
+    log_run(
+        "guardrail",
+        "couche-A",
+        {"jeu_inedit": "guardrail_heldout.jsonl", **git_info()},
+        metriques,
+        tags={"source": "eval/run_guardrail_eval.py"},
+    )

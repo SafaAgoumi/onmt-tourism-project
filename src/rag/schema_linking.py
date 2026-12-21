@@ -30,14 +30,13 @@ from collections.abc import Iterable
 from pathlib import Path
 
 DIMENSIONS = ("dim_region", "dim_market", "dim_date")
-DEFAULT_MODE = os.getenv("SCHEMA_FILTER", "complet")      # complet | hybride | bm25
+DEFAULT_MODE = os.getenv("SCHEMA_FILTER", "complet")  # complet | hybride | bm25
 DEFAULT_K = int(os.getenv("SCHEMA_K", "5"))
 
 
 class SchemaSelector:
-    def __init__(self, mode: str = DEFAULT_MODE, k: int = DEFAULT_K, db_path: Path | None = None,
-                 retriever=None):
-        if retriever is not None:               # moteur fourni (tests) : on filtre avec lui
+    def __init__(self, mode: str = DEFAULT_MODE, k: int = DEFAULT_K, db_path: Path | None = None, retriever=None):
+        if retriever is not None:  # moteur fourni (tests) : on filtre avec lui
             mode = getattr(retriever, "name", "personnalisé")
         self.mode, self.k, self.db_path = mode, k, db_path
         self._retriever = retriever
@@ -47,6 +46,7 @@ class SchemaSelector:
         if self._retriever is None and self.mode != "complet":
             from src.rag.corpus import DEFAULT_DB, build_corpus
             from src.rag.retrievers import EmbeddingUnavailableError, get_retriever
+
             # Corpus complet (même index ChromaDB que l'assistant documentaire) ;
             # le filtre kinds=["table"] est appliqué à la recherche.
             chunks = build_corpus(self.db_path or DEFAULT_DB)
@@ -65,9 +65,12 @@ class SchemaSelector:
             hits = self._get_retriever().search(question, 20, kinds=["table"])
         except Exception:  # noqa: BLE001 — recherche en panne : schéma complet
             return sorted(allowed), "complet (recherche indisponible)"
-        facts = [h.chunk.meta["table"] for h in hits
-                 if h.chunk.meta.get("table") in allowed and h.chunk.meta["table"] not in DIMENSIONS]
-        chosen = list(dict.fromkeys(facts))[:self.k]
-        if not chosen:                          # aucune table reconnue : ne pas priver le LLM
+        facts = [
+            h.chunk.meta["table"]
+            for h in hits
+            if h.chunk.meta.get("table") in allowed and h.chunk.meta["table"] not in DIMENSIONS
+        ]
+        chosen = list(dict.fromkeys(facts))[: self.k]
+        if not chosen:  # aucune table reconnue : ne pas priver le LLM
             return sorted(allowed), "complet (aucune table reconnue)"
         return [d for d in DIMENSIONS if d in allowed] + chosen, self.method

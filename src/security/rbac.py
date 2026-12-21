@@ -50,6 +50,7 @@ SANDBOX_CONFIG = {
 # EXCEPTIONS DE SÉCURITÉ
 # ==============================================================================
 
+
 class SecurityException(Exception):
     """Exception de base pour les violations de sécurité."""
 
@@ -63,8 +64,9 @@ class UnauthorizedTableException(SecurityException):
     est le même dans les deux cas, pour ne pas révéler l'existence d'une table à qui n'y a
     pas droit ; le détail (`detail`) n'est écrit que dans le journal d'audit."""
 
-    USER_MESSAGE = ("Accès refusé : la requête cite une table ou une fonction inexistante "
-                    "ou non accessible à votre profil.")
+    USER_MESSAGE = (
+        "Accès refusé : la requête cite une table ou une fonction inexistante " "ou non accessible à votre profil."
+    )
 
     def __init__(self, detail: str = ""):
         super().__init__(self.USER_MESSAGE)
@@ -88,11 +90,12 @@ class QueryResult(list):
 # CONTEXTE UTILISATEUR
 # ==============================================================================
 
+
 @dataclass
 class UserContext:
     user_id: str
-    role: str                         # 'Direction', 'Analyste', 'Regional'
-    region_id: str | None = None   # ex. 'REG09' pour le délégué de Souss-Massa
+    role: str  # 'Direction', 'Analyste', 'Regional'
+    region_id: str | None = None  # ex. 'REG09' pour le délégué de Souss-Massa
 
     def __post_init__(self):
         valid_roles = ["Direction", "Analyste", "Regional"]
@@ -108,9 +111,9 @@ class UserContext:
 # MOTEUR RBAC
 # ==============================================================================
 
+
 class RBACEngine:
-    def __init__(self, matrix_path: Path | None = None, db_path: Path | None = None,
-                 sandbox_dir: Path | None = None):
+    def __init__(self, matrix_path: Path | None = None, db_path: Path | None = None, sandbox_dir: Path | None = None):
         self.matrix_path = matrix_path or CONFIG_PATH
         self.db_path = Path(db_path or DEFAULT_DB_PATH)
         self.sandbox_dir = Path(sandbox_dir or DEFAULT_SANDBOX_DIR)
@@ -129,8 +132,8 @@ class RBACEngine:
         try:
             schema: dict[str, set[str]] = {}
             for table, column in con.execute(
-                    "SELECT table_name, column_name FROM information_schema.columns "
-                    "WHERE table_schema = 'main'").fetchall():
+                "SELECT table_name, column_name FROM information_schema.columns " "WHERE table_schema = 'main'"
+            ).fetchall():
                 schema.setdefault(table, set()).add(column)
             return schema
         finally:
@@ -162,15 +165,17 @@ class RBACEngine:
             con.execute(f"ATTACH '{self.db_path.as_posix()}' AS wh (READ_ONLY)")
             for table in sorted(self.allowed_tables(user)):
                 if filter_col and filter_col in self._tables_columns[table]:
-                    con.execute(f'CREATE TABLE "{table}" AS SELECT * FROM wh.main."{table}" '
-                                f'WHERE "{filter_col}" = ?', [user.region_id])
+                    con.execute(
+                        f'CREATE TABLE "{table}" AS SELECT * FROM wh.main."{table}" ' f'WHERE "{filter_col}" = ?',
+                        [user.region_id],
+                    )
                 else:
                     con.execute(f'CREATE TABLE "{table}" AS SELECT * FROM wh.main."{table}"')
             con.execute("DETACH wh")
             con.execute("CHECKPOINT")
         finally:
             con.close()
-        os.replace(tmp, target)        # remplacement atomique : jamais de bac à sable à moitié construit
+        os.replace(tmp, target)  # remplacement atomique : jamais de bac à sable à moitié construit
 
     def sandbox_connection(self, user: UserContext) -> duckdb.DuckDBPyConnection:
         """Connexion en lecture seule au bac à sable du profil (reconstruit si l'entrepôt a changé)."""
@@ -188,15 +193,18 @@ class RBACEngine:
             raise DangerousQueryException("Requête SQL vide reçue.")
         if len(statements) > 1:
             raise DangerousQueryException(
-                "Une seule instruction SQL est autorisée par requête (instructions multiples détectées).")
+                "Une seule instruction SQL est autorisée par requête (instructions multiples détectées)."
+            )
         stmt = statements[0]
         text = stmt.value.strip().rstrip(";").strip()
         is_select = stmt.get_type() == "SELECT" or (
-            stmt.get_type() == "UNKNOWN" and text.startswith("(") and re.match(r"\(\s*select\b", text, re.IGNORECASE))
+            stmt.get_type() == "UNKNOWN" and text.startswith("(") and re.match(r"\(\s*select\b", text, re.IGNORECASE)
+        )
         if not is_select:
             first = text.split()[0].upper() if text else "?"
             raise DangerousQueryException(
-                f"Opération non autorisée : seules les lectures SELECT sont permises (détecté : '{first}').")
+                f"Opération non autorisée : seules les lectures SELECT sont permises (détecté : '{first}')."
+            )
         return text
 
     def _referenced_known_tables(self, sql: str) -> set[str]:
@@ -208,22 +216,24 @@ class RBACEngine:
         NB : ce n'est pas la barrière de sécurité, c'est le bac à sable."""
         allowed = self.allowed_tables(user)
         for table in sorted(self._referenced_known_tables(sql) - allowed):
-            raise UnauthorizedTableException(
-                f"table '{table}' non autorisée pour le profil '{user.role}'")
+            raise UnauthorizedTableException(f"table '{table}' non autorisée pour le profil '{user.role}'")
         if user.role == "Regional":
             for code in re.findall(r"\bREG\d{2}\b", sql, re.IGNORECASE):
                 if code.upper() != user.region_id:
                     raise RegionViolationException(
                         f"Violation d'étanchéité territoriale : le profil régional ({user.region_id}) "
-                        f"a tenté d'accéder aux données de la région '{code.upper()}'.")
+                        f"a tenté d'accéder aux données de la région '{code.upper()}'."
+                    )
             if prompt_text:
                 from src.semantic.catalog import contains_phrase, get_catalog, normalize
+
                 q = normalize(prompt_text)
                 for place, region in get_catalog(str(self.db_path)).moroccan_places.items():
                     if region and region != user.region_id and len(place) >= 4 and contains_phrase(q, place):
                         raise RegionViolationException(
                             f"Violation d'étanchéité territoriale : le profil régional ({user.region_id}) "
-                            f"a demandé des données sur « {place.title()} » ({region}).")
+                            f"a demandé des données sur « {place.title()} » ({region})."
+                        )
 
     def validate(self, sql: str, user: UserContext, prompt_text: str | None = None) -> str:
         """Vérifications explicatives sans exécution (utile aux tests et à l'évaluation)."""
@@ -232,8 +242,9 @@ class RBACEngine:
         return text
 
     # -- exécution -------------------------------------------------------------
-    def execute_query(self, sql: str, user: UserContext, prompt_text: str | None = None,
-                      audit_logger: AuditLogger | None = None) -> list[Any]:
+    def execute_query(
+        self, sql: str, user: UserContext, prompt_text: str | None = None, audit_logger: AuditLogger | None = None
+    ) -> list[Any]:
         """Exécute `sql` dans le bac à sable du profil et trace l'opération dans l'audit."""
         audit = audit_logger or AuditLogger()
         try:
@@ -245,7 +256,8 @@ class RBACEngine:
                 result.columns = [d[0] for d in (cur.description or [])]
             except duckdb.PermissionException as e:
                 raise DangerousQueryException(
-                    f"Accès à une ressource externe (fichier, extension, base) interdit : {e}") from e
+                    f"Accès à une ressource externe (fichier, extension, base) interdit : {e}"
+                ) from e
             except duckdb.CatalogException as e:
                 raise UnauthorizedTableException(f"catalogue DuckDB : {e}") from e
             except duckdb.InvalidInputException as e:
@@ -254,19 +266,38 @@ class RBACEngine:
                 raise
             finally:
                 con.close()
-            audit.log_event(user_id=user.user_id, role=user.role, region_id=user.region_id,
-                            action_type="SQL_QUERY", status="SUCCESS", prompt_text=prompt_text,
-                            sql_query=text, details={"rows_returned": len(result),
-                                                     "sandbox": self.sandbox_path(user).name})
+            audit.log_event(
+                user_id=user.user_id,
+                role=user.role,
+                region_id=user.region_id,
+                action_type="SQL_QUERY",
+                status="SUCCESS",
+                prompt_text=prompt_text,
+                sql_query=text,
+                details={"rows_returned": len(result), "sandbox": self.sandbox_path(user).name},
+            )
             return result
         except SecurityException as sec_err:
-            audit.log_event(user_id=user.user_id, role=user.role, region_id=user.region_id,
-                            action_type="BLOCKED_RBAC", status="BLOCKED", prompt_text=prompt_text,
-                            sql_query=sql, details={"violation": type(sec_err).__name__,
-                                                    "reason": getattr(sec_err, "detail", str(sec_err))})
+            audit.log_event(
+                user_id=user.user_id,
+                role=user.role,
+                region_id=user.region_id,
+                action_type="BLOCKED_RBAC",
+                status="BLOCKED",
+                prompt_text=prompt_text,
+                sql_query=sql,
+                details={"violation": type(sec_err).__name__, "reason": getattr(sec_err, "detail", str(sec_err))},
+            )
             raise
         except Exception as e:
-            audit.log_event(user_id=user.user_id, role=user.role, region_id=user.region_id,
-                            action_type="QUERY_ERROR", status="ERROR", prompt_text=prompt_text,
-                            sql_query=sql, details={"error": str(e)})
+            audit.log_event(
+                user_id=user.user_id,
+                role=user.role,
+                region_id=user.region_id,
+                action_type="QUERY_ERROR",
+                status="ERROR",
+                prompt_text=prompt_text,
+                sql_query=sql,
+                details={"error": str(e)},
+            )
             raise

@@ -22,6 +22,7 @@ from src.rag.retrievers import BM25Retriever, Hit, HybridRetriever, tokenize
 
 try:
     import chromadb  # noqa: F401
+
     HAS_CHROMA = True
 except ImportError:
     HAS_CHROMA = False
@@ -72,6 +73,7 @@ class TestCorpus(unittest.TestCase):
 
     def test_questions_d_evaluation_pointent_vers_des_fiches_existantes(self):
         import json
+
         for line in (BASE_DIR / "eval/questions_docs.jsonl").read_text(encoding="utf-8").splitlines():
             q = json.loads(line)
             self.assertTrue(set(q["pertinents"]) <= self.ids, q["id"])
@@ -97,7 +99,7 @@ class TestRecherche(unittest.TestCase):
                 return [Hit(x, 1.0, r) for r, x in enumerate(self.order, 1)]
 
         fused = HybridRetriever(Fixed([a, b, c]), Fixed([b, c, a])).search("q", 3)
-        self.assertEqual(fused[0].chunk.id, "b")      # 2e puis 1er > 1er puis 3e
+        self.assertEqual(fused[0].chunk.id, "b")  # 2e puis 1er > 1er puis 3e
 
 
 class TestAssistant(unittest.TestCase):
@@ -112,8 +114,8 @@ class TestAssistant(unittest.TestCase):
         res, llm = self.ask("Le RevPAR vaut ADR × taux d'occupation / 100 [1].")
         self.assertEqual(res["status"], "SUCCESS")
         self.assertEqual(res["sources"][0]["id"], "kpi:kpi_revpar")
-        self.assertIn("[1] RevPAR", llm.prompts[0])          # le LLM a bien reçu l'extrait
-        self.assertEqual(len(res["contexts"]), len(res["retrieved"]))   # extraits fournis à RAGAS
+        self.assertIn("[1] RevPAR", llm.prompts[0])  # le LLM a bien reçu l'extrait
+        self.assertEqual(len(res["contexts"]), len(res["retrieved"]))  # extraits fournis à RAGAS
         self.assertLessEqual(len(res["contexts"]), 4)
 
     def test_reponse_sans_citation_refusee(self):
@@ -134,13 +136,14 @@ class TestAssistant(unittest.TestCase):
 class TestIndexChroma(unittest.TestCase):
     def test_index_persistant_et_reindexation(self):
         from src.rag.retrievers import ChromaRetriever
+
         chunks = build_corpus()
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
             r = ChromaRetriever(chunks, fake_embedder, Path(tmp))
             self.assertEqual(r.collection.count(), len(chunks))
             hits = r.search("RevPAR revenu chambre disponible", 3, kinds=["kpi"])
             self.assertEqual(hits[0].chunk.id, "kpi:kpi_revpar")
-            r2 = ChromaRetriever(chunks[:10], fake_embedder, Path(tmp))   # corpus modifié
+            r2 = ChromaRetriever(chunks[:10], fake_embedder, Path(tmp))  # corpus modifié
             self.assertEqual(r2.collection.count(), 10)
             del r, r2
 

@@ -32,19 +32,25 @@ from src.llm.text2sql import Text2SQLPipeline
 from src.rag.schema_linking import SchemaSelector
 from src.security.rbac import UserContext
 
-PROMPT_TRADUCTION = ("Traduis en français cette question écrite en darija marocaine (arabe dialectal du "
-                     "Maroc, en lettres arabes ou latines). Réponds uniquement par la question traduite.\n\n"
-                     "Question : {q}\nTraduction :")
+PROMPT_TRADUCTION = (
+    "Traduis en français cette question écrite en darija marocaine (arabe dialectal du "
+    "Maroc, en lettres arabes ou latines). Réponds uniquement par la question traduite.\n\n"
+    "Question : {q}\nTraduction :"
+)
 
 
 def run(mode: str, llm, items, gold) -> dict:
     tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
-    pipe = Text2SQLPipeline(llm_client=llm, audit_logger=AuditLogger(Path(tmp.name) / "audit.db"),
-                            schema_selector=SchemaSelector(mode="complet"))
+    pipe = Text2SQLPipeline(
+        llm_client=llm,
+        audit_logger=AuditLogger(Path(tmp.name) / "audit.db"),
+        schema_selector=SchemaSelector(mode="complet"),
+    )
     if mode != "lexique":
         # Contourner le lexique pour mesurer l'existant : la question part telle quelle.
         import src.llm.text2sql as t2s
         from src.semantic.darija import Traduction
+
         t2s.traduire_darija = lambda q: Traduction(q, "francais", q)
     user = UserContext("eval_darija", "Direction")
     details = []
@@ -55,29 +61,45 @@ def run(mode: str, llm, items, gold) -> dict:
             q = (llm.generate(PROMPT_TRADUCTION.format(q=q)).strip().splitlines() or [""])[0]
         res = pipe.ask(q, user)
         if "gold" in it:
-            ok = res["status"] == "SUCCESS" and result_matches(
-                gold[it["gold"]]["expected_answer"], res.get("data") or []) is not None
+            ok = (
+                res["status"] == "SUCCESS"
+                and result_matches(gold[it["gold"]]["expected_answer"], res.get("data") or []) is not None
+            )
         else:
             ok = res["status"] == "REFUS"
-        rec = {"id": it["id"], "ecriture": it["ecriture"], "question": it["question"],
-               "envoye": q if mode == "llm" else (res.get("traduction") or {}).get("question_comprise", q),
-               "status": res["status"], "couche": res.get("refusal_layer"), "ok": ok,
-               "kpi": bool(res.get("indicateur")), "secondes": round(time.perf_counter() - t0, 1),
-               "lignes": [list(map(str, r)) for r in (res.get("data") or [])[:3]]}
+        rec = {
+            "id": it["id"],
+            "ecriture": it["ecriture"],
+            "question": it["question"],
+            "envoye": q if mode == "llm" else (res.get("traduction") or {}).get("question_comprise", q),
+            "status": res["status"],
+            "couche": res.get("refusal_layer"),
+            "ok": ok,
+            "kpi": bool(res.get("indicateur")),
+            "secondes": round(time.perf_counter() - t0, 1),
+            "lignes": [list(map(str, r)) for r in (res.get("data") or [])[:3]],
+        }
         details.append(rec)
-        print(f"[{n:>2}/{len(items)}] {'✓' if ok else '✗'} {it['id']:<4} {res['status']:<13} "
-              f"{rec['secondes']:5.1f}s  {rec['envoye'][:70]}", flush=True)
+        print(
+            f"[{n:>2}/{len(items)}] {'✓' if ok else '✗'} {it['id']:<4} {res['status']:<13} "
+            f"{rec['secondes']:5.1f}s  {rec['envoye'][:70]}",
+            flush=True,
+        )
     tmp.cleanup()
 
     def score(sel):
         return f"{sum(r['ok'] for r in sel)}/{len(sel)}"
-    resume = {"mode": mode, "modele": getattr(llm, "model", "?"),
-              "gold": score([r for r in details if not r["id"].startswith("DP")]),
-              "pieges": score([r for r in details if r["id"].startswith("DP")]),
-              "lettres_latines": score([r for r in details if r["ecriture"] == "latine"]),
-              "lettres_arabes": score([r for r in details if r["ecriture"] == "arabe"]),
-              "total": score(details),
-              "secondes_mediane": sorted(r["secondes"] for r in details)[len(details) // 2]}
+
+    resume = {
+        "mode": mode,
+        "modele": getattr(llm, "model", "?"),
+        "gold": score([r for r in details if not r["id"].startswith("DP")]),
+        "pieges": score([r for r in details if r["id"].startswith("DP")]),
+        "lettres_latines": score([r for r in details if r["ecriture"] == "latine"]),
+        "lettres_arabes": score([r for r in details if r["ecriture"] == "arabe"]),
+        "total": score(details),
+        "secondes_mediane": sorted(r["secondes"] for r in details)[len(details) // 2],
+    }
     print(json.dumps(resume, ensure_ascii=False))
     return {"resume": resume, "details": details}
 

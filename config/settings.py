@@ -10,7 +10,7 @@ WAREHOUSE_PATH = DATA_DIR / "warehouse.duckdb"
 AUDIT_DB_PATH = DATA_DIR / "audit.db"
 
 # LLM Configuration
-LLM_PROVIDER = os.getenv("LLM_PROVIDER", "ollama") # ollama, openai, groq, etc.
+LLM_PROVIDER = os.getenv("LLM_PROVIDER", "ollama")  # ollama, openai, groq, etc.
 OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
 # 3B spécialisé code/SQL : tient dans 8 Go de RAM sans GPU (un 7B ~4,7 Go saturerait la mémoire)
 DEFAULT_FAST_MODEL = os.getenv("DEFAULT_FAST_MODEL", "qwen2.5-coder:3b")

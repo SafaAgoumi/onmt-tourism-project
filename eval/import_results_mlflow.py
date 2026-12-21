@@ -39,6 +39,7 @@ def infer_params(report):
 
 def already_imported():
     import mlflow
+
     names = set()
     for exp_name in EXPERIMENTS.values():
         exp = mlflow.get_experiment_by_name(exp_name)
@@ -55,6 +56,7 @@ def main():
     import mlflow
 
     from src.tracking.mlflow_tracking import tracking_uri
+
     mlflow.set_tracking_uri(tracking_uri())
 
     done = already_imported()
@@ -66,8 +68,14 @@ def main():
         report = load_report(path)
         params = infer_params(report)
         label = f"{params['modele']} | correction={params['auto_correction']} | {params['perimetre']}"
-        log_run("e2e", label, params, e2e_metrics(report["resume"]), artifact=path,
-                tags={"source": "import", "rapport": path.name, "date_evaluation": report["resume"].get("date", "")})
+        log_run(
+            "e2e",
+            label,
+            params,
+            e2e_metrics(report["resume"]),
+            artifact=path,
+            tags={"source": "import", "rapport": path.name, "date_evaluation": report["resume"].get("date", "")},
+        )
 
 
 if __name__ == "__main__":

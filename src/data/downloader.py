@@ -16,6 +16,7 @@ for d in [WB_DIR, HOTEL_DIR, FLIGHTS_DIR]:
 
 headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
 
+
 def download_file(url, target_path):
     print(f"Downloading: {url}")
     req = urllib.request.Request(url, headers=headers)
@@ -24,6 +25,7 @@ def download_file(url, target_path):
         out_file.write(data)
     print(f"  -> Saved {target_path} ({len(data):,} bytes)")
     return target_path
+
 
 # ==========================================
 # 1. World Bank Open Data (Tourism Indicators)
@@ -84,7 +86,7 @@ of_files = [
     ("airlines.dat", "https://raw.githubusercontent.com/jpatokal/openflights/master/data/airlines.dat"),
     ("routes.dat", "https://raw.githubusercontent.com/jpatokal/openflights/master/data/routes.dat"),
     ("countries.dat", "https://raw.githubusercontent.com/jpatokal/openflights/master/data/countries.dat"),
-    ("planes.dat", "https://raw.githubusercontent.com/jpatokal/openflights/master/data/planes.dat")
+    ("planes.dat", "https://raw.githubusercontent.com/jpatokal/openflights/master/data/planes.dat"),
 ]
 
 for filename, url in of_files:

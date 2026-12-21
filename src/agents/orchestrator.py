@@ -49,13 +49,53 @@ class AnalyseError(ValueError):
 
 # Mots qui appellent un expert, même si le modèle l'a oublié (question normalisée).
 MOTS_EXPERTS = {
-    "marches": ("marche", "marches", "pays", "emetteur", "emetteurs", "nationalite", "clientele",
-                "provenance", "touristes", "arrivees", "part de marche"),
-    "saisonnalite": ("saison", "saisonnalite", "saisonnier", "mois", "mensuel", "pic", "creux", "ete",
-                     "hiver", "printemps", "automne", "occupation", "basse saison", "haute saison"),
-    "budget": ("budget", "budgets", "campagne", "campagnes", "roi", "rentable", "rentabilite",
-               "depense", "depenses", "investissement", "marketing", "promotion", "cout", "couts",
-               "conversions", "retombees"),
+    "marches": (
+        "marche",
+        "marches",
+        "pays",
+        "emetteur",
+        "emetteurs",
+        "nationalite",
+        "clientele",
+        "provenance",
+        "touristes",
+        "arrivees",
+        "part de marche",
+    ),
+    "saisonnalite": (
+        "saison",
+        "saisonnalite",
+        "saisonnier",
+        "mois",
+        "mensuel",
+        "pic",
+        "creux",
+        "ete",
+        "hiver",
+        "printemps",
+        "automne",
+        "occupation",
+        "basse saison",
+        "haute saison",
+    ),
+    "budget": (
+        "budget",
+        "budgets",
+        "campagne",
+        "campagnes",
+        "roi",
+        "rentable",
+        "rentabilite",
+        "depense",
+        "depenses",
+        "investissement",
+        "marketing",
+        "promotion",
+        "cout",
+        "couts",
+        "conversions",
+        "retombees",
+    ),
 }
 
 DESCRIPTIONS = {
@@ -89,8 +129,9 @@ Synthèse :"""
 # ------------------------------------------------------------------------------
 # Vérification des nombres
 # ------------------------------------------------------------------------------
-_NOMBRE = re.compile(r"(?<![\w,.])(\d{1,3}(?:[ \u00a0\u202f]\d{3})+|\d+)(?:[,.](\d+))?"
-                     r"(?:\s*(milliards?|millions?|Md|M)\b)?")
+_NOMBRE = re.compile(
+    r"(?<![\w,.])(\d{1,3}(?:[ \u00a0\u202f]\d{3})+|\d+)(?:[,.](\d+))?" r"(?:\s*(milliards?|millions?|Md|M)\b)?"
+)
 _ECHELLE = {"milliard": 1e9, "milliards": 1e9, "md": 1e9, "million": 1e6, "millions": 1e6, "m": 1e6}
 
 
@@ -129,10 +170,10 @@ class EtatAnalyse(TypedDict, total=False):
     user: UserContext
     perimetre: Perimetre
     plan: dict[str, Any]
-    rapports: Annotated[list[dict[str, Any]], operator.add]     # chaque expert ajoute le sien
+    rapports: Annotated[list[dict[str, Any]], operator.add]  # chaque expert ajoute le sien
     brouillon: dict[str, Any]
     synthese: dict[str, Any]
-    etapes: Annotated[list[dict[str, Any]], operator.add]       # le raisonnement affiché
+    etapes: Annotated[list[dict[str, Any]], operator.add]  # le raisonnement affiché
 
 
 def _etape(titre: str, detail: str, resultat: str = "OK") -> dict[str, str]:
@@ -141,9 +182,16 @@ def _etape(titre: str, detail: str, resultat: str = "OK") -> dict[str, str]:
 
 
 class Orchestrateur:
-    def __init__(self, llm=None, rbac: RBACEngine | None = None, audit=None,
-                 compiler: MetricCompiler | None = None, years: list[int] | None = None):
+    def __init__(
+        self,
+        llm=None,
+        rbac: RBACEngine | None = None,
+        audit=None,
+        compiler: MetricCompiler | None = None,
+        years: list[int] | None = None,
+    ):
         from src.audit.audit_logger import AuditLogger
+
         self.llm = llm
         self.rbac = rbac or RBACEngine()
         self.audit = audit or AuditLogger()
@@ -156,8 +204,10 @@ class Orchestrateur:
     def years(self) -> list[int]:
         if self._years is None:
             from src.reports.note import NoteBuilder
-            self._years = NoteBuilder(rbac=self.rbac, audit=self.audit, compiler=self.compiler,
-                                      db_path=self.rbac.db_path).available_years()
+
+            self._years = NoteBuilder(
+                rbac=self.rbac, audit=self.audit, compiler=self.compiler, db_path=self.rbac.db_path
+            ).available_years()
         return self._years
 
     # -- 1. planifier ------------------------------------------------------------
@@ -166,8 +216,9 @@ class Orchestrateur:
         if mentionnees:
             annee = mentionnees[-1]
             if annee not in self.years:
-                raise AnalyseError(f"Pas de données pour {annee} (années disponibles : "
-                                   f"{', '.join(map(str, self.years))}).")
+                raise AnalyseError(
+                    f"Pas de données pour {annee} (années disponibles : " f"{', '.join(map(str, self.years))})."
+                )
         else:
             annee = max(y for y in self.years if y - 1 in self.years)
         p = Perimetre(annee)
@@ -177,7 +228,7 @@ class Orchestrateur:
                 p.marche, p.marche_libelle = h.value, h.label
             elif h.column == "region_id" and not p.region:
                 p.region, p.region_libelle = h.value, h.label
-        if user.role == "Regional" and not p.region:          # un délégué : sa région par défaut
+        if user.role == "Regional" and not p.region:  # un délégué : sa région par défaut
             p.region, p.region_libelle = user.region_id, cat.region_labels.get(user.region_id, user.region_id)
         return p
 
@@ -187,18 +238,27 @@ class Orchestrateur:
         regles = [nom for nom, mots in MOTS_EXPERTS.items() if any(re.search(rf"\b{m}\b", q) for m in mots)]
         choix, source, raison = [], "regles", "mots-clés de la question"
         if self.llm is not None and callable(getattr(self.llm, "generate_json", None)):
-            schema = {"type": "object", "required": ["experts", "raison"], "properties": {
-                "experts": {"type": "array", "items": {"type": "string", "enum": list(EXPERTS)}},
-                "raison": {"type": "string"}}}
+            schema = {
+                "type": "object",
+                "required": ["experts", "raison"],
+                "properties": {
+                    "experts": {"type": "array", "items": {"type": "string", "enum": list(EXPERTS)}},
+                    "raison": {"type": "string"},
+                },
+            }
             try:
-                rep = self.llm.generate_json(PROMPT_PLAN.format(
-                    experts="\n".join(f"- {k} : {v}" for k, v in DESCRIPTIONS.items()), question=question), schema)
+                rep = self.llm.generate_json(
+                    PROMPT_PLAN.format(
+                        experts="\n".join(f"- {k} : {v}" for k, v in DESCRIPTIONS.items()), question=question
+                    ),
+                    schema,
+                )
                 choix = [e for e in dict.fromkeys(rep.get("experts") or []) if e in EXPERTS]
                 if choix:
                     source, raison = "modele", str(rep.get("raison") or "")[:300]
             except QuestionTimeout:
                 raison = "modèle trop lent : choix par mots-clés"
-            except Exception as e:                            # noqa: BLE001 — repli sur les règles
+            except Exception as e:  # noqa: BLE001 — repli sur les règles
                 raison = f"modèle indisponible ({type(e).__name__}) : choix par mots-clés"
         ajoutes = [e for e in regles if e not in choix]
         experts = [e for e in EXPERTS if e in choix or e in ajoutes] or list(EXPERTS)
@@ -213,24 +273,47 @@ class Orchestrateur:
         ctx = Contexte(user, self.rbac, self.audit, self.compiler, question)
         ecartes = [e for e in experts if not any(ctx.allowed(m) for m in EXPERTS[e].mesures_requises)]
         retenus = [e for e in experts if e not in ecartes]
-        self.rbac.sandbox_connection(user).close()   # construit le bac à sable avant le travail en parallèle
-        plan = {"experts": retenus, "ecartes": ecartes, "source": source, "raison": raison,
-                "perimetre": p.libelle(), "annee": p.annee, "marche": p.marche, "region": p.region}
-        etapes = [_etape("Périmètre", p.libelle()),
-                  _etape("Plan", f"{', '.join(EXPERTS[e].titre for e in retenus) or 'aucun expert'} "
-                                 f"— {'choisi par le modèle' if source == 'modele' else 'choisi par les règles'}"
-                                 f" ({raison})", "OK" if retenus else "REFUS")]
+        self.rbac.sandbox_connection(user).close()  # construit le bac à sable avant le travail en parallèle
+        plan = {
+            "experts": retenus,
+            "ecartes": ecartes,
+            "source": source,
+            "raison": raison,
+            "perimetre": p.libelle(),
+            "annee": p.annee,
+            "marche": p.marche,
+            "region": p.region,
+        }
+        etapes = [
+            _etape("Périmètre", p.libelle()),
+            _etape(
+                "Plan",
+                f"{', '.join(EXPERTS[e].titre for e in retenus) or 'aucun expert'} "
+                f"— {'choisi par le modèle' if source == 'modele' else 'choisi par les règles'}"
+                f" ({raison})",
+                "OK" if retenus else "REFUS",
+            ),
+        ]
         if ecartes:
-            etapes.append(_etape("Experts écartés", ", ".join(EXPERTS[e].titre for e in ecartes)
-                                 + " : données hors du périmètre de votre profil", "ÉCARTÉ"))
+            etapes.append(
+                _etape(
+                    "Experts écartés",
+                    ", ".join(EXPERTS[e].titre for e in ecartes) + " : données hors du périmètre de votre profil",
+                    "ÉCARTÉ",
+                )
+            )
         return {"perimetre": p, "plan": plan, "etapes": etapes}
 
     def _repartir(self, etat: EtatAnalyse):
         experts = etat["plan"]["experts"]
         if not experts:
             return "comex"
-        return [Send("expert", {"nom": e, "question": etat["question"], "user": etat["user"],
-                                "perimetre": etat["perimetre"]}) for e in experts]
+        return [
+            Send(
+                "expert", {"nom": e, "question": etat["question"], "user": etat["user"], "perimetre": etat["perimetre"]}
+            )
+            for e in experts
+        ]
 
     # -- 2. experts ------------------------------------------------------------------
     def _expert(self, tache: dict[str, Any]) -> dict[str, Any]:
@@ -239,9 +322,11 @@ class Orchestrateur:
         start = time.perf_counter()
         rapport = expert.analyser(tache["perimetre"], ctx).as_dict()
         rapport["duree_s"] = round(time.perf_counter() - start, 2)
-        detail = (rapport["refus"] or f"{len(rapport['faits'])} constat(s) en {rapport['duree_s']} s")
-        return {"rapports": [rapport],
-                "etapes": [_etape(f"Expert {expert.titre}", detail, "REFUS" if rapport["refus"] else "OK")]}
+        detail = rapport["refus"] or f"{len(rapport['faits'])} constat(s) en {rapport['duree_s']} s"
+        return {
+            "rapports": [rapport],
+            "etapes": [_etape(f"Expert {expert.titre}", detail, "REFUS" if rapport["refus"] else "OK")],
+        }
 
     # -- 3. comex ----------------------------------------------------------------------
     def _rapports_ordonnes(self, etat: EtatAnalyse) -> list[dict[str, Any]]:
@@ -254,17 +339,23 @@ class Orchestrateur:
             return {"brouillon": {"texte": None, "motif": "aucun fait"}}
         if self.llm is None:
             return {"brouillon": {"texte": None, "motif": "pas de modèle"}}
-        prompt = PROMPT_COMEX.format(question=etat["question"], perimetre=etat["perimetre"].libelle(),
-                                     faits="\n".join(f"- {f}" for f in faits))
+        prompt = PROMPT_COMEX.format(
+            question=etat["question"], perimetre=etat["perimetre"].libelle(), faits="\n".join(f"- {f}" for f in faits)
+        )
         start = time.perf_counter()
         try:
             texte = (self.llm.generate(prompt) or "").strip()
         except QuestionTimeout:
             return {"brouillon": {"texte": None, "motif": "modèle trop lent"}}
-        except Exception as e:                                # noqa: BLE001 — repli sur les règles
+        except Exception as e:  # noqa: BLE001 — repli sur les règles
             return {"brouillon": {"texte": None, "motif": f"modèle indisponible ({type(e).__name__})"}}
-        return {"brouillon": {"texte": texte or None, "motif": None if texte else "réponse vide",
-                              "duree_s": round(time.perf_counter() - start, 1)}}
+        return {
+            "brouillon": {
+                "texte": texte or None,
+                "motif": None if texte else "réponse vide",
+                "duree_s": round(time.perf_counter() - start, 1),
+            }
+        }
 
     # -- 4. vérifier ------------------------------------------------------------------
     def _verifier(self, etat: EtatAnalyse) -> dict[str, Any]:
@@ -276,19 +367,32 @@ class Orchestrateur:
             inconnus = verifier_chiffres(texte, faits)
             if not inconnus:
                 n = len(nombres(texte))
-                return {"synthese": {"texte": texte, "redigee_par": "modele", "rejet": None},
-                        "etapes": [_etape("Synthèse COMEX", f"rédigée par le modèle en {brouillon.get('duree_s')} s"),
-                                   _etape("Vérification", f"{n} nombre(s) de la synthèse retrouvé(s) dans "
-                                                          "les analyses des experts")]}
+                return {
+                    "synthese": {"texte": texte, "redigee_par": "modele", "rejet": None},
+                    "etapes": [
+                        _etape("Synthèse COMEX", f"rédigée par le modèle en {brouillon.get('duree_s')} s"),
+                        _etape(
+                            "Vérification", f"{n} nombre(s) de la synthèse retrouvé(s) dans " "les analyses des experts"
+                        ),
+                    ],
+                }
             motif = f"nombre(s) absent(s) des analyses : {', '.join(inconnus[:5])}"
-            etapes = [_etape("Synthèse COMEX", f"rédigée par le modèle en {brouillon.get('duree_s')} s"),
-                      _etape("Vérification", f"texte du modèle écarté — {motif}", "ÉCHEC")]
+            etapes = [
+                _etape("Synthèse COMEX", f"rédigée par le modèle en {brouillon.get('duree_s')} s"),
+                _etape("Vérification", f"texte du modèle écarté — {motif}", "ÉCHEC"),
+            ]
         else:
             motif = brouillon.get("motif") or "aucun fait"
             etapes = []
-        return {"synthese": {"texte": synthese_regles(rapports), "redigee_par": "regles", "rejet": motif,
-                             "brouillon_rejete": texte},
-                "etapes": etapes + [_etape("Synthèse COMEX", f"par règles ({motif})", "RÈGLES")]}
+        return {
+            "synthese": {
+                "texte": synthese_regles(rapports),
+                "redigee_par": "regles",
+                "rejet": motif,
+                "brouillon_rejete": texte,
+            },
+            "etapes": etapes + [_etape("Synthèse COMEX", f"par règles ({motif})", "RÈGLES")],
+        }
 
     # -- graphe ------------------------------------------------------------------------
     def _construire(self):
@@ -313,46 +417,89 @@ class Orchestrateur:
             ecriture = "lettres arabes" if traduction.langue == "darija_arabe" else "lettres latines"
             if traduction.inconnus:
                 mots = ", ".join(f"« {m} »" for m in traduction.inconnus)
-                motif = (f"Je n'ai pas compris {mots} : reformulez ce mot (en français ou autrement) "
-                         "plutôt que de me laisser deviner un pays, un lieu ou une période.")
-                self.audit.log_event(user.user_id, user.role, "ANALYSE_MULTI_AGENTS", "REFUS",
-                                     region_id=user.region_id, prompt_text=question,
-                                     details={"motif": "DARIJA_MOT_INCONNU", "mots": traduction.inconnus})
-                return {"status": "HORS_CHAMP", "answer": motif, "plan": None, "experts": [], "synthese": None,
-                        "traduction": traduction.as_dict(),
-                        "raisonnement": [_etape(f"Darija ({ecriture})", f"mot(s) absent(s) du lexique : {mots}",
-                                                "REFUS")],
-                        "duree_s": round(time.perf_counter() - start, 2)}
+                motif = (
+                    f"Je n'ai pas compris {mots} : reformulez ce mot (en français ou autrement) "
+                    "plutôt que de me laisser deviner un pays, un lieu ou une période."
+                )
+                self.audit.log_event(
+                    user.user_id,
+                    user.role,
+                    "ANALYSE_MULTI_AGENTS",
+                    "REFUS",
+                    region_id=user.region_id,
+                    prompt_text=question,
+                    details={"motif": "DARIJA_MOT_INCONNU", "mots": traduction.inconnus},
+                )
+                return {
+                    "status": "HORS_CHAMP",
+                    "answer": motif,
+                    "plan": None,
+                    "experts": [],
+                    "synthese": None,
+                    "traduction": traduction.as_dict(),
+                    "raisonnement": [_etape(f"Darija ({ecriture})", f"mot(s) absent(s) du lexique : {mots}", "REFUS")],
+                    "duree_s": round(time.perf_counter() - start, 2),
+                }
             etapes_langue = [_etape(f"Darija ({ecriture})", f"question comprise : « {traduction.francais} »")]
         question_fr = traduction.francais
         try:
-            etat = self.graphe.invoke({"question": question_fr, "user": user, "rapports": [],
-                                       "etapes": etapes_langue})
+            etat = self.graphe.invoke({"question": question_fr, "user": user, "rapports": [], "etapes": etapes_langue})
         except AnalyseError as e:
-            self.audit.log_event(user.user_id, user.role, "ANALYSE_MULTI_AGENTS", "REFUS",
-                                 region_id=user.region_id, prompt_text=question, details={"motif": str(e)})
-            return {"status": "HORS_CHAMP", "answer": str(e), "plan": None, "experts": [], "synthese": None,
-                    "raisonnement": [], "duree_s": round(time.perf_counter() - start, 2)}
+            self.audit.log_event(
+                user.user_id,
+                user.role,
+                "ANALYSE_MULTI_AGENTS",
+                "REFUS",
+                region_id=user.region_id,
+                prompt_text=question,
+                details={"motif": str(e)},
+            )
+            return {
+                "status": "HORS_CHAMP",
+                "answer": str(e),
+                "plan": None,
+                "experts": [],
+                "synthese": None,
+                "raisonnement": [],
+                "duree_s": round(time.perf_counter() - start, 2),
+            }
         rapports = self._rapports_ordonnes(etat)
         texte = etat["synthese"]["texte"]
         if not texte:
             ecartes = [EXPERTS[e].titre for e in etat["plan"]["ecartes"]]
-            texte = (f"Analyse impossible dans votre profil : {', '.join(ecartes)} porte(nt) sur des données "
-                     "auxquelles vous n'avez pas accès." if ecartes and not etat["plan"]["experts"]
-                     else "Aucune donnée pour ce périmètre.")
+            texte = (
+                f"Analyse impossible dans votre profil : {', '.join(ecartes)} porte(nt) sur des données "
+                "auxquelles vous n'avez pas accès."
+                if ecartes and not etat["plan"]["experts"]
+                else "Aucune donnée pour ce périmètre."
+            )
         resultat = {
             "status": "SUCCESS" if any(r["faits"] for r in rapports) else "AUCUN_RESULTAT",
             "answer": texte,
-            "plan": etat["plan"], "experts": rapports, "synthese": etat["synthese"],
-            "raisonnement": etat["etapes"], "duree_s": round(time.perf_counter() - start, 2)}
+            "plan": etat["plan"],
+            "experts": rapports,
+            "synthese": etat["synthese"],
+            "raisonnement": etat["etapes"],
+            "duree_s": round(time.perf_counter() - start, 2),
+        }
         if traduction.est_darija:
             resultat["traduction"] = traduction.as_dict()
-        self.audit.log_event(user.user_id, user.role, "ANALYSE_MULTI_AGENTS", resultat["status"],
-                             region_id=user.region_id, prompt_text=question, details={
-                                 "experts": etat["plan"]["experts"], "ecartes": etat["plan"]["ecartes"],
-                                 "plan_par": etat["plan"]["source"],
-                                 "synthese_par": etat["synthese"]["redigee_par"],
-                                 "rejet": etat["synthese"]["rejet"], "duree_s": resultat["duree_s"]})
+        self.audit.log_event(
+            user.user_id,
+            user.role,
+            "ANALYSE_MULTI_AGENTS",
+            resultat["status"],
+            region_id=user.region_id,
+            prompt_text=question,
+            details={
+                "experts": etat["plan"]["experts"],
+                "ecartes": etat["plan"]["ecartes"],
+                "plan_par": etat["plan"]["source"],
+                "synthese_par": etat["synthese"]["redigee_par"],
+                "rejet": etat["synthese"]["rejet"],
+                "duree_s": resultat["duree_s"],
+            },
+        )
         return resultat
 
 

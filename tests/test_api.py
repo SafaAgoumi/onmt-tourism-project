@@ -35,13 +35,15 @@ class FakeAlert:
         return asdict(self)
 
 
-ALERTS = [FakeAlert("A1", "fact_arrivals", {"region_id": "REG09"}, "critique"),
-          FakeAlert("A2", "fact_arrivals", {"region_id": "REG01"}),
-          FakeAlert("A3", "fact_budget", {})]
+ALERTS = [
+    FakeAlert("A1", "fact_arrivals", {"region_id": "REG09"}, "critique"),
+    FakeAlert("A2", "fact_arrivals", {"region_id": "REG01"}),
+    FakeAlert("A3", "fact_budget", {}),
+]
 
 
 class ApiTestCase(unittest.TestCase):
-    pipeline = None          # None : vrai pipeline avec la doublure de LLM
+    pipeline = None  # None : vrai pipeline avec la doublure de LLM
     question_timeout_s = 90
 
     @classmethod
@@ -49,19 +51,32 @@ class ApiTestCase(unittest.TestCase):
         cls.tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         tmp = Path(cls.tmp.name)
         users = tmp / "api_users.yaml"
-        cls.tokens = {"dg": add_user("dg_01", "Direction", path=users),
-                      "souss": add_user("reg_souss", "Regional", "REG09", path=users)}
+        cls.tokens = {
+            "dg": add_user("dg_01", "Direction", path=users),
+            "souss": add_user("reg_souss", "Regional", "REG09", path=users),
+        }
         cls.audit = AuditLogger(tmp / "audit.db")
         pipeline = cls.pipeline
         if pipeline is None:
             from src.llm.client import OfflineGoldBenchmarkClient
             from src.llm.text2sql import Text2SQLPipeline
             from src.rag.schema_linking import SchemaSelector
-            pipeline = Text2SQLPipeline(llm_client=OfflineGoldBenchmarkClient(), audit_logger=cls.audit,
-                                        schema_selector=SchemaSelector(mode="complet"), kpi_router=False)
-        cls.app = create_app(pipeline=pipeline, llm_client=object(), tokens=TokenStore.load(users),
-                             audit=cls.audit, alerts_provider=lambda: ALERTS, queue_timeout_s=0.2,
-                             question_timeout_s=cls.question_timeout_s)
+
+            pipeline = Text2SQLPipeline(
+                llm_client=OfflineGoldBenchmarkClient(),
+                audit_logger=cls.audit,
+                schema_selector=SchemaSelector(mode="complet"),
+                kpi_router=False,
+            )
+        cls.app = create_app(
+            pipeline=pipeline,
+            llm_client=object(),
+            tokens=TokenStore.load(users),
+            audit=cls.audit,
+            alerts_provider=lambda: ALERTS,
+            queue_timeout_s=0.2,
+            question_timeout_s=cls.question_timeout_s,
+        )
         cls.client = TestClient(cls.app)
 
     @classmethod
@@ -76,8 +91,9 @@ class ApiTestCase(unittest.TestCase):
         return self.client.get(path, headers=headers, **kw)
 
     def ask(self, question, who="dg", **extra):
-        return self.client.post("/question", json={"question": question, **extra},
-                                headers={"Authorization": f"Bearer {self.tokens[who]}"})
+        return self.client.post(
+            "/question", json={"question": question, **extra}, headers={"Authorization": f"Bearer {self.tokens[who]}"}
+        )
 
 
 class TestAuthentification(ApiTestCase):
@@ -156,21 +172,28 @@ class TestInterface(ApiTestCase):
         interprété comme du HTML (textContent, pas innerHTML)."""
         app_dir = Path(__file__).resolve().parent.parent / "app"
         fichiers = sorted(p for p in app_dir.iterdir() if p.suffix in {".html", ".js", ".css", ".svg"})
-        self.assertGreaterEqual({p.name for p in fichiers},
-                                {"index.html", "login.html", "app.js", "login.js", "clavier.js", "theme.js",
-                                 "app.css", "icones.svg"})
+        self.assertGreaterEqual(
+            {p.name for p in fichiers},
+            {"index.html", "login.html", "app.js", "login.js", "clavier.js", "theme.js", "app.css", "icones.svg"},
+        )
         for p in fichiers:
             text = p.read_text(encoding="utf-8")
             self.assertNotRegex(text, r"(src|href)=[\"']https?://", p.name)
             self.assertNotRegex(text, r"url\([\"']?https?://", p.name)
             self.assertNotIn("@import", text, p.name)
-            if p.suffix == ".html":    # CSP : ni script ni style en ligne (ils seraient bloqués)
+            if p.suffix == ".html":  # CSP : ni script ni style en ligne (ils seraient bloqués)
                 self.assertNotRegex(text, r"<script(?![^>]*\bsrc=)", p.name)
                 self.assertNotRegex(text, r"\sstyle=", p.name)
                 self.assertNotRegex(text, r"\son[a-z]+=", p.name)
             if p.suffix == ".js":
-                for dangerous in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval(",
-                                  "new Function"):
+                for dangerous in (
+                    "innerHTML",
+                    "outerHTML",
+                    "insertAdjacentHTML",
+                    "document.write",
+                    "eval(",
+                    "new Function",
+                ):
                     self.assertNotIn(dangerous, text, p.name)
 
     def test_page_de_connexion(self):
@@ -241,8 +264,9 @@ class TestAnalyse(ApiTestCase):
     """La doublure de LLM n'a ni plan ni synthèse : l'analyse se fait par règles."""
 
     def analyse(self, question, who="dg"):
-        return self.client.post("/analyse", json={"question": question},
-                                headers={"Authorization": f"Bearer {self.tokens[who]}"})
+        return self.client.post(
+            "/analyse", json={"question": question}, headers={"Authorization": f"Bearer {self.tokens[who]}"}
+        )
 
     def test_experts_et_synthese(self):
         r = self.analyse("Comment se porte le marché allemand en 2023 et nos campagnes y sont-elles rentables ?")
@@ -283,7 +307,7 @@ class TestHistorique(ApiTestCase):
         self.assertEqual(self.get(f"/historique/{r['echange_id']}", "souss").status_code, 404)
 
     def test_refus_aussi_dans_l_historique(self):
-        r = self.ask("شحال من سائح جا من البرازيل ف 2023؟", who="souss").json()   # refusé : Brésil inconnu
+        r = self.ask("شحال من سائح جا من البرازيل ف 2023؟", who="souss").json()  # refusé : Brésil inconnu
         e = self.get(f"/historique/{r['echange_id']}", "souss").json()
         self.assertEqual(e["statut"], r["status"])
         self.assertNotEqual(e["statut"], "SUCCESS")
@@ -333,17 +357,17 @@ class TestFileAttente(ApiTestCase):
 
 
 class TestAlertes(ApiTestCase):
-    pipeline = SlowPipeline()          # seul le RBAC du pipeline sert ici
+    pipeline = SlowPipeline()  # seul le RBAC du pipeline sert ici
 
     @classmethod
     def setUpClass(cls):
         from src.security.rbac import RBACEngine
+
         cls.pipeline.rbac = RBACEngine()
         super().setUpClass()
 
     def test_perimetre_du_profil(self):
-        self.assertEqual({a["alert_id"] for a in self.get("/alertes", "dg").json()["alertes"]},
-                         {"A1", "A2", "A3"})
+        self.assertEqual({a["alert_id"] for a in self.get("/alertes", "dg").json()["alertes"]}, {"A1", "A2", "A3"})
         self.assertEqual([a["alert_id"] for a in self.get("/alertes", "souss").json()["alertes"]], ["A1"])
 
     def test_filtre_par_severite(self):
@@ -368,11 +392,12 @@ class DeadlinePipeline:
 
     def __init__(self):
         from src.llm.deadline import DeadlineLLM
+
         self.llm = DeadlineLLM(self.Slow())
 
     def ask(self, question, user):
-        self.llm.generate("p")              # 0,4 s : épuise le budget de 0,2 s
-        self.llm.generate("p")              # QuestionTimeout
+        self.llm.generate("p")  # 0,4 s : épuise le budget de 0,2 s
+        self.llm.generate("p")  # QuestionTimeout
         return {"status": "SUCCESS", "data": []}
 
 
@@ -384,7 +409,7 @@ class TestDelai(ApiTestCase):
         r = self.ask("une question bien trop longue à calculer")
         self.assertEqual(r.status_code, 200)
         self.assertEqual(r.json()["status"], "DELAI_DEPASSE")
-        echange, delai = self.audit.get_recent_logs(2)      # du plus récent au plus ancien
+        echange, delai = self.audit.get_recent_logs(2)  # du plus récent au plus ancien
         self.assertEqual((delai["action_type"], delai["status"]), ("DELAI_DEPASSE", "DELAI"))
         self.assertEqual((echange["action_type"], echange["status"]), ("ECHANGE_QUESTION", "DELAI_DEPASSE"))
         # la file est libérée : la question suivante n'attend pas
@@ -411,9 +436,14 @@ class TestPrechargement(unittest.TestCase):
     def test_modele_precharge_puis_question_de_prechauffage(self):
         pipeline = RecordingPipeline()
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
-            app = create_app(pipeline=pipeline, llm_client=PreloadLLM(), tokens=TokenStore([]),
-                             audit=AuditLogger(Path(tmp) / "audit.db"), preload=True)
-            with TestClient(app) as client:          # « with » : démarrage de l'application
+            app = create_app(
+                pipeline=pipeline,
+                llm_client=PreloadLLM(),
+                tokens=TokenStore([]),
+                audit=AuditLogger(Path(tmp) / "audit.db"),
+                preload=True,
+            )
+            with TestClient(app) as client:  # « with » : démarrage de l'application
                 for _ in range(50):
                     etat = client.get("/sante").json()["prechargement"]
                     if etat["etat"] != "en cours":
@@ -425,8 +455,12 @@ class TestPrechargement(unittest.TestCase):
 
     def test_sans_prechargement_quand_on_injecte_un_pipeline(self):
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
-            app = create_app(pipeline=SlowPipeline(), llm_client=PreloadLLM(), tokens=TokenStore([]),
-                             audit=AuditLogger(Path(tmp) / "audit.db"))
+            app = create_app(
+                pipeline=SlowPipeline(),
+                llm_client=PreloadLLM(),
+                tokens=TokenStore([]),
+                audit=AuditLogger(Path(tmp) / "audit.db"),
+            )
             with TestClient(app) as client:
                 self.assertEqual(client.get("/sante").json()["prechargement"]["etat"], "desactive")
 

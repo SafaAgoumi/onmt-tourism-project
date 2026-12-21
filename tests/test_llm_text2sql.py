@@ -26,19 +26,18 @@ class TestText2SQLPipeline(unittest.TestCase):
         cls.audit_path = BASE_DIR / "data" / "test_llm_audit.db"
         if cls.audit_path.exists():
             cls.audit_path.unlink()
-            
+
         cls.audit_logger = AuditLogger(cls.audit_path)
         cls.pipeline = Text2SQLPipeline(
-            llm_client=cls.llm_client,
-            audit_logger=cls.audit_logger,
-            guardrail=cls.guardrail
+            llm_client=cls.llm_client, audit_logger=cls.audit_logger, guardrail=cls.guardrail
         )
 
     @classmethod
     def tearDownClass(cls):
         import gc
+
         gc.collect()
-        with contextlib.suppress(OSError):          # fichier encore ouvert sous Windows
+        with contextlib.suppress(OSError):  # fichier encore ouvert sous Windows
             cls.audit_path.unlink(missing_ok=True)
 
     # =========================================================================
@@ -140,7 +139,7 @@ class TestText2SQLPipeline(unittest.TestCase):
         # Chaque question (refus ou succès) laisse au moins une trace dans le journal
         before = self.audit_logger.verify_integrity()["count"]
         user = UserContext(user_id="usr_audit", role="Direction")
-        self.pipeline.ask("Combien d'arrivées en 2017 ?", user)                      # refus couche A
+        self.pipeline.ask("Combien d'arrivées en 2017 ?", user)  # refus couche A
         self.pipeline.ask("Quel est le nombre total d'arrivées touristiques au Maroc sur l'année 2023 ?", user)
         integrity = self.audit_logger.verify_integrity()
         self.assertTrue(integrity["valid"])
@@ -152,6 +151,7 @@ def _ollama_available() -> bool:
     # Ollama est sur l'hôte (host.docker.internal), pas sur localhost. La doublure
     # (LLM_PROVIDER=offline) ne compte pas : elle ne sait pas refuser.
     from src.llm.client import LLMUnavailableError, OllamaClient, get_llm_client
+
     try:
         return isinstance(get_llm_client(), OllamaClient)
     except LLMUnavailableError:

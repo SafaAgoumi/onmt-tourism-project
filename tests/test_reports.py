@@ -31,8 +31,14 @@ class FakeAlert:
 
 
 ALERTS = [
-    FakeAlert("A1", "fact_hotel_perf", {"region_id": "REG09"}, ["2023-02"], "critique",
-              message="Nuitées <b>en baisse</b> & « test »"),            # texte piégeux pour le PDF
+    FakeAlert(
+        "A1",
+        "fact_hotel_perf",
+        {"region_id": "REG09"},
+        ["2023-02"],
+        "critique",
+        message="Nuitées <b>en baisse</b> & « test »",
+    ),  # texte piégeux pour le PDF
     FakeAlert("A2", "fact_arrivals", {"region_id": "REG07"}, ["2023-10"]),
     FakeAlert("A3", "fact_budget", {"region_id": "REG06"}, ["2023-12"]),
     FakeAlert("A4", "fact_arrivals", {"region_id": "REG09"}, ["2024-03"]),  # autre année
@@ -58,14 +64,15 @@ class TestNote(unittest.TestCase):
     def test_memes_chiffres_que_la_couche_kpi(self):
         """La note et le copilote utilisent le même compilateur : mêmes nombres."""
         from src.security.rbac import RBACEngine
+
         sql = MetricCompiler().compile(MetricQuery(["arrivees"], annees=[2023]))
-        (expected,), = RBACEngine().execute_query(sql, UserContext("dg", "Direction"), audit_logger=self.audit)
+        ((expected,),) = RBACEngine().execute_query(sql, UserContext("dg", "Direction"), audit_logger=self.audit)
         self.assertEqual(self.direction.figure("arrivees").valeur, float(expected))
 
     def test_perimetre_du_profil(self):
         self.assertEqual(self.souss.perimetre, "Souss-Massa (REG09)")
         self.assertLess(self.souss.figure("arrivees").valeur, self.direction.figure("arrivees").valeur)
-        self.assertEqual(self.souss.regions, [])                 # un délégué n'a qu'une région
+        self.assertEqual(self.souss.regions, [])  # un délégué n'a qu'une région
         self.assertEqual(len(self.direction.regions), 12)
 
     def test_mesure_interdite_absente(self):
@@ -100,14 +107,20 @@ class TestNote(unittest.TestCase):
         self.assertTrue(self.direction.requetes)
         logs = self.audit.get_recent_logs(200)
         self.assertIn("RAPPORT_GENERE", {e["action_type"] for e in logs})
-        self.assertTrue(any((e["prompt_text"] or "").startswith("Note de conjoncture touristique 2023")
-                            for e in logs if e["action_type"] == "SQL_QUERY"))
+        self.assertTrue(
+            any(
+                (e["prompt_text"] or "").startswith("Note de conjoncture touristique 2023")
+                for e in logs
+                if e["action_type"] == "SQL_QUERY"
+            )
+        )
 
     def test_pdf_produit_malgre_un_texte_piegeux(self):
         from src.reports.pdf import render_pdf
+
         pdf = render_pdf(self.souss)
         self.assertTrue(pdf.startswith(b"%PDF"))
-        self.assertGreater(len(pdf), 20_000)                      # graphiques inclus
+        self.assertGreater(len(pdf), 20_000)  # graphiques inclus
 
 
 class TestFormats(unittest.TestCase):

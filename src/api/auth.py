@@ -54,7 +54,7 @@ class TokenStore:
 
     def __init__(self, users: list[ApiUser]):
         for u in users:
-            u.context()          # rôle et région vérifiés dès le chargement
+            u.context()  # rôle et région vérifiés dès le chargement
         self.users = users
 
     @classmethod
@@ -63,8 +63,12 @@ class TokenStore:
         if not path.exists():
             return cls([])
         data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
-        return cls([ApiUser(u["user_id"], u["role"], u.get("region_id"), u["token_sha256"])
-                    for u in data.get("utilisateurs", [])])
+        return cls(
+            [
+                ApiUser(u["user_id"], u["role"], u.get("region_id"), u["token_sha256"])
+                for u in data.get("utilisateurs", [])
+            ]
+        )
 
     def authenticate(self, token: str) -> UserContext | None:
         digest = token_hash(token)
@@ -76,21 +80,18 @@ class TokenStore:
         return found.context() if found else None
 
 
-def add_user(user_id: str, role: str, region_id: str | None = None,
-             path: Path | None = None) -> str:
+def add_user(user_id: str, role: str, region_id: str | None = None, path: Path | None = None) -> str:
     """Crée (ou remplace) le jeton d'un utilisateur et renvoie le jeton en clair."""
     path = Path(path or DEFAULT_USERS_PATH)
-    UserContext(user_id, role, region_id)            # même validation que le RBAC
+    UserContext(user_id, role, region_id)  # même validation que le RBAC
     data: dict = {"utilisateurs": []}
     if path.exists():
         data = yaml.safe_load(path.read_text(encoding="utf-8")) or {"utilisateurs": []}
     token = secrets.token_urlsafe(32)
     users = [u for u in data.get("utilisateurs", []) if u["user_id"] != user_id]
-    users.append({"user_id": user_id, "role": role, "region_id": region_id,
-                  "token_sha256": token_hash(token)})
+    users.append({"user_id": user_id, "role": role, "region_id": region_id, "token_sha256": token_hash(token)})
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(yaml.safe_dump({"utilisateurs": users}, allow_unicode=True, sort_keys=False),
-                    encoding="utf-8")
+    path.write_text(yaml.safe_dump({"utilisateurs": users}, allow_unicode=True, sort_keys=False), encoding="utf-8")
     return token
 
 

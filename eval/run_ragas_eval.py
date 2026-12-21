@@ -43,7 +43,7 @@ RESULTS_DIR = BASE_DIR / "eval" / "results"
 JUDGE_MODEL = os.getenv("RAGAS_JUDGE_MODEL", "qwen2.5-coder:3b")
 EMBED_MODEL = os.getenv("EMBED_MODEL", "embeddinggemma")
 OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
-SEUIL = 0.5          # score ≥ 0,5 = « fidèle » / « pertinente » pour la comparaison aux étiquettes
+SEUIL = 0.5  # score ≥ 0,5 = « fidèle » / « pertinente » pour la comparaison aux étiquettes
 
 
 def load_samples(path=GENERATION):
@@ -63,20 +63,27 @@ def ragas_scores(samples, judge_model=JUDGE_MODEL, embed_model=EMBED_MODEL):
     from ragas.metrics import Faithfulness, ResponseRelevancy
     from ragas.run_config import RunConfig
 
-    llm = LangchainLLMWrapper(ChatOllama(model=judge_model, base_url=OLLAMA_BASE_URL,
-                                         temperature=0, num_ctx=8192, format="json"))
+    llm = LangchainLLMWrapper(
+        ChatOllama(model=judge_model, base_url=OLLAMA_BASE_URL, temperature=0, num_ctx=8192, format="json")
+    )
     emb = LangchainEmbeddingsWrapper(OllamaEmbeddings(model=embed_model, base_url=OLLAMA_BASE_URL))
-    dataset = EvaluationDataset.from_list([
-        {"user_input": s["question"], "response": s["reponse"], "retrieved_contexts": s["contexts"]}
-        for s in samples])
+    dataset = EvaluationDataset.from_list(
+        [{"user_input": s["question"], "response": s["reponse"], "retrieved_contexts": s["contexts"]} for s in samples]
+    )
     metrics = [Faithfulness(llm=llm), ResponseRelevancy(llm=llm, embeddings=emb, strictness=1)]
-    result = evaluate(dataset, metrics=metrics, run_config=RunConfig(timeout=900, max_workers=1, max_retries=2),
-                      show_progress=True, raise_exceptions=False)
+    result = evaluate(
+        dataset,
+        metrics=metrics,
+        run_config=RunConfig(timeout=900, max_workers=1, max_retries=2),
+        show_progress=True,
+        raise_exceptions=False,
+    )
     df = result.to_pandas()
     out = []
     for s, (_, row) in zip(samples, df.iterrows()):
-        out.append({"id": s["id"], "fidelite": _num(row.get("faithfulness")),
-                    "pertinence": _num(row.get("answer_relevancy"))})
+        out.append(
+            {"id": s["id"], "fidelite": _num(row.get("faithfulness")), "pertinence": _num(row.get("answer_relevancy"))}
+        )
     return out
 
 
@@ -95,13 +102,17 @@ def mean(values):
 
 def agreement(scores, labels, metric, label_key):
     """Accord entre le juge (score ≥ SEUIL) et l'étiquette manuelle, sur les cas étiquetés et notés."""
-    pairs = [(s[metric] >= SEUIL, labels[s["id"]][label_key], s["id"])
-             for s in scores if s["id"] in labels and s[metric] is not None]
+    pairs = [
+        (s[metric] >= SEUIL, labels[s["id"]][label_key], s["id"])
+        for s in scores
+        if s["id"] in labels and s[metric] is not None
+    ]
     if not pairs:
         return {"cas": 0}
     ok = sum(j == h for j, h, _ in pairs)
     return {
-        "cas": len(pairs), "accord_pct": 100.0 * ok / len(pairs),
+        "cas": len(pairs),
+        "accord_pct": 100.0 * ok / len(pairs),
         # fautes réellement présentes que le juge a vues (le cas qui compte : ne pas laisser passer)
         "fautes_detectees": sum(1 for j, h, _ in pairs if not h and not j),
         "fautes_totales": sum(1 for _, h, _ in pairs if not h),
@@ -120,19 +131,23 @@ def main():
 
     answered, abstentions = load_samples(args.rapport)
     if args.limit:
-        answered = answered[:args.limit]
+        answered = answered[: args.limit]
     labels = {r["id"]: r for r in map(json.loads, LABELS.read_text(encoding="utf-8").splitlines()) if r}
 
-    print(f"Juge : {JUDGE_MODEL} ; embeddings : {EMBED_MODEL} ; {len(answered)} réponses à juger "
-          f"({len(abstentions)} abstentions « non trouvé » non jugées)")
+    print(
+        f"Juge : {JUDGE_MODEL} ; embeddings : {EMBED_MODEL} ; {len(answered)} réponses à juger "
+        f"({len(abstentions)} abstentions « non trouvé » non jugées)"
+    )
     t0 = time.perf_counter()
     # Essai préalable sur une réponse : un juge trop faible pour suivre les consignes de RAGAS
     # (il recopie la consigne au lieu de renvoyer du JSON) échoue dès la première. On s'arrête
     # alors en quelques minutes plutôt qu'au bout d'une heure de scores vides.
     probe = ragas_scores(answered[:1])
     if probe[0]["fidelite"] is None or probe[0]["pertinence"] is None:
-        print(f"\n✗ Le juge {JUDGE_MODEL} ne produit pas de verdict exploitable sur la première réponse "
-              f"({probe[0]}). Évaluation arrêtée : essayez un autre juge (RAGAS_JUDGE_MODEL).")
+        print(
+            f"\n✗ Le juge {JUDGE_MODEL} ne produit pas de verdict exploitable sur la première réponse "
+            f"({probe[0]}). Évaluation arrêtée : essayez un autre juge (RAGAS_JUDGE_MODEL)."
+        )
         sys.exit(2)
     scores = probe + (ragas_scores(answered[1:]) if len(answered) > 1 else [])
     duree = time.perf_counter() - t0
@@ -159,28 +174,52 @@ def main():
         print(f"  {k:<22}: {v:.2f}" if isinstance(v, float) else f"  {k:<22}: {v}")
     for name, acc in (("fidélité", acc_f), ("pertinence", acc_p)):
         if acc["cas"]:
-            print(f"  Accord juge / humain ({name}) : {acc['accord_pct']:.0f} % sur {acc['cas']} cas ; "
-                  f"fautes vues {acc['fautes_detectees']}/{acc['fautes_totales']} ; désaccords {acc['desaccords']}")
+            print(
+                f"  Accord juge / humain ({name}) : {acc['accord_pct']:.0f} % sur {acc['cas']} cas ; "
+                f"fautes vues {acc['fautes_detectees']}/{acc['fautes_totales']} ; désaccords {acc['desaccords']}"
+            )
 
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     out = RESULTS_DIR / ("ragas_essai.json" if args.essai else "ragas_eval.json")
-    out.write_text(json.dumps({"juge": JUDGE_MODEL, "resume": summary, "accord_fidelite": acc_f,
-                               "accord_pertinence": acc_p, "scores": scores},
-                              ensure_ascii=False, indent=2), encoding="utf-8")
+    out.write_text(
+        json.dumps(
+            {
+                "juge": JUDGE_MODEL,
+                "resume": summary,
+                "accord_fidelite": acc_f,
+                "accord_pertinence": acc_p,
+                "scores": scores,
+            },
+            ensure_ascii=False,
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
     print(f"\nRapport détaillé : {out.relative_to(BASE_DIR)}")
     if args.essai:
         return
 
     try:
         from src.tracking.mlflow_tracking import git_info, log_run
+
         metrics = {k: float(v) for k, v in summary.items() if isinstance(v, (int, float))}
         for name, acc in (("fidelite", acc_f), ("pertinence", acc_p)):
             if acc["cas"]:
                 metrics[f"accord_humain_{name}_pct"] = acc["accord_pct"]
-        log_run("rag", f"ragas_juge_{JUDGE_MODEL}",
-                params={"juge": JUDGE_MODEL, "embeddings": EMBED_MODEL, "seuil": SEUIL,
-                        "reponses": len(scores), **git_info()},
-                metrics=metrics, artifact=out, tags={"type": "ragas"})
+        log_run(
+            "rag",
+            f"ragas_juge_{JUDGE_MODEL}",
+            params={
+                "juge": JUDGE_MODEL,
+                "embeddings": EMBED_MODEL,
+                "seuil": SEUIL,
+                "reponses": len(scores),
+                **git_info(),
+            },
+            metrics=metrics,
+            artifact=out,
+            tags={"type": "ragas"},
+        )
     except Exception as exc:  # noqa: BLE001 — le suivi MLflow ne doit jamais faire échouer l'évaluation
         print(f"ℹ Suivi MLflow ignoré : {exc}")
 

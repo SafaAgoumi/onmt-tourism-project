@@ -49,11 +49,23 @@ import duckdb
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 DEFAULT_DB = BASE_DIR / "data" / "warehouse.duckdb"
 
-Z_MIN = 4.0          # anomalie statistique : au moins 4 « écarts-types robustes »
-EFFET_MIN = 0.10     # anomalie métier : au moins 10 % d'écart à l'attendu
-MIN_ANNEES = 3       # années nécessaires pour une médiane robuste
-MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août",
-        "septembre", "octobre", "novembre", "décembre"]
+Z_MIN = 4.0  # anomalie statistique : au moins 4 « écarts-types robustes »
+EFFET_MIN = 0.10  # anomalie métier : au moins 10 % d'écart à l'attendu
+MIN_ANNEES = 3  # années nécessaires pour une médiane robuste
+MOIS = [
+    "janvier",
+    "février",
+    "mars",
+    "avril",
+    "mai",
+    "juin",
+    "juillet",
+    "août",
+    "septembre",
+    "octobre",
+    "novembre",
+    "décembre",
+]
 
 
 @dataclass(frozen=True)
@@ -68,33 +80,61 @@ class Detector:
     scale: float = 1.0
 
     def is_parent_of(self, other: "Detector") -> bool:
-        return (self.table == other.table and self.numerator == other.numerator
-                and self.denominator == other.denominator
-                and set(self.keys) < set(other.keys))
+        return (
+            self.table == other.table
+            and self.numerator == other.numerator
+            and self.denominator == other.denominator
+            and set(self.keys) < set(other.keys)
+        )
 
 
 DETECTORS: list[Detector] = [
-    Detector("arrivees_marche", "Arrivées touristiques", "fact_arrivals",
-             "SUM(arrivals_count)", None, ("market_id",)),
-    Detector("arrivees_region", "Arrivées touristiques", "fact_arrivals",
-             "SUM(arrivals_count)", None, ("region_id",)),
-    Detector("arrivees_marche_region", "Arrivées touristiques", "fact_arrivals",
-             "SUM(arrivals_count)", None, ("market_id", "region_id")),
-    Detector("sieges_region", "Capacité aérienne (sièges)", "fact_air_connectivity",
-             "SUM(capacity_seats)", None, ("region_id",)),
-    Detector("occupation_region", "Taux d'occupation hôtelière", "fact_hotel_perf",
-             "SUM(occupied_room_nights)", "SUM(available_room_nights)", ("region_id",), " %", 100.0),
-    Detector("nuitees_region", "Nuitées hôtelières", "fact_hotel_perf",
-             "SUM(overnight_stays)", None, ("region_id",)),
-    Detector("execution_budget", "Taux d'exécution budgétaire", "fact_budget",
-             "SUM(committed_amount_mad)", "SUM(allocated_amount_mad)", ("region_id", "budget_item"),
-             " %", 100.0),
+    Detector("arrivees_marche", "Arrivées touristiques", "fact_arrivals", "SUM(arrivals_count)", None, ("market_id",)),
+    Detector("arrivees_region", "Arrivées touristiques", "fact_arrivals", "SUM(arrivals_count)", None, ("region_id",)),
+    Detector(
+        "arrivees_marche_region",
+        "Arrivées touristiques",
+        "fact_arrivals",
+        "SUM(arrivals_count)",
+        None,
+        ("market_id", "region_id"),
+    ),
+    Detector(
+        "sieges_region",
+        "Capacité aérienne (sièges)",
+        "fact_air_connectivity",
+        "SUM(capacity_seats)",
+        None,
+        ("region_id",),
+    ),
+    Detector(
+        "occupation_region",
+        "Taux d'occupation hôtelière",
+        "fact_hotel_perf",
+        "SUM(occupied_room_nights)",
+        "SUM(available_room_nights)",
+        ("region_id",),
+        " %",
+        100.0,
+    ),
+    Detector("nuitees_region", "Nuitées hôtelières", "fact_hotel_perf", "SUM(overnight_stays)", None, ("region_id",)),
+    Detector(
+        "execution_budget",
+        "Taux d'exécution budgétaire",
+        "fact_budget",
+        "SUM(committed_amount_mad)",
+        "SUM(allocated_amount_mad)",
+        ("region_id", "budget_item"),
+        " %",
+        100.0,
+    ),
 ]
 
 
 @dataclass
 class Cell:
     """Une observation mensuelle d'un détecteur, avec son écart à l'attendu."""
+
     detector: Detector
     keys: dict[str, str]
     year: int
@@ -116,10 +156,10 @@ class Alert:
     indicateur: str
     table: str
     module: str
-    perimetre: dict[str, str]          # clés techniques : {'region_id': 'REG09'}
-    perimetre_libelle: str             # « Souss-Massa (REG09) »
-    periode: str                       # « février 2023 » ou « janvier à mars 2024 »
-    mois: list[str]                    # ['2023-02']
+    perimetre: dict[str, str]  # clés techniques : {'region_id': 'REG09'}
+    perimetre_libelle: str  # « Souss-Massa (REG09) »
+    periode: str  # « février 2023 » ou « janvier à mars 2024 »
+    mois: list[str]  # ['2023-02']
     observe: float
     attendu: float
     ecart_pct: float
@@ -138,11 +178,14 @@ class Alert:
 # 1. Calcul des écarts
 # ------------------------------------------------------------------------------
 
+
 def _fetch(con, det: Detector):
     keys = ", ".join(det.keys)
     den = det.denominator or "COUNT(*) * 0 + 1"
-    sql = (f"SELECT {keys}, YEAR(date) AS y, MONTH(date) AS m, {det.numerator} AS num, {den} AS den "
-           f"FROM {det.table} GROUP BY {keys}, y, m")
+    sql = (
+        f"SELECT {keys}, YEAR(date) AS y, MONTH(date) AS m, {det.numerator} AS num, {den} AS den "
+        f"FROM {det.table} GROUP BY {keys}, y, m"
+    )
     return con.execute(sql).fetchall()
 
 
@@ -182,8 +225,7 @@ def compute_cells(con, det: Detector) -> list[Cell]:
             continue
         ref = statistics.median(r for _, _, r in by_year.values())
         for y, (v, p, r) in by_year.items():
-            cells.append(Cell(det, dict(zip(det.keys, k)), y, m, v * det.scale,
-                              p * ref * det.scale, r / ref - 1))
+            cells.append(Cell(det, dict(zip(det.keys, k)), y, m, v * det.scale, p * ref * det.scale, r / ref - 1))
 
     # La cellule qui sert elle-même de médiane a un écart nul par construction :
     # on l'exclut de l'estimation de la dispersion, sinon celle-ci serait sous-estimée.
@@ -195,8 +237,9 @@ def compute_cells(con, det: Detector) -> list[Cell]:
     return cells
 
 
-def anomalous_cells(con, detectors: Sequence[Detector] = DETECTORS,
-                    z_min: float = Z_MIN, effet_min: float = EFFET_MIN) -> list[Cell]:
+def anomalous_cells(
+    con, detectors: Sequence[Detector] = DETECTORS, z_min: float = Z_MIN, effet_min: float = EFFET_MIN
+) -> list[Cell]:
     out = []
     for det in detectors:
         out += [c for c in compute_cells(con, det) if abs(c.z) >= z_min and abs(c.deviation) >= effet_min]
@@ -207,6 +250,7 @@ def anomalous_cells(con, detectors: Sequence[Detector] = DETECTORS,
 # 2. Niveau le plus explicatif, puis regroupement en épisodes
 # ------------------------------------------------------------------------------
 
+
 def _mirrors(child: Cell, parent: Cell) -> bool:
     """L'alerte détaillée ne fait que répéter l'alerte agrégée (même sens, même ampleur)."""
     return child.sign == parent.sign and abs(child.deviation - parent.deviation) <= 0.5 * abs(parent.deviation)
@@ -215,16 +259,19 @@ def _mirrors(child: Cell, parent: Cell) -> bool:
 def most_explanatory(cells: list[Cell]) -> list[Cell]:
     drop = set()
     for i, parent in enumerate(cells):
-        children = [j for j, c in enumerate(cells)
-                    if parent.detector.is_parent_of(c.detector)
-                    and (c.year, c.month) == (parent.year, parent.month)
-                    and all(c.keys[k] == v for k, v in parent.keys.items())]
+        children = [
+            j
+            for j, c in enumerate(cells)
+            if parent.detector.is_parent_of(c.detector)
+            and (c.year, c.month) == (parent.year, parent.month)
+            and all(c.keys[k] == v for k, v in parent.keys.items())
+        ]
         if not children:
             continue
         mirroring = [j for j in children if _mirrors(cells[j], parent)]
-        drop.update(mirroring)                 # le mouvement est général : on garde l'agrégat
+        drop.update(mirroring)  # le mouvement est général : on garde l'agrégat
         if not mirroring:
-            drop.add(i)                        # un détail l'explique : on garde le détail
+            drop.add(i)  # un détail l'explique : on garde le détail
     return [c for i, c in enumerate(cells) if i not in drop]
 
 
@@ -250,6 +297,7 @@ def _episodes(cells: list[Cell]) -> list[list[Cell]]:
 # ------------------------------------------------------------------------------
 # 3. Mise en forme : message, sévérité, SQL de vérification, sources
 # ------------------------------------------------------------------------------
+
 
 def _severity(dev: float) -> str:
     a = abs(dev)
@@ -287,12 +335,17 @@ def _signed(x: float) -> str:
 
 
 def _sql(det: Detector, keys: dict[str, str], ep: list[Cell]) -> str:
-    value = f"{det.numerator}" if not det.denominator else \
-        f"ROUND({det.numerator} * {det.scale} / NULLIF({det.denominator}, 0), 2)"
+    value = (
+        f"{det.numerator}"
+        if not det.denominator
+        else f"ROUND({det.numerator} * {det.scale} / NULLIF({det.denominator}, 0), 2)"
+    )
     where = " AND ".join(f"{k} = '{v.replace(chr(39), chr(39) * 2)}'" for k, v in keys.items())
     months = ", ".join(f"'{c.year}-{c.month:02d}-01'" for c in ep)
-    return (f"SELECT YEAR(date) AS annee, MONTH(date) AS mois, {value} AS valeur FROM {det.table} "
-            f"WHERE {where} AND date IN ({months}) GROUP BY annee, mois ORDER BY annee, mois")
+    return (
+        f"SELECT YEAR(date) AS annee, MONTH(date) AS mois, {value} AS valeur FROM {det.table} "
+        f"WHERE {where} AND date IN ({months}) GROUP BY annee, mois ORDER BY annee, mois"
+    )
 
 
 def _build_alert(ep: list[Cell], catalog) -> Alert:
@@ -312,29 +365,48 @@ def _build_alert(ep: list[Cell], catalog) -> Alert:
     prov = explain_sql(sql)
     prov.filters = [perimetre, f"période = {periode}"]
     sources = prov.as_dict()
-    sources["reference"] = ("part habituelle de ce périmètre par rapport à ses pairs pour le même mois "
-                            "(médiane des années disponibles), appliquée au niveau observé des pairs")
+    sources["reference"] = (
+        "part habituelle de ce périmètre par rapport à ses pairs pour le même mois "
+        "(médiane des années disponibles), appliquée au niveau observé des pairs"
+    )
 
-    message = (f"{det.label} — {perimetre}, {periode} : {_fmt(observed, det.unit)} observé{moyenne} "
-               f"contre {_fmt(expected, det.unit)} attendu ({_signed(100 * dev)} %). "
-               f"{sens.capitalize()} anormale (score {_signed(z_max)}).")
+    message = (
+        f"{det.label} — {perimetre}, {periode} : {_fmt(observed, det.unit)} observé{moyenne} "
+        f"contre {_fmt(expected, det.unit)} attendu ({_signed(100 * dev)} %). "
+        f"{sens.capitalize()} anormale (score {_signed(z_max)})."
+    )
     ident = hashlib.sha256(f"{det.name}|{sorted(keys.items())}|{ep[0].year}-{ep[0].month}".encode()).hexdigest()[:8]
     return Alert(
-        alert_id=f"ALR-{ident}", detector=det.name, indicateur=det.label, table=det.table,
+        alert_id=f"ALR-{ident}",
+        detector=det.name,
+        indicateur=det.label,
+        table=det.table,
         module=sources["tables"][0]["module"] if sources.get("tables") else "",
-        perimetre=dict(keys), perimetre_libelle=perimetre, periode=periode,
+        perimetre=dict(keys),
+        perimetre_libelle=perimetre,
+        periode=periode,
         mois=[f"{c.year}-{c.month:02d}" for c in ep],
-        observe=round(observed, 2), attendu=round(expected, 2), ecart_pct=round(100 * dev, 1),
-        z_max=round(z_max, 1), severite=_severity(dev), sens=sens, message=message,
-        sql=sql, sources=sources,
+        observe=round(observed, 2),
+        attendu=round(expected, 2),
+        ecart_pct=round(100 * dev, 1),
+        z_max=round(z_max, 1),
+        severite=_severity(dev),
+        sens=sens,
+        message=message,
+        sql=sql,
+        sources=sources,
     )
 
 
 SEVERITY_ORDER = {"critique": 0, "élevée": 1, "modérée": 2}
 
 
-def detect_alerts(db_path: Path = DEFAULT_DB, detectors: Sequence[Detector] = DETECTORS,
-                  z_min: float = Z_MIN, effet_min: float = EFFET_MIN) -> list[Alert]:
+def detect_alerts(
+    db_path: Path = DEFAULT_DB,
+    detectors: Sequence[Detector] = DETECTORS,
+    z_min: float = Z_MIN,
+    effet_min: float = EFFET_MIN,
+) -> list[Alert]:
     """Analyse l'entrepôt complet (tâche de fond) et renvoie les alertes, les plus graves d'abord."""
     from src.semantic.catalog import get_catalog
 
@@ -352,6 +424,7 @@ def detect_alerts(db_path: Path = DEFAULT_DB, detectors: Sequence[Detector] = DE
 # 4. Diffusion selon le profil (RBAC) et traçabilité
 # ------------------------------------------------------------------------------
 
+
 def alerts_for_user(alerts: list[Alert], user, rbac_engine) -> list[Alert]:
     """Un profil ne voit que les alertes dont il pourrait lui-même interroger les données."""
     allowed = rbac_engine.allowed_tables(user)
@@ -365,9 +438,17 @@ def deliver(alerts: list[Alert], user, rbac_engine, audit_logger=None) -> list[A
     visible = alerts_for_user(alerts, user, rbac_engine)
     if audit_logger is not None:
         audit_logger.log_event(
-            user.user_id, user.role, "ALERTES_DIFFUSEES", "SUCCESS", region_id=user.region_id,
-            details={"nombre": len(visible), "alertes": [a.alert_id for a in visible],
-                     "masquees_hors_perimetre": len(alerts) - len(visible)})
+            user.user_id,
+            user.role,
+            "ALERTES_DIFFUSEES",
+            "SUCCESS",
+            region_id=user.region_id,
+            details={
+                "nombre": len(visible),
+                "alertes": [a.alert_id for a in visible],
+                "masquees_hors_perimetre": len(alerts) - len(visible),
+            },
+        )
     return visible
 
 

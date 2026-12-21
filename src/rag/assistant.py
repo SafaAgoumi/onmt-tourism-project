@@ -44,23 +44,32 @@ class DocAssistant:
     def __init__(self, retriever=None, llm_client=None, k: int = 4):
         if retriever is None:
             from src.rag.retrievers import get_retriever
-            retriever = get_retriever("embeddings")      # meilleure méthode mesurée sur la documentation
+
+            retriever = get_retriever("embeddings")  # meilleure méthode mesurée sur la documentation
         if llm_client is None:
             from src.llm.client import get_llm_client
+
             llm_client = get_llm_client()
         self.retriever, self.llm, self.k = retriever, llm_client, k
 
     def build_prompt(self, question: str, hits) -> str:
-        extraits = "\n\n".join(f"[{i}] {h.chunk.title} (source : {h.chunk.source})\n{h.chunk.text}"
-                               for i, h in enumerate(hits, 1))
+        extraits = "\n\n".join(
+            f"[{i}] {h.chunk.title} (source : {h.chunk.source})\n{h.chunk.text}" for i, h in enumerate(hits, 1)
+        )
         return PROMPT.format(not_found=NOT_FOUND, extraits=extraits, question=question)
 
     def ask(self, question: str, kinds: list[str] | None = None) -> dict[str, Any]:
         hits = self.retriever.search(question, self.k, kinds)
         contexts = [h.chunk.text for h in hits]
         if not hits:
-            return {"question": question, "answer": NOT_FOUND, "status": "NON_TROUVE",
-                    "sources": [], "contexts": [], "retrieved": []}
+            return {
+                "question": question,
+                "answer": NOT_FOUND,
+                "status": "NON_TROUVE",
+                "sources": [],
+                "contexts": [],
+                "retrieved": [],
+            }
 
         raw = self.llm.generate(self.build_prompt(question, hits)).strip()
         cited = sorted({int(n) for n in CITATION_RE.findall(raw)})
@@ -72,10 +81,24 @@ class DocAssistant:
                 status = "CITATION_INVALIDE"
         else:
             status, answer = "SUCCESS", raw
-            sources = [{"n": n, "id": hits[n - 1].chunk.id, "titre": hits[n - 1].chunk.title,
-                        "source": hits[n - 1].chunk.source} for n in valid]
-        return {"question": question, "answer": answer, "status": status, "sources": sources,
-                "contexts": contexts, "retrieved": [h.chunk.id for h in hits], "raw": raw}
+            sources = [
+                {
+                    "n": n,
+                    "id": hits[n - 1].chunk.id,
+                    "titre": hits[n - 1].chunk.title,
+                    "source": hits[n - 1].chunk.source,
+                }
+                for n in valid
+            ]
+        return {
+            "question": question,
+            "answer": answer,
+            "status": status,
+            "sources": sources,
+            "contexts": contexts,
+            "retrieved": [h.chunk.id for h in hits],
+            "raw": raw,
+        }
 
 
 def main(argv=None):
@@ -90,6 +113,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
 
     from src.rag.retrievers import get_retriever
+
     res = DocAssistant(get_retriever(args.mode)).ask(args.question)
     print(res["answer"])
     for s in res["sources"]:

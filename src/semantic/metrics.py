@@ -24,14 +24,33 @@ from typing import Any
 import yaml
 
 METRICS_PATH = Path(__file__).resolve().parent / "metrics.yaml"
-MONTHS = ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août",
-          "Septembre", "Octobre", "Novembre", "Décembre"]
+MONTHS = [
+    "Janvier",
+    "Février",
+    "Mars",
+    "Avril",
+    "Mai",
+    "Juin",
+    "Juillet",
+    "Août",
+    "Septembre",
+    "Octobre",
+    "Novembre",
+    "Décembre",
+]
 COMPARISONS = ("variation_pct", "variation_abs")
 
 # Colonne filtrée par le SQL -> dimension (pour les entités reconnues dans la question)
-HINT_DIMENSION = {"region_id": "region", "market_id": "marche", "budget_item": "poste_budgetaire",
-                  "campaign_name": "campagne", "event_name": "evenement", "airline_name": "compagnie",
-                  "origin_city": "ville_depart", "destination_airport": "aeroport"}
+HINT_DIMENSION = {
+    "region_id": "region",
+    "market_id": "marche",
+    "budget_item": "poste_budgetaire",
+    "campaign_name": "campagne",
+    "event_name": "evenement",
+    "airline_name": "compagnie",
+    "origin_city": "ville_depart",
+    "destination_airport": "aeroport",
+}
 
 
 class UnsupportedQuery(ValueError):
@@ -45,9 +64,9 @@ class MetricQuery:
     mois: list[int] = field(default_factory=list)
     filtres: dict[str, list[str]] = field(default_factory=dict)
     par: list[str] = field(default_factory=list)
-    ordre: str | None = None          # "desc" | "asc"
+    ordre: str | None = None  # "desc" | "asc"
     limite: int | None = None
-    comparer: str | None = None       # "variation_pct" | "variation_abs" (entre les 2 années)
+    comparer: str | None = None  # "variation_pct" | "variation_abs" (entre les 2 années)
 
     def as_dict(self) -> dict[str, Any]:
         return {k: v for k, v in self.__dict__.items() if v not in (None, [], {})}
@@ -118,7 +137,7 @@ class MetricCompiler:
 
     def _filter_expr(self, table: str, dim: str, values: list[Any]) -> tuple[str, str | None]:
         cols = self.tables[table]
-        if dim == "region":                                      # filtre sur l'identifiant
+        if dim == "region":  # filtre sur l'identifiant
             if "region" not in cols:
                 raise UnsupportedQuery(f"{table} n'a pas de dimension region")
             expr, join = f"t.{cols['region']}", None
@@ -134,8 +153,14 @@ class MetricCompiler:
             vals = [_quote(v) for v in values]
         return (f"{expr} = {vals[0]}" if len(vals) == 1 else f"{expr} IN ({', '.join(vals)})"), join
 
-    def _simple_cte(self, name: str, q: MetricQuery, keys: list[str], skip_filter: str | None = None,
-                    annees: list[int] | None = None) -> str:
+    def _simple_cte(
+        self,
+        name: str,
+        q: MetricQuery,
+        keys: list[str],
+        skip_filter: str | None = None,
+        annees: list[int] | None = None,
+    ) -> str:
         d = self.definition(name)
         table = d["table"]
         joins, selects, groups, conds = set(), [], [], []
@@ -170,8 +195,9 @@ class MetricCompiler:
             sql += " GROUP BY " + ", ".join(groups)
         return sql
 
-    def _measure_ctes(self, name: str, q: MetricQuery, keys: list[str], prefix: str,
-                      annees: list[int] | None = None) -> tuple[list[str], str]:
+    def _measure_ctes(
+        self, name: str, q: MetricQuery, keys: list[str], prefix: str, annees: list[int] | None = None
+    ) -> tuple[list[str], str]:
         """CTE(s) qui calculent la mesure par clé ; renvoie (définitions, nom de la CTE finale)."""
         d = self.definition(name)
         kind = d.get("type", "simple")
@@ -180,8 +206,13 @@ class MetricCompiler:
             body = self._simple_cte(name, q, keys, annees=annees)
             if digits is not None:
                 inner = f"{prefix}_x"
-                return ([f"{inner} AS ({body})",
-                         f"{prefix} AS (SELECT {self._cols(keys)}ROUND(v, {digits}) AS v FROM {inner})"], prefix)
+                return (
+                    [
+                        f"{inner} AS ({body})",
+                        f"{prefix} AS (SELECT {self._cols(keys)}ROUND(v, {digits}) AS v FROM {inner})",
+                    ],
+                    prefix,
+                )
             return [f"{prefix} AS ({body})"], prefix
         if kind == "ratio":
             n_defs, n = self._measure_ctes(d["num"], q, keys, f"{prefix}_n", annees)
@@ -241,8 +272,11 @@ class MetricCompiler:
             a_defs, a = self._measure_ctes(name, q, keys, "m_a", annees=[y1])
             b_defs, b = self._measure_ctes(name, q, keys, "m_b", annees=[y2])
             ctes = a_defs + b_defs
-            change = (f"ROUND(({b}.v - {a}.v) * 100.0 / NULLIF({a}.v, 0), 2)" if q.comparer == "variation_pct"
-                      else f"ROUND({b}.v - {a}.v, 2)")
+            change = (
+                f"ROUND(({b}.v - {a}.v) * 100.0 / NULLIF({a}.v, 0), 2)"
+                if q.comparer == "variation_pct"
+                else f"ROUND({b}.v - {a}.v, 2)"
+            )
             outputs = [f"{a}.v AS {name}_{y1}", f"{b}.v AS {name}_{y2}", f"{change} AS {q.comparer}"]
             source, order_col = f"{a} {self._join(b, keys)}", q.comparer
             first = a
@@ -256,8 +290,10 @@ class MetricCompiler:
             first = joined[0]
             source = first + "".join(f" {self._join(c, keys)}" for c in joined[1:])
             order_col = q.mesures[0]
-        selects = [f"list_extract({_quote_list(MONTHS)}, {first}.mois) AS mois" if k == "mois"
-                   else f"{first}.{k}" for k in keys]
+        selects = [
+            f"list_extract({_quote_list(MONTHS)}, {first}.mois) AS mois" if k == "mois" else f"{first}.{k}"
+            for k in keys
+        ]
         sql = f"WITH {', '.join(ctes)} SELECT {', '.join(selects + outputs)} FROM {source}"
         if q.ordre:
             sql += f" ORDER BY {order_col} {q.ordre.upper()} NULLS LAST"
@@ -278,6 +314,7 @@ def normalize_filters(filters: dict[str, list[str]], catalog=None) -> dict[str, 
     Une valeur inconnue est laissée telle quelle : la vérification des valeurs (couche B)
     la refusera, comme dans le Text-to-SQL."""
     from src.semantic.catalog import get_catalog, normalize
+
     cat = catalog or get_catalog()
     exact = {(col, n): v for n, col, v in cat.entity_values}
     out: dict[str, list[str]] = {}
@@ -292,8 +329,12 @@ def normalize_filters(filters: dict[str, list[str]], catalog=None) -> dict[str, 
             elif dim == "poste_budgetaire":
                 v = exact.get(("budget_item", n)) or cat.budget_aliases.get(n) or v
             else:
-                col = {"campagne": "campaign_name", "evenement": "event_name", "compagnie": "airline_name",
-                       "ville_depart": "origin_city"}.get(dim)
+                col = {
+                    "campagne": "campaign_name",
+                    "evenement": "event_name",
+                    "compagnie": "airline_name",
+                    "ville_depart": "origin_city",
+                }.get(dim)
                 v = exact.get((col, n), v) if col else v
             fixed.append(v)
         out[dim] = list(dict.fromkeys(fixed))

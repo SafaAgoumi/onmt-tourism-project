@@ -43,8 +43,7 @@ class GuardRailResult:
 
 
 def _refuse(reason: str, message: str) -> GuardRailResult:
-    return GuardRailResult(is_allowed=False, refusal_reason=reason,
-                           refusal_message=f"Demande refusée : {message}")
+    return GuardRailResult(is_allowed=False, refusal_reason=reason, refusal_message=f"Demande refusée : {message}")
 
 
 def _fmt_years(years: Iterable[int]) -> str:
@@ -58,8 +57,8 @@ def _original(query_text: str, norm_phrase: str) -> str:
     target = norm_phrase.split()
     n = len(target)
     for i in range(len(words) - n + 1):
-        if [normalize(w) for w in words[i:i + n]] == target:
-            return " ".join(words[i:i + n])
+        if [normalize(w) for w in words[i : i + n]] == target:
+            return " ".join(words[i : i + n])
     return norm_phrase.title()
 
 
@@ -70,15 +69,38 @@ STRICT_PLACE_MARKERS = {"region", "ville", "province", "prefecture", "commune", 
 # Prépositions de lieu : une ville étrangère qui les suit est une demande territoriale.
 PLACE_PREPOSITIONS = {"a", "au", "aux", "dans", "de", "d", "du", "des", "depuis", "vers", "sur", "en", "pour"}
 # Vocabulaire aérien : une ville de départ des vols est alors légitime.
-AIR_CONTEXT = {"vol", "vols", "aerien", "aerienne", "aeriens", "aeriennes", "liaison", "liaisons",
-               "route", "routes", "siege", "sieges", "passager", "passagers", "depart", "provenance",
-               "compagnie", "compagnies", "connectivite", "ligne", "lignes", "load", "factor"}
+AIR_CONTEXT = {
+    "vol",
+    "vols",
+    "aerien",
+    "aerienne",
+    "aeriens",
+    "aeriennes",
+    "liaison",
+    "liaisons",
+    "route",
+    "routes",
+    "siege",
+    "sieges",
+    "passager",
+    "passagers",
+    "depart",
+    "provenance",
+    "compagnie",
+    "compagnies",
+    "connectivite",
+    "ligne",
+    "lignes",
+    "load",
+    "factor",
+}
 MASK = "_"
 
 
 # ==============================================================================
 # COUCHE A : la question
 # ==============================================================================
+
 
 class ScopeGuardRail:
     def __init__(self, catalog: DataCatalog | None = None):
@@ -115,15 +137,15 @@ class ScopeGuardRail:
 
     def _is_moroccan(self, tokens: Sequence[str], start: int) -> bool:
         for n in (3, 2, 1):
-            phrase = " ".join(tokens[start:start + n])
+            phrase = " ".join(tokens[start : start + n])
             if phrase in self.catalog.moroccan_places or phrase.split()[0] == MASK:
                 return True
         return False
 
     def _city_at(self, tokens: Sequence[str], start: int) -> str | None:
         for n in (3, 2, 1):
-            phrase = " ".join(tokens[start:start + n])
-            if len(tokens[start:start + n]) == n and phrase in self.catalog.world_cities and len(phrase) >= 4:
+            phrase = " ".join(tokens[start : start + n])
+            if len(tokens[start : start + n]) == n and phrase in self.catalog.world_cities and len(phrase) >= 4:
                 return phrase
         return None
 
@@ -137,9 +159,10 @@ class ScopeGuardRail:
         #    (sauf si elle fait partie du nom d'une entité réelle : « Ahead of CAN 2025 »)
         for i, tok in enumerate(tokens):
             if YEAR_RE.fullmatch(tok) and int(tok) not in cat.years and not self._year_belongs_to_entity(tokens, i):
-                return _refuse("ANNEE_HORS_PERIMETRE",
-                               f"l'année {tok} n'existe pas dans les données ; "
-                               f"l'entrepôt couvre {_fmt_years(cat.years)}.")
+                return _refuse(
+                    "ANNEE_HORS_PERIMETRE",
+                    f"l'année {tok} n'existe pas dans les données ; " f"l'entrepôt couvre {_fmt_years(cat.years)}.",
+                )
 
         # 2. On retire les entités nommées légitimes (événements, campagnes, compagnies,
         #    partenaires) puis les marchés suivis : ce qui reste ne doit citer aucun pays étranger.
@@ -156,10 +179,12 @@ class ScopeGuardRail:
             shown = single[:1] if single else matches[:3]
             if shown:
                 display = " / ".join(shown)
-                return _refuse("MARCHE_NON_SUIVI",
-                               f"le marché « {display} » ne fait pas partie des {len(cat.market_names)} "
-                               f"marchés émetteurs présents dans les données "
-                               f"({', '.join(cat.market_names)}).")
+                return _refuse(
+                    "MARCHE_NON_SUIVI",
+                    f"le marché « {display} » ne fait pas partie des {len(cat.market_names)} "
+                    f"marchés émetteurs présents dans les données "
+                    f"({', '.join(cat.market_names)}).",
+                )
 
         # 3. Territoires
         mtoks = masked.split()
@@ -171,32 +196,44 @@ class ScopeGuardRail:
                 j = i + 2
                 while j < len(mtoks) and mtoks[j] in {"la", "le", "l"}:
                     j += 1
-                if (j < len(mtoks) and not self._is_moroccan(mtoks, j) and not mtoks[j].isdigit()
-                        and mtoks[j] not in AIR_CONTEXT):
+                if (
+                    j < len(mtoks)
+                    and not self._is_moroccan(mtoks, j)
+                    and not mtoks[j].isdigit()
+                    and mtoks[j] not in AIR_CONTEXT
+                ):
                     candidate = mtoks[j]
                     if candidate in cat.world_cities or len(candidate) >= 4:
-                        return _refuse("TERRITOIRE_HORS_PERIMETRE",
-                                       f"« {_original(query_text, candidate)} » n'est pas l'une des "
-                                       f"{len(cat.region_names)} régions marocaines couvertes par les données.")
+                        return _refuse(
+                            "TERRITOIRE_HORS_PERIMETRE",
+                            f"« {_original(query_text, candidate)} » n'est pas l'une des "
+                            f"{len(cat.region_names)} régions marocaines couvertes par les données.",
+                        )
             # 3b. « à Lyon », « depuis Tokyo » : ville étrangère après une préposition de lieu
             if tok in PLACE_PREPOSITIONS:
                 city = self._city_at(mtoks, i + 1)
                 if city is None or self._is_moroccan(mtoks, i + 1):
                     continue
                 if air_context and city in cat.origin_cities:
-                    continue          # « vols au départ de Lyon » : liaison existante
+                    continue  # « vols au départ de Lyon » : liaison existante
                 if city in cat.origin_cities:
-                    return _refuse("VILLE_HORS_CONTEXTE",
-                                   f"« {_original(query_text, city)} » n'apparaît dans les données que comme ville de "
-                                   f"départ des vols vers le Maroc ; seuls les indicateurs de connectivité "
-                                   f"aérienne (vols, sièges, passagers) existent pour cette ville.")
+                    return _refuse(
+                        "VILLE_HORS_CONTEXTE",
+                        f"« {_original(query_text, city)} » n'apparaît dans les données que comme ville de "
+                        f"départ des vols vers le Maroc ; seuls les indicateurs de connectivité "
+                        f"aérienne (vols, sièges, passagers) existent pour cette ville.",
+                    )
                 if air_context:
-                    return _refuse("VILLE_ORIGINE_INCONNUE",
-                                   f"aucune liaison aérienne au départ de « {_original(query_text, city)} » "
-                                   f"n'existe dans les données de connectivité.")
-                return _refuse("TERRITOIRE_HORS_PERIMETRE",
-                               f"« {_original(query_text, city)} » n'est pas un territoire marocain ; les indicateurs "
-                               f"territoriaux couvrent les {len(cat.region_names)} régions du Royaume.")
+                    return _refuse(
+                        "VILLE_ORIGINE_INCONNUE",
+                        f"aucune liaison aérienne au départ de « {_original(query_text, city)} » "
+                        f"n'existe dans les données de connectivité.",
+                    )
+                return _refuse(
+                    "TERRITOIRE_HORS_PERIMETRE",
+                    f"« {_original(query_text, city)} » n'est pas un territoire marocain ; les indicateurs "
+                    f"territoriaux couvrent les {len(cat.region_names)} régions du Royaume.",
+                )
 
         return GuardRailResult(is_allowed=True)
 
@@ -205,12 +242,12 @@ class ScopeGuardRail:
 # COUCHE B : le SQL généré par le LLM
 # ==============================================================================
 
-_STRING_CMP = re.compile(
-    r"(?:\b\w+\.)?\b(\w+)\s*(=|<>|!=|\bi?like\b)\s*'((?:[^']|'')*)'", re.IGNORECASE)
+_STRING_CMP = re.compile(r"(?:\b\w+\.)?\b(\w+)\s*(=|<>|!=|\bi?like\b)\s*'((?:[^']|'')*)'", re.IGNORECASE)
 _IN_LIST = re.compile(r"(?:\b\w+\.)?\b(\w+)\s+in\s*\(([^()]*)\)", re.IGNORECASE)
 _YEAR_CMP = re.compile(
     r"(?:\byear\s*\(\s*[\w.]+\s*\)|(?:\b\w+\.)?\byear\b)\s*(=|>=|<=|>|<|in\s*\()\s*(\d{4}(?:\s*,\s*\d{4})*)",
-    re.IGNORECASE)
+    re.IGNORECASE,
+)
 _DATE_CMP = re.compile(r"(=|>=|<=|>|<|between|and)\s*'(\d{4})-\d{2}-\d{2}'", re.IGNORECASE)
 
 
@@ -231,7 +268,7 @@ class SQLGroundingCheck:
     def _value_exists(self, column: str, value: str, op: str) -> bool:
         values = self.catalog.categorical_values.get(column.lower())
         if values is None:
-            return True                       # colonne non catégorielle : rien à vérifier
+            return True  # colonne non catégorielle : rien à vérifier
         if op.lower() in ("like", "ilike"):
             rx = _like_to_regex(value.replace("''", "'"))
             return any(rx.match(v) for v in values)
@@ -248,13 +285,14 @@ class SQLGroundingCheck:
         avec la piste à renvoyer au LLM pour une seconde tentative."""
         elsewhere = [c for c in self.columns_containing(value) if c != col.lower()]
         if elsewhere:
-            r = _refuse("VALEUR_MAL_PLACEE",
-                        f"la valeur « {value} » n'existe pas dans la colonne {col}, "
-                        f"mais elle existe dans : {', '.join(elsewhere)}.")
+            r = _refuse(
+                "VALEUR_MAL_PLACEE",
+                f"la valeur « {value} » n'existe pas dans la colonne {col}, "
+                f"mais elle existe dans : {', '.join(elsewhere)}.",
+            )
             r.detected_entities = {"correctable": True}
             return r
-        return _refuse("VALEUR_INEXISTANTE",
-                       f"la valeur « {value} » n'existe pas dans la colonne {col} des données.")
+        return _refuse("VALEUR_INEXISTANTE", f"la valeur « {value} » n'existe pas dans la colonne {col} des données.")
 
     def check_sql(self, sql: str) -> GuardRailResult:
         cat = self.catalog
@@ -262,9 +300,13 @@ class SQLGroundingCheck:
             if op in ("<>", "!="):
                 continue
             if not self._value_exists(col, value, op):
-                return self._missing_value(col, value) if op == "=" else _refuse(
-                    "VALEUR_INEXISTANTE",
-                    f"la valeur « {value} » n'existe pas dans la colonne {col} des données.")
+                return (
+                    self._missing_value(col, value)
+                    if op == "="
+                    else _refuse(
+                        "VALEUR_INEXISTANTE", f"la valeur « {value} » n'existe pas dans la colonne {col} des données."
+                    )
+                )
         for col, items in _IN_LIST.findall(sql):
             for value in re.findall(r"'((?:[^']|'')*)'", items):
                 if not self._value_exists(col, value, "="):
@@ -273,24 +315,29 @@ class SQLGroundingCheck:
         # en bornes de plage (date < '2025-01-01'), il suffit qu'une borne tombe dans le périmètre.
         exact, bounds = [], []
         for op, grp in _YEAR_CMP.findall(sql):
-            (exact if op.strip().lower() in ("=", "in (", "in(") or op.lower().startswith("in")
-             else bounds).extend(int(y) for y in re.findall(r"\d{4}", grp))
+            (exact if op.strip().lower() in ("=", "in (", "in(") or op.lower().startswith("in") else bounds).extend(
+                int(y) for y in re.findall(r"\d{4}", grp)
+            )
         for op, y in _DATE_CMP.findall(sql):
             (exact if op == "=" else bounds).append(int(y))
         for y in exact:
             if y not in cat.years:
-                return _refuse("ANNEE_HORS_PERIMETRE",
-                               f"la requête porte sur {y}, absente des données ({_fmt_years(cat.years)}).")
+                return _refuse(
+                    "ANNEE_HORS_PERIMETRE", f"la requête porte sur {y}, absente des données ({_fmt_years(cat.years)})."
+                )
         if bounds and not any(min(cat.years) <= y <= max(cat.years) for y in bounds):
-            return _refuse("ANNEE_HORS_PERIMETRE",
-                           f"la période demandée ({', '.join(map(str, sorted(set(bounds))))}) est hors des "
-                           f"données ({_fmt_years(cat.years)}).")
+            return _refuse(
+                "ANNEE_HORS_PERIMETRE",
+                f"la période demandée ({', '.join(map(str, sorted(set(bounds))))}) est hors des "
+                f"données ({_fmt_years(cat.years)}).",
+            )
         return GuardRailResult(is_allowed=True)
 
 
 # ==============================================================================
 # COUCHE C : le résultat
 # ==============================================================================
+
 
 def check_result(rows: list[Sequence[Any]]) -> GuardRailResult:
     if not rows:

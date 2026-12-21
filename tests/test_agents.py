@@ -65,8 +65,7 @@ class AgentsTestCase(unittest.TestCase):
 
 
 class TestVerification(unittest.TestCase):
-    FAITS = ("Campagnes : 401 600 000 MAD investis (ROI de 9,00)",
-             "Arrivées : 1 174 112 (+33,0 %)")
+    FAITS = ("Campagnes : 401 600 000 MAD investis (ROI de 9,00)", "Arrivées : 1 174 112 (+33,0 %)")
 
     def test_chiffres_recopies_ou_arrondis_acceptes(self):
         texte = "401,6 millions de MAD, ROI de 9, 1 174 112 arrivées (environ 1,2 million), +33 %."
@@ -116,8 +115,9 @@ class TestExperts(AgentsTestCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        cls.res = Orchestrateur(llm=FauxModele(["marches", "budget"], fidele), rbac=cls.rbac,
-                                audit=cls.audit).analyser(Q_ALLEMAGNE, DG)
+        cls.res = Orchestrateur(llm=FauxModele(["marches", "budget"], fidele), rbac=cls.rbac, audit=cls.audit).analyser(
+            Q_ALLEMAGNE, DG
+        )
 
     def test_experts_du_plan_en_parallele_puis_synthese(self):
         self.assertEqual(self.res["status"], "SUCCESS")
@@ -128,7 +128,7 @@ class TestExperts(AgentsTestCase):
 
     def test_memes_chiffres_que_la_couche_kpi(self):
         sql = MetricCompiler().compile(MetricQuery(["arrivees"], annees=[2023], filtres={"marche": ["MKT04"]}))
-        (attendu,), = self.rbac.execute_query(sql, DG, audit_logger=self.audit)
+        ((attendu,),) = self.rbac.execute_query(sql, DG, audit_logger=self.audit)
         premier = self.res["experts"][0]["faits"][0]
         self.assertIn(fmt_nombre(float(attendu)), premier["texte"])
         self.assertTrue(premier["sql"] and premier["formules"])
@@ -142,14 +142,18 @@ class TestExperts(AgentsTestCase):
         logs = self.audit.get_recent_logs(100)
         analyse = [e for e in logs if e["action_type"] == "ANALYSE_MULTI_AGENTS"]
         self.assertTrue(analyse)
-        self.assertTrue(any((e["prompt_text"] or "").startswith("Analyse [budget]")
-                            for e in logs if e["action_type"] == "SQL_QUERY"))
+        self.assertTrue(
+            any(
+                (e["prompt_text"] or "").startswith("Analyse [budget]") for e in logs if e["action_type"] == "SQL_QUERY"
+            )
+        )
 
 
 class TestSynthese(AgentsTestCase):
     def test_chiffre_invente_texte_ecarte(self):
         res = self.orch(FauxModele(["marches"], lambda f: "Les arrivées ont atteint 99 999 999.")).analyser(
-            "Marché allemand en 2023 ?", DG)
+            "Marché allemand en 2023 ?", DG
+        )
         s = res["synthese"]
         self.assertEqual(s["redigee_par"], "regles")
         self.assertIn("99 999 999", s["rejet"])
@@ -197,8 +201,9 @@ class TestProfils(AgentsTestCase):
         res = self.orch().analyser("Saisonnalité à Marrakech en 2023", SOUSS)
         self.assertEqual(res["status"], "AUCUN_RESULTAT")
         self.assertTrue(all(r["refus"] for r in res["experts"]))
-        self.assertTrue(any(e["action_type"] == "BLOCKED_RBAC" and e["user_id"] == "souss"
-                            for e in self.audit.get_recent_logs(20)))
+        self.assertTrue(
+            any(e["action_type"] == "BLOCKED_RBAC" and e["user_id"] == "souss" for e in self.audit.get_recent_logs(20))
+        )
 
     def test_analyste_sans_budget_mais_avec_campagnes(self):
         res = self.orch().analyser("Rentabilité des campagnes 2023", ANALYSTE)
@@ -206,7 +211,7 @@ class TestProfils(AgentsTestCase):
         self.assertFalse(budget["refus"])
         textes = " ".join(f["texte"] for f in budget["faits"])
         self.assertIn("ROI", textes)
-        self.assertNotIn("alloués", textes)          # fact_budget interdit à l'analyste
+        self.assertNotIn("alloués", textes)  # fact_budget interdit à l'analyste
         self.assertFalse(re.search(r"par touriste", textes))
 
 

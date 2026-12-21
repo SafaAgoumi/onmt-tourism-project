@@ -17,17 +17,36 @@ from dataclasses import dataclass
 
 from src.semantic.catalog import DataCatalog, contains_phrase, get_catalog, normalize, word_matches_name
 
-BUDGET_CONTEXT = {"budget", "budgets", "budgetaire", "budgetaires", "poste", "postes", "alloue", "allouee",
-                  "alloues", "engage", "engagee", "engages", "depense", "depenses", "dotation", "execution",
-                  "enveloppe", "investissement", "investi", "investis"}
+BUDGET_CONTEXT = {
+    "budget",
+    "budgets",
+    "budgetaire",
+    "budgetaires",
+    "poste",
+    "postes",
+    "alloue",
+    "allouee",
+    "alloues",
+    "engage",
+    "engagee",
+    "engages",
+    "depense",
+    "depenses",
+    "dotation",
+    "execution",
+    "enveloppe",
+    "investissement",
+    "investi",
+    "investis",
+}
 
 
 @dataclass(frozen=True)
 class EntityHint:
-    mention: str      # tel qu'écrit par l'utilisateur
-    column: str       # colonne SQL à filtrer
-    value: str        # valeur exacte présente dans l'entrepôt
-    label: str        # libellé lisible
+    mention: str  # tel qu'écrit par l'utilisateur
+    column: str  # colonne SQL à filtrer
+    value: str  # valeur exacte présente dans l'entrepôt
+    label: str  # libellé lisible
 
     def as_prompt_line(self) -> str:
         return f"- « {self.mention} » -> {self.column} = '{self.value}' ({self.label})"
@@ -35,11 +54,12 @@ class EntityHint:
 
 def _original(question: str, norm_phrase: str) -> str:
     import re
+
     words = re.findall(r"\w+", question)
     target = norm_phrase.split()
     for i in range(len(words) - len(target) + 1):
-        if [normalize(w) for w in words[i:i + len(target)]] == target:
-            return " ".join(words[i:i + len(target)])
+        if [normalize(w) for w in words[i : i + len(target)]] == target:
+            return " ".join(words[i : i + len(target)])
     return norm_phrase
 
 
@@ -109,5 +129,4 @@ def _drop_nested(hints: list[EntityHint]) -> list[EntityHint]:
     ce n'est pas une ville de départ ; dans « Terre de Lumière - France Printemps »,
     « France » fait partie du nom de la campagne, ce n'est pas un marché à filtrer."""
     norms = [normalize(h.mention) for h in hints]
-    return [h for h, n in zip(hints, norms)
-            if not any(len(o) > len(n) and contains_phrase(o, n) for o in norms)]
+    return [h for h, n in zip(hints, norms) if not any(len(o) > len(n) and contains_phrase(o, n) for o in norms)]

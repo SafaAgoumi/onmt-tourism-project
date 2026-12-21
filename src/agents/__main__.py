@@ -1,8 +1,8 @@
 """Analyse approfondie en ligne de commande (experts métier + synthèse COMEX).
 
-    python -m src.agents "Comment se porte le marché allemand en 2023 ?"
-    python -m src.agents "Saisonnalité à Agadir" --role Regional --region REG09
-    python -m src.agents "Bilan 2024" --sans-modele       # plan et synthèse par règles
+python -m src.agents "Comment se porte le marché allemand en 2023 ?"
+python -m src.agents "Saisonnalité à Agadir" --role Regional --region REG09
+python -m src.agents "Bilan 2024" --sans-modele       # plan et synthèse par règles
 """
 
 import argparse
@@ -25,6 +25,7 @@ def main(argv=None):
     llm = None
     if not args.sans_modele:
         from src.llm.client import get_llm_client
+
         llm = get_llm_client()
     res = Orchestrateur(llm=llm).analyser(args.question, UserContext(args.utilisateur, args.role, args.region))
     if args.json:
@@ -38,7 +39,9 @@ def main(argv=None):
             print(f"- {f['texte']}")
         for m in r["remarques"]:
             print(f"  ({m})")
-    print(f"\n## Synthèse ({'modèle, chiffres vérifiés' if (res['synthese'] or {}).get('redigee_par') == 'modele' else 'règles'})")
+    print(
+        f"\n## Synthèse ({'modèle, chiffres vérifiés' if (res['synthese'] or {}).get('redigee_par') == 'modele' else 'règles'})"
+    )
     print(res["answer"])
     print(f"\n{res['duree_s']} s")
 

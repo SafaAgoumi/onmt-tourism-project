@@ -32,23 +32,55 @@ DEFAULT_DB_PATH = BASE_DIR / "data" / "warehouse.duckdb"
 GLOSSARY_PATH = BASE_DIR / "src" / "semantic" / "glossary.yaml"
 DATA_FILES_DIR = "data/synthetic"
 
-MONTHS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août",
-          "septembre", "octobre", "novembre", "décembre"]
+MONTHS = [
+    "janvier",
+    "février",
+    "mars",
+    "avril",
+    "mai",
+    "juin",
+    "juillet",
+    "août",
+    "septembre",
+    "octobre",
+    "novembre",
+    "décembre",
+]
 FUNCTION_LABELS = {"SUM": "somme", "AVG": "moyenne", "COUNT": "nombre", "MIN": "minimum", "MAX": "maximum"}
-FILTER_LABELS = {"region_id": "région", "target_region_id": "région ciblée", "focus_region": "région ciblée",
-                 "market_id": "marché", "target_market_id": "marché ciblé", "budget_item": "poste budgétaire",
-                 "campaign_name": "campagne", "event_name": "événement", "partner_name": "partenaire",
-                 "airline_name": "compagnie", "origin_city": "ville de départ", "destination_city": "ville d'arrivée",
-                 "status": "statut", "year": "année", "market_code": "marché (code)", "market_name": "marché",
-                 "region_name": "région", "region_code": "région (code)", "destination_airport": "aéroport d'arrivée",
-                 "origin_airport": "aéroport de départ", "campaign_id": "campagne (identifiant)",
-                 "partnership_id": "partenariat (identifiant)", "channel": "canal", "event_type": "type d'événement",
-                 "destination_type": "type de destination", "season": "saison", "quarter": "trimestre"}
+FILTER_LABELS = {
+    "region_id": "région",
+    "target_region_id": "région ciblée",
+    "focus_region": "région ciblée",
+    "market_id": "marché",
+    "target_market_id": "marché ciblé",
+    "budget_item": "poste budgétaire",
+    "campaign_name": "campagne",
+    "event_name": "événement",
+    "partner_name": "partenaire",
+    "airline_name": "compagnie",
+    "origin_city": "ville de départ",
+    "destination_city": "ville d'arrivée",
+    "status": "statut",
+    "year": "année",
+    "market_code": "marché (code)",
+    "market_name": "marché",
+    "region_name": "région",
+    "region_code": "région (code)",
+    "destination_airport": "aéroport d'arrivée",
+    "origin_airport": "aéroport de départ",
+    "campaign_id": "campagne (identifiant)",
+    "partnership_id": "partenariat (identifiant)",
+    "channel": "canal",
+    "event_type": "type d'événement",
+    "destination_type": "type de destination",
+    "season": "saison",
+    "quarter": "trimestre",
+}
 
 
 @dataclass
 class Provenance:
-    tables: list[dict[str, str]] = field(default_factory=list)    # {table, module, fichier}
+    tables: list[dict[str, str]] = field(default_factory=list)  # {table, module, fichier}
     columns: list[str] = field(default_factory=list)
     filters: list[str] = field(default_factory=list)
     formulas: list[dict[str, str]] = field(default_factory=list)  # {nom, expression}
@@ -72,13 +104,16 @@ class Provenance:
 # Référentiels : schéma de l'entrepôt, modules, libellés de colonnes
 # ------------------------------------------------------------------------------
 
+
 @lru_cache(maxsize=4)
 def _schema(db_path: str) -> dict[str, list[str]]:
     con = duckdb.connect(db_path, read_only=True)
     try:
         out: dict[str, list[str]] = {}
-        for t, c in con.execute("SELECT table_name, column_name FROM information_schema.columns "
-                                "WHERE table_schema = 'main' ORDER BY table_name, ordinal_position").fetchall():
+        for t, c in con.execute(
+            "SELECT table_name, column_name FROM information_schema.columns "
+            "WHERE table_schema = 'main' ORDER BY table_name, ordinal_position"
+        ).fetchall():
             out.setdefault(t, []).append(c)
         return out
     finally:
@@ -93,12 +128,14 @@ def _modules() -> dict[str, str]:
 
 def _column_label(column: str) -> str:
     from src.llm.prompts import COLUMN_NOTES
+
     return COLUMN_NOTES.get(column, column.replace("_", " "))
 
 
 # ------------------------------------------------------------------------------
 # Analyse du SQL
 # ------------------------------------------------------------------------------
+
 
 def _strip_strings_and_comments(sql: str) -> str:
     sql = re.sub(r"--[^\n]*", " ", sql)
@@ -129,7 +166,8 @@ def _filters(sql: str, cat: DataCatalog) -> list[str]:
             out.append(text)
 
     for col, op, val in re.findall(
-            r"(?:\b\w+\.)?\b(\w+)\s*(=|<>|!=|\bI?LIKE\b)\s*'((?:[^']|'')*)'", no_comments, re.IGNORECASE):
+        r"(?:\b\w+\.)?\b(\w+)\s*(=|<>|!=|\bI?LIKE\b)\s*'((?:[^']|'')*)'", no_comments, re.IGNORECASE
+    ):
         if re.fullmatch(r"\d{4}-\d{2}-\d{2}", val):
             continue
         label = FILTER_LABELS.get(col.lower(), col)
@@ -139,8 +177,11 @@ def _filters(sql: str, cat: DataCatalog) -> list[str]:
     for col, items in re.findall(r"(?:\b\w+\.)?\b(\w+)\s+IN\s*\(([^()]*'[^()]*)\)", no_comments, re.IGNORECASE):
         vals = [_value_label(col.lower(), v, cat) for v in re.findall(r"'((?:[^']|'')*)'", items)]
         add(f"{FILTER_LABELS.get(col.lower(), col)} ∈ {', '.join(vals)}")
-    for fn, op, vals in re.findall(r"\b(YEAR|MONTH|QUARTER)\s*\(\s*[\w.]+\s*\)\s*(=|>=|<=|>|<|IN)\s*\(?\s*"
-                                   r"(\d+(?:\s*,\s*\d+)*)", no_comments, re.IGNORECASE):
+    for fn, op, vals in re.findall(
+        r"\b(YEAR|MONTH|QUARTER)\s*\(\s*[\w.]+\s*\)\s*(=|>=|<=|>|<|IN)\s*\(?\s*" r"(\d+(?:\s*,\s*\d+)*)",
+        no_comments,
+        re.IGNORECASE,
+    ):
         nums = [int(v) for v in re.findall(r"\d+", vals)]
         fn = fn.upper()
         if fn == "YEAR":
@@ -153,10 +194,16 @@ def _filters(sql: str, cat: DataCatalog) -> list[str]:
         add(f"{label} {sign} {', '.join(shown)}")
     for op, val in re.findall(r"(?:\b\w+\.)?\byear\s*(=|>=|<=|>|<)\s*(\d{4})", no_comments, re.IGNORECASE):
         add(f"année {op} {val}")
-    for col, op, val in re.findall(r"(?:\b\w+\.)?\b(\w+)\s*(>=|<=|>|<)\s*'(\d{4}-\d{2}-\d{2})'", no_comments, re.IGNORECASE):
+    for col, op, val in re.findall(
+        r"(?:\b\w+\.)?\b(\w+)\s*(>=|<=|>|<)\s*'(\d{4}-\d{2}-\d{2})'", no_comments, re.IGNORECASE
+    ):
         add(f"{col} {op} {val}")
-    for col, op, val in re.findall(r"(?:\b\w+\.)?\b(\w+)\s*(>=|<=|>|<)\s*(\d+(?:\.\d+)?)\b", no_comments, re.IGNORECASE):
-        if col.lower() not in ("year",) and not re.search(rf"\b(YEAR|MONTH|QUARTER)\s*\(\s*[\w.]*{col}", no_comments, re.IGNORECASE):
+    for col, op, val in re.findall(
+        r"(?:\b\w+\.)?\b(\w+)\s*(>=|<=|>|<)\s*(\d+(?:\.\d+)?)\b", no_comments, re.IGNORECASE
+    ):
+        if col.lower() not in ("year",) and not re.search(
+            rf"\b(YEAR|MONTH|QUARTER)\s*\(\s*[\w.]*{col}", no_comments, re.IGNORECASE
+        ):
             add(f"{_column_label(col)} {op} {val}")
     return out
 
@@ -178,15 +225,15 @@ def _unwrap(expr: str, fn: str) -> str:
             elif c == "," and depth == 1 and comma is None:
                 comma = i
             i += 1
-        first = expr[start:comma if comma is not None else i - 1]
-        expr = expr[:m.start()] + first.strip() + expr[i:]
+        first = expr[start : comma if comma is not None else i - 1]
+        expr = expr[: m.start()] + first.strip() + expr[i:]
 
 
 def _humanize(expr: str, columns: set) -> str:
     for fn in ("ROUND", "NULLIF", "COALESCE"):
         expr = _unwrap(expr, fn)
-    expr = re.sub(r"\b[A-Za-z_]\w*\.([A-Za-z_]\w*)\b", r"\1", expr)     # a.col -> col (pas « 100.0 »)
-    expr = re.sub(r"\s*\*\s*1\.0\b", "", expr)                          # conversion en décimal
+    expr = re.sub(r"\b[A-Za-z_]\w*\.([A-Za-z_]\w*)\b", r"\1", expr)  # a.col -> col (pas « 100.0 »)
+    expr = re.sub(r"\s*\*\s*1\.0\b", "", expr)  # conversion en décimal
     expr = re.sub(r"\bCOUNT\s*\(\s*DISTINCT\s+(\w+)\s*\)", r"nombre distinct(\1)", expr, flags=re.IGNORECASE)
     expr = re.sub(r"\bCOUNT\s*\(\s*\*\s*\)", "nombre de lignes", expr, flags=re.IGNORECASE)
     for fn, label in FUNCTION_LABELS.items():
@@ -200,7 +247,7 @@ def _formulas(sql: str, columns: set) -> list[dict[str, str]]:
     original = re.sub(r"--[^\n]*", lambda m: " " * len(m.group(0)), sql)
     s = _mask_strings(sql)
     out: list[dict[str, str]] = []
-    renames: dict[str, str] = {}          # « est_revenue_generated_mad AS rev » : rev -> son libellé
+    renames: dict[str, str] = {}  # « est_revenue_generated_mad AS rev » : rev -> son libellé
     for m in re.finditer(r"\bAS\s+(\w+)\b", s, re.IGNORECASE):
         j, depth = m.start() - 1, 0
         while j >= 0:
@@ -211,11 +258,16 @@ def _formulas(sql: str, columns: set) -> list[dict[str, str]]:
                 if depth == 0:
                     break
                 depth -= 1
-            elif c == "," and depth == 0 or depth == 0 and re.search(r"\b(SELECT|DISTINCT)\s*$", s[max(0, j - 9):j + 1], re.IGNORECASE):
+            elif (
+                c == ","
+                and depth == 0
+                or depth == 0
+                and re.search(r"\b(SELECT|DISTINCT)\s*$", s[max(0, j - 9) : j + 1], re.IGNORECASE)
+            ):
                 break
             j -= 1
-        masked = s[j + 1:m.start()].strip()
-        expr = re.sub(r"^(SELECT|DISTINCT)\b", "", original[j + 1:m.start()].strip(), flags=re.IGNORECASE).strip()
+        masked = s[j + 1 : m.start()].strip()
+        expr = re.sub(r"^(SELECT|DISTINCT)\b", "", original[j + 1 : m.start()].strip(), flags=re.IGNORECASE).strip()
         plain = re.fullmatch(r"(?:SELECT\s+|DISTINCT\s+)?(?:[A-Za-z_]\w*\.)?(\w+)", masked, re.IGNORECASE)
         if plain and plain.group(1) in columns:
             renames[m.group(1)] = _column_label(plain.group(1))
@@ -227,8 +279,9 @@ def _formulas(sql: str, columns: set) -> list[dict[str, str]]:
     return _inline_intermediates(out, renames)
 
 
-def _inline_intermediates(formulas: list[dict[str, str]],
-                          renames: dict[str, str] | None = None) -> list[dict[str, str]]:
+def _inline_intermediates(
+    formulas: list[dict[str, str]], renames: dict[str, str] | None = None
+) -> list[dict[str, str]]:
     """« nights_per_arrival = n / a » avec n = somme(nuitées) : on remplace n et a par leur
     définition, puis on ne garde que les formules finales (celles qu'aucune autre n'utilise)."""
     used = set()
@@ -245,8 +298,7 @@ def _inline_intermediates(formulas: list[dict[str, str]],
     return [f for f in formulas if f["nom"] not in used]
 
 
-def explain_sql(sql: str, catalog: DataCatalog | None = None,
-                db_path: Path | None = None) -> Provenance:
+def explain_sql(sql: str, catalog: DataCatalog | None = None, db_path: Path | None = None) -> Provenance:
     """Sources, champs, filtres et formules d'une requête SQL exécutée."""
     cat = catalog or get_catalog()
     schema = _schema(str(db_path or DEFAULT_DB_PATH))
@@ -262,8 +314,9 @@ def explain_sql(sql: str, catalog: DataCatalog | None = None,
         if word in columns_known and word not in columns:
             columns.append(word)
     return Provenance(
-        tables=[{"table": t, "module": modules.get(t, "?"), "fichier": f"{DATA_FILES_DIR}/{t}.parquet"}
-                for t in tables],
+        tables=[
+            {"table": t, "module": modules.get(t, "?"), "fichier": f"{DATA_FILES_DIR}/{t}.parquet"} for t in tables
+        ],
         columns=columns,
         filters=_filters(sql, cat),
         formulas=_formulas(sql, columns_known),

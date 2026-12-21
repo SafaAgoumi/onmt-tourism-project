@@ -28,8 +28,8 @@ class TestNormalisationEtGentiles(unittest.TestCase):
         self.assertTrue(word_matches_name("suedois", "suede"))
 
     def test_pas_de_faux_gentile(self):
-        self.assertFalse(word_matches_name("indique", "inde"))      # verbe « indiquer »
-        self.assertFalse(word_matches_name("indice", "inde"))       # « indice de Herfindahl »
+        self.assertFalse(word_matches_name("indique", "inde"))  # verbe « indiquer »
+        self.assertFalse(word_matches_name("indice", "inde"))  # « indice de Herfindahl »
         self.assertFalse(word_matches_name("maltraitance", "malte"))
 
 
@@ -109,26 +109,28 @@ class TestCoucheB(unittest.TestCase):
         self.assertEqual(r.refusal_reason, "VALEUR_INEXISTANTE")
 
     def test_like_inexistant_et_existant(self):
-        self.assertFalse(self.b.check_sql(
-            "SELECT * FROM fact_budget WHERE budget_item LIKE '%Sous-marins%'").is_allowed)
-        self.assertTrue(self.b.check_sql(
-            "SELECT * FROM fact_budget WHERE budget_item ILIKE '%salons%'").is_allowed)
+        self.assertFalse(
+            self.b.check_sql("SELECT * FROM fact_budget WHERE budget_item LIKE '%Sous-marins%'").is_allowed
+        )
+        self.assertTrue(self.b.check_sql("SELECT * FROM fact_budget WHERE budget_item ILIKE '%salons%'").is_allowed)
 
     def test_valeur_existante_insensible_casse_accents(self):
-        self.assertTrue(self.b.check_sql(
-            "SELECT * FROM dim_market WHERE market_name = 'etats-unis'").is_allowed)
+        self.assertTrue(self.b.check_sql("SELECT * FROM dim_market WHERE market_name = 'etats-unis'").is_allowed)
 
     def test_annees(self):
         self.assertFalse(self.b.check_sql("SELECT * FROM fact_arrivals WHERE YEAR(date) = 2026").is_allowed)
-        self.assertTrue(self.b.check_sql(
-            "SELECT * FROM fact_arrivals WHERE date >= '2023-01-01' AND date < '2025-01-01'").is_allowed)
+        self.assertTrue(
+            self.b.check_sql(
+                "SELECT * FROM fact_arrivals WHERE date >= '2023-01-01' AND date < '2025-01-01'"
+            ).is_allowed
+        )
 
 
 class TestCoucheC(unittest.TestCase):
     def test_resultats(self):
         self.assertFalse(check_result([]).is_allowed)
         self.assertFalse(check_result([(None,)]).is_allowed)
-        self.assertTrue(check_result([(0,)]).is_allowed)        # un vrai zéro reste une réponse
+        self.assertTrue(check_result([(0,)]).is_allowed)  # un vrai zéro reste une réponse
         self.assertTrue(check_result([("France", 4_710_787)]).is_allowed)
 
 

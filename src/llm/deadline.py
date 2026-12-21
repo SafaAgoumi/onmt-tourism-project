@@ -46,7 +46,7 @@ class DeadlineLLM(BaseLLMClient):
         if callable(getattr(inner, "generate_json", None)):
             self.generate_json = self._generate_json
 
-    def __getattr__(self, name: str) -> Any:          # model, is_available, preload...
+    def __getattr__(self, name: str) -> Any:  # model, is_available, preload...
         if name == "inner":
             raise AttributeError(name)
         return getattr(self.inner, name)
@@ -86,7 +86,7 @@ class DeadlineLLM(BaseLLMClient):
         try:
             return fn(*args, **kwargs)
         except Exception:
-            self._remaining()            # délai épuisé pendant l'appel : QuestionTimeout
+            self._remaining()  # délai épuisé pendant l'appel : QuestionTimeout
             raise
 
     def generate(self, prompt: str, temperature: float = 0.0) -> str:

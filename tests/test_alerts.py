@@ -67,9 +67,9 @@ class TestEntrepot(unittest.TestCase):
 
     def test_baisse_generale_signalee_au_niveau_national(self):
         allemagne = [a for a in self.alerts if a.perimetre.get("market_id") == "MKT04"]
-        self.assertEqual(len(allemagne), 1)                         # pas 12 alertes régionales
+        self.assertEqual(len(allemagne), 1)  # pas 12 alertes régionales
         self.assertEqual(allemagne[0].perimetre, {"market_id": "MKT04"})
-        self.assertEqual(allemagne[0].mois, ["2024-01", "2024-02", "2024-03"])   # un seul épisode
+        self.assertEqual(allemagne[0].mois, ["2024-01", "2024-02", "2024-03"])  # un seul épisode
 
     def test_hausse_locale_signalee_au_niveau_detaille(self):
         uk = [a for a in self.alerts if a.perimetre.get("market_id") == "MKT03"]
@@ -127,6 +127,7 @@ class TestNiveauExplicatif(unittest.TestCase):
         parent = Detector("p", "V", "t", "SUM(v)", None, ("market_id",))
         child = Detector("c", "V", "t", "SUM(v)", None, ("market_id", "region_id"))
         from src.monitoring.alerts import Cell
+
         p = Cell(parent, {"market_id": "M"}, 2024, 1, 85, 100, -0.15)
         c1 = Cell(child, {"market_id": "M", "region_id": "R1"}, 2024, 1, 8.4, 10, -0.16)
         local = Cell(child, {"market_id": "N", "region_id": "R1"}, 2024, 1, 13, 10, 0.30)

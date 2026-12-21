@@ -69,8 +69,15 @@ def main():
         if not r["couvert"]:
             print(f"  - {r['id']} : {r['raison']}")
     out = BASE_DIR / "eval" / "results" / "kpi_eval.json"
-    out.write_text(json.dumps({"couverture": len(covered), "total": len(rows), "exactes": len(exact),
-                               "details": rows}, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
+    out.write_text(
+        json.dumps(
+            {"couverture": len(covered), "total": len(rows), "exactes": len(exact), "details": rows},
+            ensure_ascii=False,
+            indent=2,
+            default=str,
+        ),
+        encoding="utf-8",
+    )
     print(f"\nRapport : {out.relative_to(BASE_DIR)}")
 
 

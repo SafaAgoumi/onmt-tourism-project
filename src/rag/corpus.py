@@ -25,19 +25,21 @@ from src.semantic.catalog import normalize
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 SEMANTIC_DIR = BASE_DIR / "src" / "semantic"
-DOCS = [BASE_DIR / "docs" / "cahier_des_charges_pedagogique.md",
-        BASE_DIR / "docs" / "architecture.md",
-        BASE_DIR / "README.md"]
+DOCS = [
+    BASE_DIR / "docs" / "cahier_des_charges_pedagogique.md",
+    BASE_DIR / "docs" / "architecture.md",
+    BASE_DIR / "README.md",
+]
 DEFAULT_DB = BASE_DIR / "data" / "warehouse.duckdb"
 
 
 @dataclass
 class Chunk:
     id: str
-    kind: str          # kpi | table | glossaire | doc
+    kind: str  # kpi | table | glossaire | doc
     title: str
     text: str
-    source: str        # fichier (et section) d'origine, relatif au projet
+    source: str  # fichier (et section) d'origine, relatif au projet
     meta: dict[str, str] = field(default_factory=dict)
 
 
@@ -50,17 +52,26 @@ def kpi_chunks() -> list[Chunk]:
     data = yaml.safe_load(path.read_text(encoding="utf-8"))
     out = []
     for k in data.get("kpis", []):
-        lines = [(f"KPI {k.get('name')} (code {k.get('code')}), catégorie {k.get('category')}, "
-                  f"unité {k.get('unit')}."),
-                 f"Définition : {k.get('description', '')}",
-                 f"Formule : {k.get('formula', '')}"]
+        lines = [
+            (f"KPI {k.get('name')} (code {k.get('code')}), catégorie {k.get('category')}, " f"unité {k.get('unit')}."),
+            f"Définition : {k.get('description', '')}",
+            f"Formule : {k.get('formula', '')}",
+        ]
         if k.get("sql_template"):
             lines.append("Calcul SQL : " + " ".join(str(k["sql_template"]).split()))
         if k.get("benchmark_thresholds"):
             seuils = ", ".join(f"{n} = {v}" for n, v in k["benchmark_thresholds"].items())
             lines.append(f"Seuils de référence : {seuils}")
-        out.append(Chunk(f"kpi:{k['id']}", "kpi", k.get("name", k["id"]), "\n".join(lines),
-                         f"{_rel(path)} ({k['id']})", {"category": str(k.get("category", ""))}))
+        out.append(
+            Chunk(
+                f"kpi:{k['id']}",
+                "kpi",
+                k.get("name", k["id"]),
+                "\n".join(lines),
+                f"{_rel(path)} ({k['id']})",
+                {"category": str(k.get("category", ""))},
+            )
+        )
     return out
 
 
@@ -71,8 +82,10 @@ def table_chunks(db_path: Path = DEFAULT_DB) -> list[Chunk]:
     modules = glossary.get("modules", {})
     con = duckdb.connect(str(db_path), read_only=True)
     try:
-        cols = con.execute("SELECT table_name, column_name, data_type FROM information_schema.columns "
-                           "WHERE table_schema = 'main' ORDER BY table_name, ordinal_position").fetchall()
+        cols = con.execute(
+            "SELECT table_name, column_name, data_type FROM information_schema.columns "
+            "WHERE table_schema = 'main' ORDER BY table_name, ordinal_position"
+        ).fetchall()
     finally:
         con.close()
     by_table: dict[str, list[str]] = {}
@@ -81,10 +94,20 @@ def table_chunks(db_path: Path = DEFAULT_DB) -> list[Chunk]:
         by_table.setdefault(t, []).append(f"{c} ({dtype}{' : ' + note if note else ''})")
     out = []
     for t, columns in by_table.items():
-        text = (f"Table {t} : {TABLE_NOTES.get(t, '')}. Module {modules.get(t, '?')}, "
-                f"fichier data/synthetic/{t}.parquet.\nColonnes : " + "; ".join(columns))
-        out.append(Chunk(f"table:{t}", "table", f"Table {t}", text,
-                         f"entrepôt DuckDB ({t})", {"table": t, "module": modules.get(t, "")}))
+        text = (
+            f"Table {t} : {TABLE_NOTES.get(t, '')}. Module {modules.get(t, '?')}, "
+            f"fichier data/synthetic/{t}.parquet.\nColonnes : " + "; ".join(columns)
+        )
+        out.append(
+            Chunk(
+                f"table:{t}",
+                "table",
+                f"Table {t}",
+                text,
+                f"entrepôt DuckDB ({t})",
+                {"table": t, "module": modules.get(t, "")},
+            )
+        )
     return out
 
 
@@ -95,10 +118,11 @@ def glossary_chunks() -> list[Chunk]:
     for name, ent in (data.get("entities") or {}).items():
         mapping = ent.get("mapping") or {}
         pairs = ", ".join(f"{k} → {v}" for k, v in mapping.items()) if isinstance(mapping, dict) else str(mapping)
-        text = (f"{ent.get('description', name)} (table {ent.get('table', '?')}, "
-                f"colonne {ent.get('id_column', '?')}).\nCorrespondances : {pairs}")
-        out.append(Chunk(f"glossaire:{name}", "glossaire", f"Glossaire : {name}", text,
-                         f"{_rel(path)} ({name})"))
+        text = (
+            f"{ent.get('description', name)} (table {ent.get('table', '?')}, "
+            f"colonne {ent.get('id_column', '?')}).\nCorrespondances : {pairs}"
+        )
+        out.append(Chunk(f"glossaire:{name}", "glossaire", f"Glossaire : {name}", text, f"{_rel(path)} ({name})"))
     return out
 
 
@@ -109,13 +133,14 @@ def rbac_chunks() -> list[Chunk]:
     for role, spec in (data.get("roles") or {}).items():
         tables = spec.get("tables", {})
         rows = spec.get("row_filtering", {}) or {}
-        text = (f"Profil {role} : {spec.get('description', '')}.\n"
-                f"Tables autorisées : {', '.join(tables.get('allowed', []))}.\n"
-                f"Tables interdites : {', '.join(tables.get('forbidden', [])) or 'aucune'}.\n"
-                f"Filtrage des lignes : {'oui, ' + str(rows.get('column', '')) if rows.get('enabled') else 'non'}"
-                f"{' — ' + rows['description'] if rows.get('description') else ''}.")
-        out.append(Chunk(f"rbac:{role}", "rbac", f"Droits d'accès du profil {role}", text,
-                         f"{_rel(path)} ({role})"))
+        text = (
+            f"Profil {role} : {spec.get('description', '')}.\n"
+            f"Tables autorisées : {', '.join(tables.get('allowed', []))}.\n"
+            f"Tables interdites : {', '.join(tables.get('forbidden', [])) or 'aucune'}.\n"
+            f"Filtrage des lignes : {'oui, ' + str(rows.get('column', '')) if rows.get('enabled') else 'non'}"
+            f"{' — ' + rows['description'] if rows.get('description') else ''}."
+        )
+        out.append(Chunk(f"rbac:{role}", "rbac", f"Droits d'accès du profil {role}", text, f"{_rel(path)} ({role})"))
     return out
 
 
@@ -136,8 +161,15 @@ def doc_chunks() -> list[Chunk]:
             if len(body) < 40:
                 continue
             slug = normalize(title).replace(" ", "-")[:40].strip("-")
-            out.append(Chunk(f"doc:{path.stem}#{slug}", "doc", f"{path.name} — {title.strip()}",
-                             f"{title.strip()}\n{body}", f"{_rel(path)} § {title.strip()}"))
+            out.append(
+                Chunk(
+                    f"doc:{path.stem}#{slug}",
+                    "doc",
+                    f"{path.name} — {title.strip()}",
+                    f"{title.strip()}\n{body}",
+                    f"{_rel(path)} § {title.strip()}",
+                )
+            )
     return out
 
 

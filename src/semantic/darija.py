@@ -32,30 +32,48 @@ import yaml
 LEXIQUE_PATH = Path(__file__).with_name("darija.yaml")
 
 _ARABE = re.compile(r"[؀-ۿ]")
-_TASHKEEL = re.compile(r"[ً-ٰٟـ]")             # voyelles brèves, tatweel
+_TASHKEEL = re.compile(r"[ً-ٰٟـ]")  # voyelles brèves, tatweel
 _CHIFFRES_ARABES = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789")
-_ARABIZI = re.compile(r"[a-z][379]|^[379][a-z]{2,}")               # ch7al, m3a, 3am, 9al
-_ORDINAL = re.compile(r"^\d+(e|er|re|eme|ème)$")                   # « 3e », « 1er » : français
+_ARABIZI = re.compile(r"[a-z][379]|^[379][a-z]{2,}")  # ch7al, m3a, 3am, 9al
+_ORDINAL = re.compile(r"^\d+(e|er|re|eme|ème)$")  # « 3e », « 1er » : français
 _JETON = re.compile(r"[A-Za-zÀ-ÿ0-9]+(?:'[A-Za-zÀ-ÿ0-9]+)?|[ء-ي٠-٩ٮ-ۓۺ-ۿ]+|[%?؟,،.!]")
 
 # Préfixes collés : en lettres arabes « للمغرب » = « لل » + « مغرب » ; en arabizi « flmaghrib ».
-PREFIXES_ARABES = [("وال", "et"), ("فال", "en"), ("بال", "par"), ("لل", "à"), ("ال", ""),
-                   ("و", "et"), ("ف", "en"), ("ب", "par"), ("ل", "à"), ("د", "de")]
+PREFIXES_ARABES = [
+    ("وال", "et"),
+    ("فال", "en"),
+    ("بال", "par"),
+    ("لل", "à"),
+    ("ال", ""),
+    ("و", "et"),
+    ("ف", "en"),
+    ("ب", "par"),
+    ("ل", "à"),
+    ("د", "de"),
+]
 PREFIXES_LATINS = [("f", "en"), ("w", "et"), ("l", ""), ("d", "de"), ("b", "par")]
 
-VILLES = ("Marrakech|Agadir|Tanger|Tétouan|Casablanca|Rabat|Salé|Kénitra|Fès|Meknès|Essaouira|Ouarzazate|"
-          "Dakhla|Laâyoune|Oujda|Nador|Chefchaouen|Errachidia|Safi|El Jadida")
+VILLES = (
+    "Marrakech|Agadir|Tanger|Tétouan|Casablanca|Rabat|Salé|Kénitra|Fès|Meknès|Essaouira|Ouarzazate|"
+    "Dakhla|Laâyoune|Oujda|Nador|Chefchaouen|Errachidia|Safi|El Jadida"
+)
 NOMS_PLURIELS = "touristes|touriste|sièges|arrivées|nuitées|dirhams|chambres|lits|vols|Espagnols|Français|Allemands"
 
 # Remise en forme du français produit mot à mot : lisible pour le collègue, et mieux
 # compris par la suite du copilote (« le taux d'occupation le plus faible »).
 RETOUCHES = [
     (r"\b(en|à) (le )?Maroc\b", "au Maroc"),
-    (rf"\ben (?=({VILLES})\b)", "à "), (r"\ben l'aéroport\b", "à l'aéroport"), (r"\ben les\b", "dans les"),
+    (rf"\ben (?=({VILLES})\b)", "à "),
+    (r"\ben l'aéroport\b", "à l'aéroport"),
+    (r"\ben les\b", "dans les"),
     (r"\bà (région|régions)\b", r"pour la \1"),
     (r"\bvisité (région|régions)\b", r"visité la \1"),
-    (r"\bà le\b", "au"), (r"\bà les\b", "aux"), (r"\bde le\b", "du"), (r"\bde les\b", "des"),
-    (r"\ben (l')?année (\d{4})\b", r"en \2"), (r"\bannée (\d{4})\b", r"\1"),
+    (r"\bà le\b", "au"),
+    (r"\bà les\b", "aux"),
+    (r"\bde le\b", "du"),
+    (r"\bde les\b", "des"),
+    (r"\ben (l')?année (\d{4})\b", r"en \2"),
+    (r"\bannée (\d{4})\b", r"\1"),
     (r"\ble plus (ROI|RevPAR|ADR)\b", r"le \1 le plus élevé"),
     (r"\ble plus (élevé|faible) (ROI|RevPAR|ADR|taux d'occupation|taux d'exécution|taux)\b", r"le \2 le plus \1"),
     (rf"\ble plus (?=({NOMS_PLURIELS})\b)", "le plus de "),
@@ -68,17 +86,29 @@ RETOUCHES = [
     (r"\bquel (région|compagnie|campagne|ville|année|part)\b", r"quelle \1"),
     (r"\bquels sont (\d+) (de|des)\b", r"quels sont les \1"),
     (r"\bde (budget|Brésil|Japon|Canada|Portugal|Qatar|Mexique|Sénégal)\b", r"du \1"),
-    (r"\bde (Royaume-Uni)\b", r"du \1"), (r"\bde (Pays-Bas|États-Unis|Émirats arabes unis)\b", r"des \1"),
+    (r"\bde (Royaume-Uni)\b", r"du \1"),
+    (r"\bde (Pays-Bas|États-Unis|Émirats arabes unis)\b", r"des \1"),
     (r"\b(de|en|à) \1\b", r"\1"),
     (r"\bde (?=[AEIOUÉÈaeiouéèhH])", "d'"),
-    (r"\s+([?,.!%])", r"\1"), (r"\s{2,}", " "),
+    (r"\s+([?,.!%])", r"\1"),
+    (r"\s{2,}", " "),
 ]
 
 
 def normaliser_arabe(mot: str) -> str:
     mot = _TASHKEEL.sub("", unicodedata.normalize("NFC", mot))
-    for a, b in (("أ", "ا"), ("إ", "ا"), ("آ", "ا"), ("ٱ", "ا"), ("ى", "ي"), ("ة", "ه"),
-                 ("گ", "ك"), ("ڭ", "ك"), ("ؤ", "و"), ("ئ", "ي")):
+    for a, b in (
+        ("أ", "ا"),
+        ("إ", "ا"),
+        ("آ", "ا"),
+        ("ٱ", "ا"),
+        ("ى", "ي"),
+        ("ة", "ه"),
+        ("گ", "ك"),
+        ("ڭ", "ك"),
+        ("ؤ", "و"),
+        ("ئ", "ي"),
+    ):
         mot = mot.replace(a, b)
     return mot
 
@@ -88,8 +118,8 @@ def normaliser_latin(mot: str) -> str:
     Le 3 (ع) est gardé : « 3la » (sur) et « a3la » (le plus élevé) restent distincts."""
     mot = unicodedata.normalize("NFKD", mot.lower())
     mot = "".join(c for c in mot if not unicodedata.combining(c)).replace("'", "")
-    if re.search(r"[a-z]", mot):                         # chiffres-lettres, pas les nombres
-        for a, b in (("7", "h"), ("9", "q"), ("5", "kh"), ("8", "gh"), ("2", "a")):   # 3 (ع) reste 3
+    if re.search(r"[a-z]", mot):  # chiffres-lettres, pas les nombres
+        for a, b in (("7", "h"), ("9", "q"), ("5", "kh"), ("8", "gh"), ("2", "a")):  # 3 (ع) reste 3
             mot = mot.replace(a, b)
     mot = mot.replace("sh", "ch").replace("ou", "u").replace("ee", "i")
     return re.sub(r"(.)\1+", r"\1", mot)
@@ -116,12 +146,16 @@ class Lexique:
         for fr, formes in (data.get("expressions") or {}).items():
             for f in formes:
                 cles = tuple(cle(m) for m in _JETON.findall(str(f).translate(_CHIFFRES_ARABES)))
-                if len(cles) == 1:                       # « t7ttat » : un seul mot
+                if len(cles) == 1:  # « t7ttat » : un seul mot
                     mots.setdefault(cles[0], str(fr))
                 else:
                     expressions.setdefault(cles, str(fr))
-        return cls(mots, expressions, {cle(str(m)) for m in data.get("marqueurs_latins") or []},
-                   max((len(k) for k in expressions), default=1))
+        return cls(
+            mots,
+            expressions,
+            {cle(str(m)) for m in data.get("marqueurs_latins") or []},
+            max((len(k) for k in expressions), default=1),
+        )
 
 
 @lru_cache(maxsize=1)
@@ -132,7 +166,7 @@ def lexique() -> Lexique:
 @dataclass
 class Traduction:
     source: str
-    langue: str                                   # francais | darija_latine | darija_arabe
+    langue: str  # francais | darija_latine | darija_arabe
     francais: str
     correspondances: list[tuple[str, str]] = field(default_factory=list)
     inconnus: list[str] = field(default_factory=list)
@@ -142,9 +176,13 @@ class Traduction:
         return self.langue != "francais"
 
     def as_dict(self) -> dict:
-        return {"langue": self.langue, "question_source": self.source, "question_comprise": self.francais,
-                "correspondances": [f"{d} → {f or '∅'}" for d, f in self.correspondances],
-                "mots_inconnus": self.inconnus}
+        return {
+            "langue": self.langue,
+            "question_source": self.source,
+            "question_comprise": self.francais,
+            "correspondances": [f"{d} → {f or '∅'}" for d, f in self.correspondances],
+            "mots_inconnus": self.inconnus,
+        }
 
 
 def detecter(question: str, lex: Lexique | None = None) -> str:
@@ -165,7 +203,7 @@ def _mot(jeton: str, lex: Lexique) -> tuple[str | None, str]:
     arabe = bool(_ARABE.search(jeton))
     for prefixe, fr in (PREFIXES_ARABES if arabe else PREFIXES_LATINS):
         p = normaliser_arabe(prefixe) if arabe else prefixe
-        reste = k[len(p):]
+        reste = k[len(p) :]
         if k.startswith(p) and len(reste) >= (2 if arabe else 3):
             for essai in ((reste, "ال" + reste) if arabe else (reste,)):
                 if essai in lex.mots:
@@ -184,11 +222,11 @@ def traduire(question: str, lex: Lexique | None = None) -> Traduction:
     sortie, correspondances, inconnus = [], [], []
     i = 0
     while i < len(jetons):
-        for n in range(min(lex.longueur_max, len(jetons) - i), 1, -1):          # expressions
-            fr = lex.expressions.get(tuple(cles[i:i + n]))
+        for n in range(min(lex.longueur_max, len(jetons) - i), 1, -1):  # expressions
+            fr = lex.expressions.get(tuple(cles[i : i + n]))
             if fr is not None:
                 sortie.append(fr)
-                correspondances.append((" ".join(jetons[i:i + n]), fr))
+                correspondances.append((" ".join(jetons[i : i + n]), fr))
                 i += n
                 break
         else:
@@ -198,7 +236,13 @@ def traduire(question: str, lex: Lexique | None = None) -> Traduction:
                 sortie.append("?")
                 continue
             if j in "،,.!%":
-                sortie.append(",", ) if j == "،" else sortie.append(j)
+                (
+                    sortie.append(
+                        ",",
+                    )
+                    if j == "،"
+                    else sortie.append(j)
+                )
                 continue
             fr, forme = _mot(j, lex)
             if fr is not None:
@@ -211,7 +255,7 @@ def traduire(question: str, lex: Lexique | None = None) -> Traduction:
                 inconnus.append(j)
                 sortie.append(j)
             else:
-                sortie.append(j)                       # mot français ou nom propre : gardé
+                sortie.append(j)  # mot français ou nom propre : gardé
     francais = " ".join(sortie)
     for motif, remplacement in RETOUCHES:
         francais = re.sub(motif, remplacement, francais)

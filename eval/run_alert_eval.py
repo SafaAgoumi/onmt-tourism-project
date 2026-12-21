@@ -39,9 +39,11 @@ def anomaly_months(period: str):
 
 
 def matches(alert, anomaly) -> bool:
-    return (alert.table == anomaly["table"]
-            and set(alert.mois) & set(anomaly_months(anomaly["period"]))
-            and all(v in anomaly["target"] for v in alert.perimetre.values()))
+    return (
+        alert.table == anomaly["table"]
+        and set(alert.mois) & set(anomaly_months(anomaly["period"]))
+        and all(v in anomaly["target"] for v in alert.perimetre.values())
+    )
 
 
 def score(alerts, anomalies):
@@ -49,12 +51,19 @@ def score(alerts, anomalies):
     true_alerts = [al for al in alerts if any(matches(al, a) for a in anomalies)]
     false_alerts = [al for al in alerts if al not in true_alerts]
     n_det = sum(1 for v in detected.values() if v)
-    return {
-        "anomalies": len(anomalies), "detectees": n_det,
-        "alertes": len(alerts), "vraies_alertes": len(true_alerts), "fausses_alertes": len(false_alerts),
-        "rappel_pct": 100.0 * n_det / len(anomalies),
-        "precision_pct": 100.0 * len(true_alerts) / len(alerts) if alerts else 0.0,
-    }, detected, false_alerts
+    return (
+        {
+            "anomalies": len(anomalies),
+            "detectees": n_det,
+            "alertes": len(alerts),
+            "vraies_alertes": len(true_alerts),
+            "fausses_alertes": len(false_alerts),
+            "rappel_pct": 100.0 * n_det / len(anomalies),
+            "precision_pct": 100.0 * len(true_alerts) / len(alerts) if alerts else 0.0,
+        },
+        detected,
+        false_alerts,
+    )
 
 
 def main():
@@ -86,22 +95,43 @@ def main():
         s, _, _ = score(detect_alerts(z_min=z, effet_min=e), anomalies)
         grille.append({"z_min": z, "effet_min": e, **s})
         mark = "  ← retenu" if (z, e) == (Z_MIN, EFFET_MIN) else ""
-        print(f"  {z:>5} {e:>6.0%} {s['detectees']:>4}/{s['anomalies']} {s['alertes']:>8} "
-              f"{s['fausses_alertes']:>8}{mark}")
+        print(
+            f"  {z:>5} {e:>6.0%} {s['detectees']:>4}/{s['anomalies']} {s['alertes']:>8} "
+            f"{s['fausses_alertes']:>8}{mark}"
+        )
 
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     out = RESULTS_DIR / "alertes_eval.json"
-    out.write_text(json.dumps({"resume": summary, "detection": detected, "sensibilite": grille,
-                               "alertes": [al.as_dict() for al in alerts]},
-                              ensure_ascii=False, indent=2), encoding="utf-8")
+    out.write_text(
+        json.dumps(
+            {
+                "resume": summary,
+                "detection": detected,
+                "sensibilite": grille,
+                "alertes": [al.as_dict() for al in alerts],
+            },
+            ensure_ascii=False,
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
     print(f"\nRapport détaillé : {out.relative_to(BASE_DIR)}")
 
     try:
         from src.tracking.mlflow_tracking import git_info, log_run
-        log_run("alertes", f"z{Z_MIN}_effet{EFFET_MIN:.2f}",
-                params={"z_min": Z_MIN, "effet_min": EFFET_MIN, "detecteurs": len({a.detector for a in alerts}),
-                        **git_info()},
-                metrics={k: float(v) for k, v in summary.items()}, artifact=out)
+
+        log_run(
+            "alertes",
+            f"z{Z_MIN}_effet{EFFET_MIN:.2f}",
+            params={
+                "z_min": Z_MIN,
+                "effet_min": EFFET_MIN,
+                "detecteurs": len({a.detector for a in alerts}),
+                **git_info(),
+            },
+            metrics={k: float(v) for k, v in summary.items()},
+            artifact=out,
+        )
     except Exception as exc:  # noqa: BLE001 — le suivi MLflow ne doit jamais faire échouer l'évaluation
         print(f"ℹ Suivi MLflow ignoré : {exc}")
 

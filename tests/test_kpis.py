@@ -79,7 +79,7 @@ class TestSemanticKPIs(unittest.TestCase):
 
     def test_08_tcam(self):
         tcam = calculate_tcam(self.con, year_start=2022, year_end=2024)
-        self.assertGreater(tcam, 15.0) # strong post-covid recovery
+        self.assertGreater(tcam, 15.0)  # strong post-covid recovery
 
     def test_09_ism(self):
         ism_list = calculate_ism(self.con, year=2023)
@@ -121,6 +121,7 @@ class TestSemanticKPIs(unittest.TestCase):
         val = compute_kpi("REVPAR", con=self.con, year=2023)
         self.assertIsInstance(val, float)
         self.assertGreater(val, 0)
+
 
 if __name__ == "__main__":
     unittest.main()

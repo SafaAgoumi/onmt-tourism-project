@@ -31,8 +31,28 @@ from functools import lru_cache
 import duckdb
 
 SQL_KEYWORDS = {
-    "on", "where", "join", "left", "right", "inner", "outer", "full", "cross", "group", "order",
-    "limit", "having", "union", "using", "natural", "as", "select", "with", "and", "or", "lateral",
+    "on",
+    "where",
+    "join",
+    "left",
+    "right",
+    "inner",
+    "outer",
+    "full",
+    "cross",
+    "group",
+    "order",
+    "limit",
+    "having",
+    "union",
+    "using",
+    "natural",
+    "as",
+    "select",
+    "with",
+    "and",
+    "or",
+    "lateral",
 }
 CALENDAR = {"year": "YEAR", "month": "MONTH"}
 
@@ -44,8 +64,8 @@ SOURCE_RE = re.compile(r"\b(?:FROM|JOIN)\s+(\w+)(?:\s+(?:AS\s+)?(\w+))?", re.IGN
 @dataclass
 class Repair:
     sql: str
-    rule: str          # R1 ou R2
-    detail: str        # explication lisible, affichée dans le raisonnement
+    rule: str  # R1 ou R2
+    detail: str  # explication lisible, affichée dans le raisonnement
 
 
 @lru_cache(maxsize=4)
@@ -98,44 +118,57 @@ def repair_sql(sql: str, error: str, columns: dict[str, frozenset[str]]) -> Repa
         if col in CALENDAR and "date" in columns[table]:
             new = _sub(ref, f"{CALENDAR[col]}({alias}.date)", sql)
             if new:
-                return Repair(new, "R1", f"{table} n'a pas de colonne {col} : {alias}.{col} "
-                                         f"remplacé par {CALENDAR[col]}({alias}.date)")
+                return Repair(
+                    new,
+                    "R1",
+                    f"{table} n'a pas de colonne {col} : {alias}.{col} " f"remplacé par {CALENDAR[col]}({alias}.date)",
+                )
         # R2 : YEAR(c.date) -> c.year
         if col == "date" and "year" in columns[table]:
             new = _r2(sql, rf"{re.escape(alias)}\.", f"{alias}.year")
             if new:
-                return Repair(new, "R2", f"{table} n'a pas de colonne date mais une colonne year : "
-                                         f"YEAR({alias}.date) remplacé par {alias}.year")
+                return Repair(
+                    new,
+                    "R2",
+                    f"{table} n'a pas de colonne date mais une colonne year : "
+                    f"YEAR({alias}.date) remplacé par {alias}.year",
+                )
         return None
 
     m = UNQUALIFIED_RE.search(error)
     if m:
         col = m.group(1).lower()
         tables = set(srcs.values())
-        if len(tables) != 1:            # plusieurs tables : à quelle table rattacher ? on ne devine pas
+        if len(tables) != 1:  # plusieurs tables : à quelle table rattacher ? on ne devine pas
             return None
         table = tables.pop()
         if col in CALENDAR and "date" in columns[table]:
             # year nu, sauf « AS year » (alias de sortie) et « YEAR( » (fonction)
             new = _sub(rf"(?<![\w.])(?<!AS ){col}\b(?!\s*\()", f"{CALENDAR[col]}(date)", sql)
             if new:
-                return Repair(new, "R1", f"{table} n'a pas de colonne {col} : "
-                                         f"{col} remplacé par {CALENDAR[col]}(date)")
+                return Repair(
+                    new, "R1", f"{table} n'a pas de colonne {col} : " f"{col} remplacé par {CALENDAR[col]}(date)"
+                )
         if col == "date" and "year" in columns[table]:
             new = _r2(sql, "", "year")
             if new:
-                return Repair(new, "R2", f"{table} n'a pas de colonne date mais une colonne year : "
-                                         "YEAR(date) remplacé par year")
+                return Repair(
+                    new,
+                    "R2",
+                    f"{table} n'a pas de colonne date mais une colonne year : " "YEAR(date) remplacé par year",
+                )
     return None
 
 
 def _r2(sql: str, prefix: str, repl: str) -> str | None:
     """YEAR(<p>date) et EXTRACT(YEAR FROM <p>date) -> <repl>, si plus aucune autre
     référence à la date ne subsiste (sinon la réécriture ne suffirait pas)."""
-    new = re.sub(rf"\b(?:YEAR\s*\(\s*{prefix}date\s*\)|EXTRACT\s*\(\s*YEAR\s+FROM\s+{prefix}date\s*\))",
-                 repl, sql, flags=re.IGNORECASE)
+    new = re.sub(
+        rf"\b(?:YEAR\s*\(\s*{prefix}date\s*\)|EXTRACT\s*\(\s*YEAR\s+FROM\s+{prefix}date\s*\))",
+        repl,
+        sql,
+        flags=re.IGNORECASE,
+    )
     if new == sql or re.search(rf"(?<![\w.]){prefix}date\b", new, re.IGNORECASE):
         return None
     return new
-
-

@@ -72,6 +72,7 @@ def schema_scores(retriever, gold, ks=(3, 5)):
 
 def generation_scores(retriever, questions):
     from src.rag.assistant import DocAssistant
+
     assistant = DocAssistant(retriever)
     rows, latencies = [], []
     for q in questions:
@@ -82,8 +83,16 @@ def generation_scores(retriever, questions):
             ok = res["status"] == "SUCCESS" and any(s["id"] in q["pertinents"] for s in res["sources"])
         else:
             ok = res["status"] != "SUCCESS"
-        rows.append({**q, "ok": ok, "status": res["status"], "reponse": res["answer"],
-                     "sources": [s["id"] for s in res["sources"]], "contexts": res["contexts"]})
+        rows.append(
+            {
+                **q,
+                "ok": ok,
+                "status": res["status"],
+                "reponse": res["answer"],
+                "sources": [s["id"] for s in res["sources"]],
+                "contexts": res["contexts"],
+            }
+        )
         print(f"  {'✓' if ok else '✗'} {q['id']} {res['status']:<17} {res['answer'][:90]}")
     d = [r for r in rows if r["pertinents"]]
     h = [r for r in rows if not r["pertinents"]]
@@ -119,16 +128,20 @@ def main():
 
     report = {"corpus": len(chunks), "modele_embeddings": DEFAULT_EMBED_MODEL, "methodes": {}}
     print("=" * 78)
-    print(f"RECHERCHE — {len(doc_q)} questions documentaires, {len(chunks)} fiches ; liaison au schéma "
-          f"sur {len(gold)} questions gold")
+    print(
+        f"RECHERCHE — {len(doc_q)} questions documentaires, {len(chunks)} fiches ; liaison au schéma "
+        f"sur {len(gold)} questions gold"
+    )
     print("=" * 78)
     print(f"  {'méthode':<11} {'succès@1':>9} {'succès@3':>9} {'MRR':>6} {'tables@3':>9} {'tables@5':>9}")
     for name, r in retrievers.items():
         s, rows = retrieval_scores(r, doc_q)
         t, misses = schema_scores(r, gold)
         report["methodes"][name] = {**s, **t, "detail": rows, "schema_manques": misses}
-        print(f"  {name:<11} {s['succes_at1_pct']:>8.0f}% {s['succes_at3_pct']:>8.0f}% {s['mrr']:>6.2f} "
-              f"{t['tables_completes_at3_pct']:>8.0f}% {t['tables_completes_at5_pct']:>8.0f}%")
+        print(
+            f"  {name:<11} {s['succes_at1_pct']:>8.0f}% {s['succes_at3_pct']:>8.0f}% {s['mrr']:>6.2f} "
+            f"{t['tables_completes_at3_pct']:>8.0f}% {t['tables_completes_at5_pct']:>8.0f}%"
+        )
     for name, m in report["methodes"].items():
         rates = [f"{row['id']} (rang {row['rang'] or '>5'})" for row in m["detail"] if row["rang"] != 1]
         print(f"\n  {name} — pas en tête : {', '.join(rates) or 'aucune'}")
@@ -138,9 +151,11 @@ def main():
         print(f"\nRÉPONSES (LLM local, recherche {mode}) :")
         g, rows = generation_scores(retrievers[mode], questions)
         report["generation"] = {**g, "mode": mode, "detail": rows}
-        print(f"\n  Réponses correctes et sourcées : {g['reponses_sourcees_correctes_pct']:.0f} % ; "
-              f"hors corpus refusées : {g['hors_corpus_refuses_pct']:.0f} % ; "
-              f"latence médiane {g['latence_mediane_s']:.1f} s")
+        print(
+            f"\n  Réponses correctes et sourcées : {g['reponses_sourcees_correctes_pct']:.0f} % ; "
+            f"hors corpus refusées : {g['hors_corpus_refuses_pct']:.0f} % ; "
+            f"latence médiane {g['latence_mediane_s']:.1f} s"
+        )
 
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     out = RESULTS_DIR / ("rag_eval_generation.json" if args.generation else "rag_eval.json")
@@ -149,16 +164,28 @@ def main():
 
     try:
         from src.tracking.mlflow_tracking import git_info, log_run
-        metrics = {f"{n}.{k}": v for n, m in report["methodes"].items()
-                   for k, v in m.items() if isinstance(v, (int, float))}
+
+        metrics = {
+            f"{n}.{k}": v for n, m in report["methodes"].items() for k, v in m.items() if isinstance(v, (int, float))
+        }
         if "generation" in report:
-            metrics.update({f"generation.{k}": v for k, v in report["generation"].items()
-                            if isinstance(v, (int, float))})
+            metrics.update(
+                {f"generation.{k}": v for k, v in report["generation"].items() if isinstance(v, (int, float))}
+            )
         run_name = DEFAULT_EMBED_MODEL if "embeddings" in retrievers else "bm25_seul"
-        log_run("rag", f"{run_name}{'_generation' if args.generation else ''}",
-                params={"corpus_fiches": len(chunks), "modele_embeddings": DEFAULT_EMBED_MODEL,
-                        "methodes": ",".join(retrievers), "generation": args.generation, **git_info()},
-                metrics=metrics, artifact=out)
+        log_run(
+            "rag",
+            f"{run_name}{'_generation' if args.generation else ''}",
+            params={
+                "corpus_fiches": len(chunks),
+                "modele_embeddings": DEFAULT_EMBED_MODEL,
+                "methodes": ",".join(retrievers),
+                "generation": args.generation,
+                **git_info(),
+            },
+            metrics=metrics,
+            artifact=out,
+        )
     except Exception as exc:  # noqa: BLE001 — le suivi MLflow ne doit jamais faire échouer l'évaluation
         print(f"ℹ Suivi MLflow ignoré : {exc}")
 

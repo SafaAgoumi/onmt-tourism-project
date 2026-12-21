@@ -12,13 +12,16 @@ import numpy as np
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 DEFAULT_DB_PATH = BASE_DIR / "data" / "warehouse.duckdb"
 
+
 def get_connection(db_path: Path | None = None):
     p = db_path or DEFAULT_DB_PATH
     return duckdb.connect(str(p), read_only=True)
 
+
 # ==============================================================================
 # 1. MODULE PERFORMANCE HÔTELIÈRE
 # ==============================================================================
+
 
 def calculate_revpar(con, year: int | None = None, region_id: str | None = None, **kwargs) -> float:
     """Calcule le RevPAR moyen (MAD) avec filtres optionnels."""
@@ -28,10 +31,11 @@ def calculate_revpar(con, year: int | None = None, region_id: str | None = None,
     if region_id:
         clauses.append(f"region_id = '{region_id}'")
     where_sql = ("WHERE " + " AND ".join(clauses)) if clauses else ""
-    
+
     query = f"SELECT ROUND(AVG(revpar_mad), 2) FROM fact_hotel_perf {where_sql};"
     res = con.execute(query).fetchone()[0]
     return float(res) if res is not None else 0.0
+
 
 def calculate_adr(con, year: int | None = None, region_id: str | None = None, **kwargs) -> float:
     """Calcule le Prix Moyen par Chambre louée ADR (MAD)."""
@@ -41,10 +45,11 @@ def calculate_adr(con, year: int | None = None, region_id: str | None = None, **
     if region_id:
         clauses.append(f"region_id = '{region_id}'")
     where_sql = ("WHERE " + " AND ".join(clauses)) if clauses else ""
-    
+
     query = f"SELECT ROUND(AVG(adr_mad), 2) FROM fact_hotel_perf {where_sql};"
     res = con.execute(query).fetchone()[0]
     return float(res) if res is not None else 0.0
+
 
 def calculate_occupancy_rate(con, year: int | None = None, region_id: str | None = None, **kwargs) -> float:
     """Calcule le Taux d'Occupation Hôtelier (TO en %)."""
@@ -54,13 +59,14 @@ def calculate_occupancy_rate(con, year: int | None = None, region_id: str | None
     if region_id:
         clauses.append(f"region_id = '{region_id}'")
     where_sql = ("WHERE " + " AND ".join(clauses)) if clauses else ""
-    
+
     query = f"""
         SELECT ROUND(SUM(occupied_room_nights) * 100.0 / NULLIF(SUM(available_room_nights), 0), 2) 
         FROM fact_hotel_perf {where_sql};
     """
     res = con.execute(query).fetchone()[0]
     return float(res) if res is not None else 0.0
+
 
 def calculate_alos(con, year: int | None = None, region_id: str | None = None, **kwargs) -> float:
     """Calcule la Durée Moyenne de Séjour (ALOS / DMS en jours)."""
@@ -70,7 +76,7 @@ def calculate_alos(con, year: int | None = None, region_id: str | None = None, *
     if region_id:
         clauses.append(f"region_id = '{region_id}'")
     where_sql = ("WHERE " + " AND ".join(clauses)) if clauses else ""
-    
+
     query = f"""
         WITH arr AS (
             SELECT SUM(arrivals_count) as a FROM fact_arrivals {where_sql}
@@ -83,6 +89,7 @@ def calculate_alos(con, year: int | None = None, region_id: str | None = None, *
     res = con.execute(query).fetchone()[0]
     return float(res) if res is not None else 0.0
 
+
 def calculate_domestic_share(con, year: int | None = None, region_id: str | None = None, **kwargs) -> float:
     """Calcule la Part du Tourisme Interne (PTI en %)."""
     clauses = []
@@ -91,13 +98,14 @@ def calculate_domestic_share(con, year: int | None = None, region_id: str | None
     if region_id:
         clauses.append(f"region_id = '{region_id}'")
     where_sql = ("WHERE " + " AND ".join(clauses)) if clauses else ""
-    
+
     query = f"""
         SELECT ROUND(SUM(domestic_overnights) * 100.0 / NULLIF(SUM(total_overnights), 0), 2)
         FROM fact_domestic_vs_intl {where_sql};
     """
     res = con.execute(query).fetchone()[0]
     return float(res) if res is not None else 0.0
+
 
 def calculate_bed_occupancy(con, year: int = 2023, region_id: str | None = None, **kwargs) -> float:
     """Calcule le Taux d'Utilisation des Lits (PTR en %)."""
@@ -106,10 +114,10 @@ def calculate_bed_occupancy(con, year: int = 2023, region_id: str | None = None,
     if region_id:
         clauses_cap.append(f"region_id = '{region_id}'")
         clauses_perf.append(f"region_id = '{region_id}'")
-        
+
     w_cap = "WHERE " + " AND ".join(clauses_cap)
     w_perf = "WHERE " + " AND ".join(clauses_perf)
-    
+
     query = f"""
         WITH cap AS (
             SELECT SUM(total_beds) as b FROM fact_capacity {w_cap}
@@ -122,9 +130,11 @@ def calculate_bed_occupancy(con, year: int = 2023, region_id: str | None = None,
     res = con.execute(query).fetchone()[0]
     return float(res) if res is not None else 0.0
 
+
 # ==============================================================================
 # 2. MODULE COMMERCIAL & AÉRIEN
 # ==============================================================================
+
 
 def calculate_market_share(con, year: int = 2023, market_id: str | None = None, **kwargs) -> Any:
     """Calcule la Part de Marché (PDM en %) d'un marché ou de l'ensemble."""
@@ -150,6 +160,7 @@ def calculate_market_share(con, year: int = 2023, market_id: str | None = None, 
         """
         return con.execute(query).fetchall()
 
+
 def calculate_tcam(con, year_start: int = 2022, year_end: int = 2024, **kwargs) -> float:
     """Calcule le Taux de Croissance Annuel Moyen (TCAM / CAGR en %)."""
     if kwargs.get("year"):
@@ -157,7 +168,7 @@ def calculate_tcam(con, year_start: int = 2022, year_end: int = 2024, **kwargs) 
         year_start = 2022
     if year_start == year_end:
         return 0.0
-        
+
     query = f"""
         WITH yearly AS (
             SELECT YEAR(date) as yr, SUM(arrivals_count) as total FROM fact_arrivals GROUP BY 1
@@ -168,6 +179,7 @@ def calculate_tcam(con, year_start: int = 2022, year_end: int = 2024, **kwargs) 
     """
     res = con.execute(query).fetchone()[0]
     return float(res) if res is not None else 0.0
+
 
 def calculate_ism(con, year: int = 2023, **kwargs) -> list[dict[str, Any]]:
     """Calcule l'Indice de Saisonnalité Mensuelle (ISM en base 100)."""
@@ -184,6 +196,7 @@ def calculate_ism(con, year: int = 2023, **kwargs) -> list[dict[str, Any]]:
     """
     rows = con.execute(query).fetchall()
     return [{"month": r[0], "ism": float(r[1])} for r in rows]
+
 
 def calculate_hhi(con, year: int = 2023, **kwargs) -> float:
     """Calcule l'Indice de Concentration des Marchés (Herfindahl-Hirschman HHI)."""
@@ -202,6 +215,7 @@ def calculate_hhi(con, year: int = 2023, **kwargs) -> float:
     res = con.execute(query).fetchone()[0]
     return float(res) if res is not None else 0.0
 
+
 def calculate_gini(con, year: int = 2023, **kwargs) -> float:
     """Calcule le Coefficient de Gini de Répartition Spatiale entre les 12 régions."""
     query = f"""
@@ -215,12 +229,13 @@ def calculate_gini(con, year: int = 2023, **kwargs) -> float:
     n = len(vals)
     if n == 0 or sum(vals) == 0:
         return 0.0
-    
+
     # Standard Gini formula
     arr = np.array(vals, dtype=float)
     index = np.arange(1, n + 1)
     gini = (2.0 * np.sum(index * arr) / (n * np.sum(arr))) - (n + 1.0) / n
     return round(float(gini), 3)
+
 
 def calculate_load_factor(con, year: int | None = None, region_id: str | None = None, **kwargs) -> float:
     """Calcule le Coefficient de Remplissage Aérien (Load Factor / ATI en %)."""
@@ -230,7 +245,7 @@ def calculate_load_factor(con, year: int | None = None, region_id: str | None = 
     if region_id:
         clauses.append(f"region_id = '{region_id}'")
     where_sql = ("WHERE " + " AND ".join(clauses)) if clauses else ""
-    
+
     query = f"""
         SELECT ROUND(SUM(passengers_count) * 100.0 / NULLIF(SUM(capacity_seats), 0), 2)
         FROM fact_air_connectivity {where_sql};
@@ -238,11 +253,15 @@ def calculate_load_factor(con, year: int | None = None, region_id: str | None = 
     res = con.execute(query).fetchone()[0]
     return float(res) if res is not None else 0.0
 
+
 # ==============================================================================
 # 3. MODULE FINANCE & PILOTAGE
 # ==============================================================================
 
-def calculate_budget_execution(con, year: int | None = None, region_id: str | None = None, budget_item: str | None = None, **kwargs) -> float:
+
+def calculate_budget_execution(
+    con, year: int | None = None, region_id: str | None = None, budget_item: str | None = None, **kwargs
+) -> float:
     """Calcule le Taux d'Exécution Budgétaire (TEB en %)."""
     clauses = []
     if year:
@@ -252,13 +271,14 @@ def calculate_budget_execution(con, year: int | None = None, region_id: str | No
     if budget_item:
         clauses.append(f"budget_item = '{budget_item}'")
     where_sql = ("WHERE " + " AND ".join(clauses)) if clauses else ""
-    
+
     query = f"""
         SELECT ROUND(SUM(committed_amount_mad) * 100.0 / NULLIF(SUM(allocated_amount_mad), 0), 2)
         FROM fact_budget {where_sql};
     """
     res = con.execute(query).fetchone()[0]
     return float(res) if res is not None else 0.0
+
 
 def calculate_cost_per_tourist(con, year: int | None = 2023, region_id: str | None = None, **kwargs) -> float:
     """Calcule le Coût d'Acquisition par Touriste (CAT en MAD/touriste)."""
@@ -270,10 +290,10 @@ def calculate_cost_per_tourist(con, year: int | None = 2023, region_id: str | No
     if region_id:
         clauses_bgt.append(f"region_id = '{region_id}'")
         clauses_arr.append(f"region_id = '{region_id}'")
-        
+
     w_bgt = ("WHERE " + " AND ".join(clauses_bgt)) if clauses_bgt else ""
     w_arr = ("WHERE " + " AND ".join(clauses_arr)) if clauses_arr else ""
-    
+
     query = f"""
         WITH bgt AS (
             SELECT SUM(committed_amount_mad) as b FROM fact_budget {w_bgt}
@@ -285,6 +305,7 @@ def calculate_cost_per_tourist(con, year: int | None = 2023, region_id: str | No
     """
     res = con.execute(query).fetchone()[0]
     return float(res) if res is not None else 0.0
+
 
 def calculate_campaign_roi(con, campaign_id: str | None = None, **kwargs) -> Any:
     """Calcule le ROI des Campagnes Marketing."""
@@ -302,6 +323,7 @@ def calculate_campaign_roi(con, campaign_id: str | None = None, **kwargs) -> Any
         res = con.execute(query).fetchone()
         return float(res[3]) if res else 0.0
     return con.execute(query).fetchall()
+
 
 # ==============================================================================
 # DISPATCHER CENTRAL
@@ -322,20 +344,21 @@ KPI_DISPATCH = {
     "ATI": calculate_load_factor,
     "TEB": calculate_budget_execution,
     "CAT": calculate_cost_per_tourist,
-    "ROI": calculate_campaign_roi
+    "ROI": calculate_campaign_roi,
 }
+
 
 def compute_kpi(kpi_code: str, con=None, **kwargs) -> Any:
     """Fonction générique pour appeler n'importe quel KPI par son code."""
     code = kpi_code.upper().strip()
     if code not in KPI_DISPATCH:
         raise ValueError(f"KPI code inconnu: '{kpi_code}'. Codes valides: {list(KPI_DISPATCH.keys())}")
-    
+
     close_con = False
     if con is None:
         con = get_connection()
         close_con = True
-        
+
     try:
         fn = KPI_DISPATCH[code]
         result = fn(con, **kwargs)

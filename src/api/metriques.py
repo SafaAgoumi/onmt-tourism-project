@@ -34,23 +34,29 @@ class Metriques:
         PlatformCollector(registry=self.registre)
         GCCollector(registry=self.registre)
         self.questions = Counter(
-            "copilote_questions_total", "Questions traitées",
-            ["type", "statut", "voie"], registry=self.registre)
+            "copilote_questions_total", "Questions traitées", ["type", "statut", "voie"], registry=self.registre
+        )
         self.refus = Counter(
-            "copilote_refus_total", "Questions refusées, par couche de refus",
-            ["couche"], registry=self.registre)
+            "copilote_refus_total", "Questions refusées, par couche de refus", ["couche"], registry=self.registre
+        )
         self.auth_refusees = Counter(
-            "copilote_auth_refusees_total", "Appels avec un jeton absent ou inconnu",
-            registry=self.registre)
+            "copilote_auth_refusees_total", "Appels avec un jeton absent ou inconnu", registry=self.registre
+        )
         self.traitement = Histogram(
-            "copilote_traitement_seconds", "Temps de traitement d'une question",
-            ["type"], buckets=BORNES_S, registry=self.registre)
+            "copilote_traitement_seconds",
+            "Temps de traitement d'une question",
+            ["type"],
+            buckets=BORNES_S,
+            registry=self.registre,
+        )
         self.attente = Histogram(
-            "copilote_attente_seconds", "Temps passé dans la file d'attente",
-            buckets=BORNES_S, registry=self.registre)
-        (Instrumentator(registry=self.registre, excluded_handlers=["/metrics"])
-         .instrument(app, latency_lowr_buckets=BORNES_S)
-         .expose(app, endpoint="/metrics", summary="Mesures pour Prometheus (sans jeton)"))
+            "copilote_attente_seconds", "Temps passé dans la file d'attente", buckets=BORNES_S, registry=self.registre
+        )
+        (
+            Instrumentator(registry=self.registre, excluded_handlers=["/metrics"])
+            .instrument(app, latency_lowr_buckets=BORNES_S)
+            .expose(app, endpoint="/metrics", summary="Mesures pour Prometheus (sans jeton)")
+        )
 
     def compter(self, type_: str, reponse: dict[str, Any]) -> None:
         """Compte une réponse livrée (`type_` : « question » ou « analyse »)."""
