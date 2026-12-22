@@ -204,24 +204,43 @@ jobs:
       - name: Préparer le paquet
         run: |
           bash deploiement/preparer_paquet.sh "$GITHUB_SHA"
-          (cd paquet && zip -qr ../paquet.zip .)
+          (cd paquet && zip -q0 ../paquet.zip *)
+      - name: Essayer le paquet avant l'envoi
+        run: |
+          python -m venv --without-pip vide # Python nu : seules les bibliothèques du paquet comptent
+          PATH="$PWD/vide/bin:$PATH" LLM_PROVIDER=demo PORT=8001 bash paquet/demarrer.sh > essai.log 2>&1 &
+          for _ in {1..60}; do
+            if curl -fs http://127.0.0.1:8001/sante | grep "$GITHUB_SHA"; then exit 0; fi
+            sleep 1
+          done
+          cat essai.log
+          exit 1
       - name: Connexion à Azure
         uses: azure/login@v3
         with:
           client-id: ${{ secrets.AZURE_CLIENT_ID }}
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
-      - name: Régler l'application
+      - name: Régler l'application (seulement si un réglage a changé, car cela la redémarre)
+        env:
+          DEMARRAGE: bash /home/site/wwwroot/demarrer.sh
         run: |
-          az webapp config appsettings set --name "$APPLICATION" --resource-group "$GROUPE" --output none \
-            --settings LLM_PROVIDER=demo SCM_DO_BUILD_DURING_DEPLOYMENT=true
-          az webapp config set --name "$APPLICATION" --resource-group "$GROUPE" --output none \
-            --startup-file "python -m uvicorn src.api.main:app --host 0.0.0.0 --port 8000"
+          cible=(--name "$APPLICATION" --resource-group "$GROUPE")
+          valeurs=$(az webapp config appsettings list "${cible[@]}" --output tsv --query \
+            "[?name=='LLM_PROVIDER' || name=='SCM_DO_BUILD_DURING_DEPLOYMENT'].join('=', [name, value]) | sort(@) | join(' ', @)")
+          if [ "$valeurs" != "LLM_PROVIDER=demo SCM_DO_BUILD_DURING_DEPLOYMENT=false" ]; then
+            az webapp config appsettings set "${cible[@]}" --output none \
+              --settings LLM_PROVIDER=demo SCM_DO_BUILD_DURING_DEPLOYMENT=false
+          fi
+          if [ "$(az webapp config show "${cible[@]}" --query appCommandLine --output tsv)" != "$DEMARRAGE" ]; then
+            az webapp config set "${cible[@]}" --startup-file "$DEMARRAGE" --output none
+          fi
       - name: Déployer
         uses: azure/webapps-deploy@v3
         with:
           app-name: ${{ env.APPLICATION }}
           package: paquet.zip
+          clean: true # sinon les fichiers du déploiement précédent resteraient en place
       - name: Tests de fumée sur l'adresse publique
         env:
           VERSION: ${{ github.sha }}

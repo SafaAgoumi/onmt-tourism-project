@@ -673,11 +673,21 @@ questions à un tiers, ce que le projet s'interdit. La version en ligne tourne d
 - les analyses approfondies sont rédigées par règles ; notes PDF, alertes et historique
   fonctionnent. Les données sont synthétiques.
 
-**Mise en ligne.** Le pipeline rassemble le strict nécessaire (`deploiement/preparer_paquet.sh`,
-4 Mo, sans tests ni journal d'audit), se connecte à Azure par OIDC (une identité managée et un
-jeton éphémère, aucun mot de passe stocké), puis lance `deploiement/tests_fumee.py`. Ce script
-attend que `/sante` annonce le commit déployé avant de tester : sinon il vérifierait
-l'ancienne version.
+**Mise en ligne.** Le pipeline procède en quatre temps :
+
+1. il rassemble le strict nécessaire et **installe les bibliothèques lui-même**
+   (`deploiement/preparer_paquet.sh`) ;
+2. il démarre ce paquet sur la machine de GitHub, avec un Python nu : un paquet incomplet est
+   arrêté avant l'envoi ;
+3. il se connecte à Azure par OIDC (une identité managée et un jeton éphémère, aucun mot de
+   passe stocké) et envoie le paquet ;
+4. il lance `deploiement/tests_fumee.py`, qui attend que `/sante` annonce le commit déployé
+   avant de tester : sinon il vérifierait l'ancienne version.
+
+Le premier essai laissait Azure installer les bibliothèques. L'envoi avait réussi, mais
+l'application était arrêtée (« Quota dépassé ») : le plan gratuit limite le processeur à 3
+minutes par tranche de 5 minutes. Les tests de fumée l'ont détecté. D'où l'installation côté
+GitHub ; Azure ne fait plus que décompresser et démarrer (`deploiement/demarrer.sh`).
 
 **Utilisateurs en ligne.** Le réglage `API_USERS` de l'application remplace le fichier local.
 Il contient les profils et les empreintes, jamais les jetons :

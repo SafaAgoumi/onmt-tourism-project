@@ -19,7 +19,7 @@ import urllib.request
 from collections.abc import Callable
 from typing import Any
 
-ATTENTE_MAX_S = 600  # le plan gratuit installe les dépendances et démarre lentement
+ATTENTE_MAX_S = 600  # le plan gratuit démarre lentement
 PAUSE_S = 15
 QUESTION_CONNUE = "Quel est le nombre total d'arrivées touristiques au Maroc sur l'année 2023 ?"
 QUESTION_INCONNUE = "Quel est le nombre total d'arrivées touristiques au Maroc sur l'année 2022 ?"
@@ -57,7 +57,8 @@ def attendre_version(appeler: Appel, version: str, attente_max_s: float = ATTENT
             sante = json.loads(texte)
             if sante.get("version") == version:
                 return sante
-        print(f"  … pas encore prête (code {code})")
+        arretee = " : application arrêtée, ou quota gratuit dépassé (portail Azure > Quotas)" if code == 403 else ""
+        print(f"  … pas encore prête (code {code}{arretee})")
         if time.monotonic() >= fin:
             return None
         time.sleep(pause_s)
