@@ -16,14 +16,19 @@ Créer un jeton :
     python -m src.api.auth ajouter dg_01 Direction
     python -m src.api.auth ajouter reg_souss Regional --region REG09
 Le jeton s'affiche UNE seule fois : à transmettre au collègue par un canal sûr.
+
+Sur un hébergeur, le fichier local n'existe pas : la variable d'environnement API_USERS le
+remplace. Elle contient les profils et les EMPREINTES, jamais les jetons :
+    python -m src.api.auth exporter dg_01 reg_souss
 """
 
 import argparse
 import hashlib
 import hmac
+import json
 import os
 import secrets
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
 
 import yaml
@@ -59,10 +64,14 @@ class TokenStore:
 
     @classmethod
     def load(cls, path: Path | None = None) -> "TokenStore":
+        en_ligne = os.getenv("API_USERS") if path is None else None
         path = Path(path or DEFAULT_USERS_PATH)
-        if not path.exists():
+        if en_ligne:
+            data = json.loads(en_ligne)
+        elif path.exists():
+            data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        else:
             return cls([])
-        data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
         return cls(
             [
                 ApiUser(u["user_id"], u["role"], u.get("region_id"), u["token_sha256"])
@@ -103,11 +112,19 @@ def main(argv=None):
     add.add_argument("role", choices=["Direction", "Analyste", "Regional"])
     add.add_argument("--region", help="région d'affectation (obligatoire pour Regional), ex. REG09")
     sub.add_parser("lister", help="lister les utilisateurs (sans les jetons)")
+    exp = sub.add_parser("exporter", help="valeur de API_USERS pour un hébergeur (empreintes seulement)")
+    exp.add_argument("user_id", nargs="+")
     args = ap.parse_args(argv)
 
     if args.cmd == "ajouter":
         token = add_user(args.user_id, args.role, args.region)
         print(f"Jeton de {args.user_id} ({args.role}) — affiché une seule fois :\n{token}")
+    elif args.cmd == "exporter":
+        users = {u.user_id: asdict(u) for u in TokenStore.load().users}
+        absents = [n for n in args.user_id if n not in users]
+        if absents:
+            ap.error(f"utilisateur inconnu : {', '.join(absents)}")
+        print(json.dumps({"utilisateurs": [users[n] for n in args.user_id]}))
     else:
         for u in TokenStore.load().users:
             print(f"{u.user_id:<15} {u.role:<10} {u.region_id or ''}")

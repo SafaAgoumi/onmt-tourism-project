@@ -34,6 +34,7 @@ onmpt_pedagogique/
 ├── app/               # interface : connexion + atelier (HTML/CSS/JS, servie par l'API sur /app/)
 ├── tests/             # tests unitaires (unittest)
 ├── performance/       # test de charge JMeter du pipeline et ses seuils
+├── deploiement/       # paquet envoyé à Azure et tests de fumée
 ├── .github/workflows/ # pipeline GitHub Actions (ci-cd.yml)
 └── docs/              # architecture, cahier des charges pédagogique
 ```
@@ -603,8 +604,8 @@ d'au moins 7 milliards de paramètres, donc une machine de 16 Go de RAM ou plus.
 ## CI/CD : contrôles automatiques à chaque envoi
 
 À chaque `git push` sur `main`, GitHub Actions rejoue les contrôles
-(`.github/workflows/ci-cd.yml`). Un contrôle qui échoue arrête la suite. Le déploiement sur
-Azure viendra après le dernier.
+(`.github/workflows/ci-cd.yml`). Un contrôle qui échoue arrête la suite : une version qui ne
+les passe pas tous n'est jamais mise en ligne.
 
 | Job | Ce qu'il vérifie | Ce qui l'arrête |
 |---|---|---|
@@ -613,6 +614,7 @@ Azure viendra après le dernier.
 | `sonarqube` | SonarQube Cloud : bugs, vulnérabilités, duplication, couverture | Quality Gate non respecté |
 | `validation` | évaluations sans LLM comparées à `eval/seuils.yaml`, suivies dans MLflow | un seuil manqué |
 | `performance` | JMeter, 20 utilisateurs à la fois (`performance/test.jmx`) | P95 ou taux d'erreur trop élevé |
+| `deploiement` | mise en ligne sur Azure, puis 7 tests de fumée sur l'adresse publique (`main` seulement) | un test de fumée en échec |
 
 `quality` et `tests` tournent en parallèle, les autres l'un après l'autre. Les rapports
 (couverture, validation, MLflow, JMeter) se téléchargent depuis la page de l'exécution.
@@ -624,8 +626,8 @@ rejoue leurs évaluations et compare 11 résultats à leurs seuils (43 réponses
 attaques bloquées, 0 refus abusif...). **Limite** : la qualité du LLM lui-même n'est pas
 mesurée ici ; elle l'est par `eval/run_e2e_eval.py`, sur une machine équipée d'Ollama.
 
-**Deux seuils de performance.** Le test tourne avec la doublure de LLM : il mesure l'API, pas
-le modèle (~16 s par question). Mesuré en local, 400 requêtes, aucune erreur :
+**Deux seuils de performance.** Le test tourne avec la version de démonstration, sans LLM : il
+mesure l'API, pas le modèle (~16 s par question). Mesuré en local, 400 requêtes, aucune erreur :
 
 | Requête | P95 mesuré | Seuil | Pourquoi |
 |---|---|---|---|
@@ -640,8 +642,8 @@ python -m black --check .
 python -m pytest --cov --cov-report=xml
 python eval/validation.py
 
-# Test de charge : serveur avec la doublure dans un terminal, JMeter dans un autre
-$env:LLM_PROVIDER = "offline"; uvicorn src.api.main:app --port 8000
+# Test de charge : serveur de démonstration dans un terminal, JMeter dans un autre
+$env:LLM_PROVIDER = "demo"; uvicorn src.api.main:app --port 8000
 jmeter -n -t performance/test.jmx "-Jjeton=<jeton>" -l results.jtl
 python performance/check_results.py
 ```
@@ -649,8 +651,44 @@ python performance/check_results.py
 Black refuse de tourner avec Python 3.12.5 (bug de cette version de Python) : prendre une
 version 3.12 plus récente.
 
-**Réglage unique** : le secret GitHub `SONAR_TOKEN` (SonarQube Cloud, gratuit pour un dépôt
-public ; l'analyse automatique doit y être désactivée, puisque c'est le pipeline qui analyse).
+**Secrets GitHub nécessaires** (Settings > Secrets and variables > Actions) :
+
+| Secret | Rôle |
+|---|---|
+| `SONAR_TOKEN` | SonarQube Cloud (gratuit pour un dépôt public ; y désactiver l'analyse automatique) |
+| `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` | identité Azure du pipeline |
+| `JETON_FUMEE` | jeton d'un utilisateur de test de l'application en ligne |
+
+### La version en ligne (Azure) : une démonstration sans LLM
+
+**Le vrai copilote reste sur le poste de travail.** Le plan gratuit d'Azure App Service (F1)
+donne 1 Go de mémoire : pas assez pour Ollama. Appeler un modèle hébergé enverrait les
+questions à un tiers, ce que le projet s'interdit. La version en ligne tourne donc avec
+`LLM_PROVIDER=demo` (`src/llm/demo.py`), et la page l'annonce :
+
+- les 50 questions de référence et leurs versions en darija reçoivent leur réponse, calculée
+  par le vrai chemin (formule validée, contrôle d'accès, audit, sources) ;
+- **toute autre question est refusée**, même très proche : « arrivées en 2022 » ne reçoit
+  jamais le chiffre de 2023 ;
+- les analyses approfondies sont rédigées par règles ; notes PDF, alertes et historique
+  fonctionnent. Les données sont synthétiques.
+
+**Mise en ligne.** Le pipeline rassemble le strict nécessaire (`deploiement/preparer_paquet.sh`,
+4 Mo, sans tests ni journal d'audit), se connecte à Azure par OIDC (une identité managée et un
+jeton éphémère, aucun mot de passe stocké), puis lance `deploiement/tests_fumee.py`. Ce script
+attend que `/sante` annonce le commit déployé avant de tester : sinon il vérifierait
+l'ancienne version.
+
+**Utilisateurs en ligne.** Le réglage `API_USERS` de l'application remplace le fichier local.
+Il contient les profils et les empreintes, jamais les jetons :
+
+```powershell
+python -m src.api.auth ajouter fumee Direction    # affiche le jeton, une seule fois
+python -m src.api.auth exporter fumee             # valeur à coller dans API_USERS
+```
+
+**Limites du plan gratuit** : l'application s'endort sans visite (premier accès lent), 60
+minutes de processeur par jour, et le journal d'audit repart de zéro à chaque redémarrage.
 
 ### Mesures pour la surveillance (`/metrics`)
 
@@ -827,5 +865,5 @@ pays CLDR en français, villes OpenFlights) sont versionnés. Pour les reconstru
 | Questions en darija (`src/semantic/darija.py`) | 🟨 lexique darija -> français, lettres latines et arabes : 19/22 bonnes réponses (5/22 sans traduction, 5/22 traduites par le modèle), pièges 4/4, mot inconnu refusé ; réponses en français |
 | Analyse multi-agents (`src/agents/`, LangGraph) | ✅ 3 experts en parallèle (chiffres par la couche KPI, dans le bac à sable du profil), plan et synthèse COMEX par le modèle ; synthèse gardée seulement si tous ses nombres viennent des experts (2 sur 3 à l'essai), sinon synthèse par règles |
 | Qualité du code (Ruff, `ruff.toml`) | ✅ 0 remarque avec les règles par défaut de Ruff ; chaque `except Exception` restant est justifié en commentaire ; mise en forme par Black, lignes de 120 caractères |
-| CI (`.github/workflows/ci-cd.yml`) | 🟨 qualité, tests, SonarQube, validation sans LLM (11 seuils), JMeter ; contrôles essayés en local, déploiement Azure et surveillance Prometheus/Grafana à venir |
+| CI/CD (`.github/workflows/ci-cd.yml`) | 🟨 qualité, tests, SonarQube, validation sans LLM (11 seuils) et JMeter passent sur GitHub ; déploiement Azure en mode démonstration écrit, pas encore exécuté ; surveillance Prometheus/Grafana à venir |
 | Image Docker (`Dockerfile`, `docker-compose.yml`) | ✅ image légère construite et essayée sous Windows : 255 tests passent dans le conteneur, l'API démarre et joint Ollama ; questions réelles avec jeton exactes, cloisonnement régional et audit vérifiés ; image d'évaluation : 255 tests sans test sauté, suivi et interface MLflow vérifiés (base séparée `mlruns/docker/`) ; évaluation de bout en bout dans Docker : gold 42/50, pièges 10/10 et 14/15, mêmes résultats qu'hors Docker à la variabilité du modèle près, mais 2 à 3 fois plus lente (médiane 34 s) |

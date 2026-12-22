@@ -6,6 +6,6 @@ target-version = ["py312"]
 extend-exclude = "notebooks"      # brouillons d'exploration, comme pour Ruff
 
 [tool.coverage.run]
-source = ["src"]
+source = ["src", "performance", "deploiement"]
 relative_files = true             # chemins lisibles par SonarQube depuis une autre machine
 omit = ["src/data/downloader.py", "src/semantic/reference/build_reference.py"]  # scripts réseau, lancés à la main

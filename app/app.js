@@ -240,6 +240,12 @@ function ajouterAuJournal(fiche) {
   $("journal").prepend(fiche);
 }
 
+function delaiPrevu(approfondie) {
+  if (document.documentElement.classList.contains("demo")) return "Quelques secondes (démonstration sans modèle de langage).";
+  return approfondie ? "Compter 40 à 60 secondes : plusieurs experts, puis une synthèse vérifiée."
+                     : "Généralement 10 à 30 secondes sur cette machine (modèle local).";
+}
+
 async function poser(question, approfondie = false) {
   if (enCours) {
     toast("Une question est déjà en cours : attendez sa réponse.", "i-horloge");
@@ -257,9 +263,7 @@ async function poser(question, approfondie = false) {
           approfondie ? "Les experts analysent, puis la synthèse est rédigée et vérifiée" : "Le copilote calcule",
           " · ", chrono),
        el("div", { classe: "progression" }, el("span")),
-       el("p", { classe: "discret petit" }, approfondie
-         ? "Compter 40 à 60 secondes : plusieurs experts, puis une synthèse vérifiée."
-         : "Généralement 10 à 30 secondes sur cette machine (modèle local)."),
+       el("p", { classe: "discret petit" }, delaiPrevu(approfondie)),
        el("div", { classe: "squelette", "aria-hidden": "true" }, el("span"), el("span"), el("span"))));
   ajouterAuJournal(attente);
   attente.scrollIntoView({ behavior: MOINS_DE_MOUVEMENT.matches ? "auto" : "smooth", block: "nearest" });

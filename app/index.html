@@ -10,6 +10,7 @@
   <script src="theme.js"></script>
   <script src="clavier.js" defer></script>
   <script src="app.js" defer></script>
+  <script src="demo.js" defer></script>
 </head>
 <body class="page-atelier">
   <a class="evitement" href="#question">Aller au champ de question</a>
@@ -81,10 +82,12 @@
     </nav>
 
     <main class="scene" id="scene">
+      <p class="bandeau-demo" role="note" hidden><strong>Version de démonstration</strong> : données fictives, sans modèle de
+        langage. Seules les questions préparées ont une réponse, les autres sont refusées.</p>
       <section class="accueil" aria-labelledby="titre-accueil">
         <p class="surtitre"><span class="point" aria-hidden="true"></span><span id="salut">Bonjour</span></p>
         <h1 id="titre-accueil">Que voulez-vous savoir sur <span class="souligne">le tourisme au Maroc</span>&nbsp;?</h1>
-        <p class="sous-titre">En français ou en darija. Chaque chiffre est calculé sur cette machine, avec ses sources
+        <p class="sous-titre" data-demo="Choisissez une piste. Chaque chiffre est calculé sur des données fictives, avec ses sources et son raisonnement.">En français ou en darija. Chaque chiffre est calculé sur cette machine, avec ses sources
           et son raisonnement.</p>
       </section>
 
@@ -93,7 +96,8 @@
           <div class="composeur-interieur">
             <label for="question" class="visuellement-cache">Votre question</label>
             <textarea id="question" rows="1" maxlength="500" required dir="auto" autocomplete="off"
-                      placeholder="Ex. : Combien de touristes français sont arrivés en 2023 ?"></textarea>
+                      placeholder="Ex. : Combien de touristes français sont arrivés en 2023 ?"
+                      data-demo-placeholder="Choisissez une piste, ou recopiez une question préparée"></textarea>
             <div class="composeur-outils">
               <div class="segment" role="radiogroup" aria-label="Type de réponse">
                 <input type="radio" name="mode" id="mode-rapide" value="rapide" checked>

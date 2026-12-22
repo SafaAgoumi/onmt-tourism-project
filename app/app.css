@@ -120,6 +120,8 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 :focus-visible { outline: 2px solid var(--majorelle); outline-offset: 2px; border-radius: 6px; }
 ::selection { background: var(--majorelle-doux); color: var(--encre); }
 .discret { color: var(--encre-3); }
+.bandeau-demo { padding: .6rem .9rem; border: 1px solid var(--safran); border-radius: var(--rayon-petit);
+                background: var(--safran-doux); color: var(--encre); font-size: .85rem; }
 .petit { font-size: .85rem; }
 .visuellement-cache { position: absolute !important; width: 1px; height: 1px; overflow: hidden;
                       clip: rect(0 0 0 0); white-space: nowrap; }

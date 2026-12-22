@@ -1,12 +1,12 @@
-# Chaîne d'intégration du copilote ONMT.
+# Chaîne d'intégration et de déploiement du copilote ONMT.
 #
 #   quality ─┐
-#            ├─> sonarqube ─> validation ─> performance ─> (déploiement Azure, à venir)
+#            ├─> sonarqube ─> validation ─> performance ─> deploiement (Azure)
 #   tests ───┘
 #
-# Un job qui échoue arrête la suite. Aucun LLM n'est appelé ici : les tests et le test de
-# charge utilisent la doublure (LLM_PROVIDER=offline), la validation ne mesure que ce qui
-# se calcule sans modèle.
+# Un job qui échoue arrête la suite. Aucun LLM n'est appelé ici : la validation ne mesure que
+# ce qui se calcule sans modèle, et la version en ligne est une démonstration à réponses
+# préparées (LLM_PROVIDER=demo, src/llm/demo.py).
 
 name: CI-CD copilote ONMT
 
@@ -123,7 +123,7 @@ jobs:
     timeout-minutes: 20
     env:
       JMETER_VERSION: "5.6.3"
-      LLM_PROVIDER: offline # doublure : on mesure l'API, pas le modèle
+      LLM_PROVIDER: demo # comme la version en ligne : on mesure l'API, pas le modèle
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -173,3 +173,57 @@ jobs:
             results.jtl
             jmeter-report/
             api.log
+
+  deploiement:
+    name: Déploiement (Azure App Service)
+    needs: performance
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment:
+      name: production
+      url: ${{ env.URL }}
+    permissions:
+      contents: read
+      id-token: write # connexion à Azure par jeton éphémère (OIDC) : aucun mot de passe stocké
+    env:
+      APPLICATION: copilote-onmt-safa
+      GROUPE: rg-copilote-onmt
+      URL: https://copilote-onmt-safa-fqb9efebfeh2b0em.spaincentral-01.azurewebsites.net
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - name: Installer les dépendances
+        run: pip install -r requirements.txt
+      - name: Générer l'entrepôt (graine fixe)
+        run: python -m src.data.generator
+      - name: Préparer le paquet
+        run: |
+          bash deploiement/preparer_paquet.sh "$GITHUB_SHA"
+          (cd paquet && zip -qr ../paquet.zip .)
+      - name: Connexion à Azure
+        uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - name: Régler l'application
+        run: |
+          az webapp config appsettings set --name "$APPLICATION" --resource-group "$GROUPE" --output none \
+            --settings LLM_PROVIDER=demo SCM_DO_BUILD_DURING_DEPLOYMENT=true
+          az webapp config set --name "$APPLICATION" --resource-group "$GROUPE" --output none \
+            --startup-file "python -m uvicorn src.api.main:app --host 0.0.0.0 --port 8000"
+      - name: Déployer
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ env.APPLICATION }}
+          package: paquet.zip
+      - name: Tests de fumée sur l'adresse publique
+        env:
+          VERSION: ${{ github.sha }}
+          JETON: ${{ secrets.JETON_FUMEE }}
+        run: python deploiement/tests_fumee.py

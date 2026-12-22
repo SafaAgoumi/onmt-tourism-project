@@ -208,11 +208,16 @@ def get_llm_client(force_offline: bool = False) -> BaseLLMClient:
 
     - LLM_PROVIDER=ollama (défaut) : Ollama local ; s'il est injoignable ou que le modèle
       n'est pas installé, on lève LLMUnavailableError (pas de repli silencieux).
+    - LLM_PROVIDER=demo : version en ligne sans modèle, réponses préparées ou refus (src/llm/demo.py).
     - LLM_PROVIDER=offline ou force_offline=True : doublure de test, choisie EXPLICITEMENT.
     """
     provider = "offline" if force_offline else os.getenv("LLM_PROVIDER", "ollama").lower()
     if provider == "offline":
         return OfflineGoldBenchmarkClient()
+    if provider == "demo":
+        from src.llm.demo import DemoClient  # importe ce module : import différé
+
+        return DemoClient()
     if provider != "ollama":
         raise LLMUnavailableError(
             f"Fournisseur LLM '{provider}' non pris en charge : seul un LLM local (Ollama) est autorisé "

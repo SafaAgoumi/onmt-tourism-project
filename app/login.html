@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="app.css">
   <script src="theme.js"></script>
   <script src="login.js" defer></script>
+  <script src="demo.js" defer></script>
 </head>
 <body>
   <div class="page-connexion">
@@ -66,6 +67,8 @@
               <span>Français</span><span lang="ar">العربية</span><span>Tamazight</span>
             </p>
           </div>
+          <p class="bandeau-demo" role="note" hidden><strong>Version de démonstration</strong> : données fictives, sans modèle de
+        langage. Seules les questions préparées ont une réponse, les autres sont refusées.</p>
           <p class="intro">Connectez-vous avec le jeton d'accès que vous a remis l'administrateur.</p>
 
           <div class="champ">
@@ -104,7 +107,7 @@
             <li>
               <span class="num" aria-hidden="true">2</span>
               <div><strong>Posez votre question</strong>
-                <p>En français ou en darija, avec un clavier arabe à l'écran si besoin.</p></div>
+                <p data-demo="Parmi les questions préparées, en français ou en darija.">En français ou en darija, avec un clavier arabe à l'écran si besoin.</p></div>
             </li>
             <li>
               <span class="num" aria-hidden="true">3</span>
@@ -113,7 +116,7 @@
             </li>
           </ol>
           <div class="garanties">
-            <span><svg class="i" aria-hidden="true"><use href="icones.svg#i-cadenas"/></svg> Tout reste sur cette machine</span>
+            <span><svg class="i" aria-hidden="true"><use href="icones.svg#i-cadenas"/></svg> <span data-demo="Données fictives">Tout reste sur cette machine</span></span>
             <span><svg class="i" aria-hidden="true"><use href="icones.svg#i-check"/></svg> Chaque accès est tracé</span>
           </div>
         </aside>

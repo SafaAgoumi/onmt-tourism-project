@@ -48,3 +48,7 @@ results.jtl
 jmeter-report/
 jmeter.log
 api.log
+
+# Paquet envoyé à Azure (bash deploiement/preparer_paquet.sh)
+paquet/
+paquet.zip

@@ -77,6 +77,10 @@ UI_HEADERS = {
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "no-referrer",
 }
+# Commit déployé (fichier écrit par le pipeline) : les tests de fumée savent ainsi quelle
+# version répond. Absent sur un poste de travail.
+VERSION_FILE = APP_DIR.parent / "VERSION"
+VERSION = VERSION_FILE.read_text(encoding="utf-8").strip() if VERSION_FILE.exists() else "locale"
 MAX_ROWS = int(os.getenv("API_MAX_ROWS", "500"))
 QUEUE_TIMEOUT_S = float(os.getenv("API_QUEUE_TIMEOUT", "180"))
 QUESTION_TIMEOUT_S = float(os.getenv("API_QUESTION_TIMEOUT", "90"))
@@ -324,6 +328,8 @@ def create_app(
             llm_info = {"pret": False, "erreur": str(e)}
         entrepot = DEFAULT_DB_PATH.exists()
         return {
+            "version": VERSION,
+            "demonstration": llm_info["pret"] and getattr(llm, "demonstration", False),
             "statut": "ok" if entrepot and llm_info["pret"] else "degrade",
             "entrepot": entrepot,
             "llm": llm_info,
