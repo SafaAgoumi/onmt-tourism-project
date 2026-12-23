@@ -52,7 +52,7 @@ class TestSeuilsJMeter(unittest.TestCase):
 
     def test_p95(self):
         self.assertEqual(p95(list(range(1, 101))), 95)
-        self.assertEqual(p95([7]), 8)
+        self.assertEqual(p95([7]), 7)
 
     def test_resultats_corrects_acceptes(self):
         self.assertEqual(self.controler(), [])

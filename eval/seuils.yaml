@@ -4,7 +4,7 @@
 
 gold_sql_executables: {min: 50}         # [50/50] requêtes de référence qui s'exécutent
 kpi_couverture: {min: 45}               # [45/50] questions exprimables par la couche KPI
-kpi_exactes: {min: 43}                  # [43/45] questions couvertes au chiffre exact
+kpi_exactes: {min: 46}                  # [43/45] questions couvertes au chiffre exact
 refus_pieges_connus: {min: 7}           # [7/7]   pièges à la portée du filtre lexical
 refus_abusifs: {max: 0}                 # [0/50]  questions légitimes refusées à tort
 refus_pieges_inedits: {min: 26}         # [26/27] jeu figé avant l'écriture des règles
