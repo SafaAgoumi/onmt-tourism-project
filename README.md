@@ -744,6 +744,14 @@ Les alertes s'affichent dans Prometheus et Grafana ; aucun message n'est envoyé
 copilote n'est pas une erreur : il est compté à part. Les compteurs repartent de zéro à chaque
 redémarrage de l'application, et les courbes de latence sont vides sans trafic.
 
+**Essai de panne (23/12/2026).** L'application a été arrêtée deux fois dans Azure ; l'alerte
+`CibleIndisponible` s'est déclenchée, puis éteinte seule au retour :
+
+| | Panne vue | Alerte déclenchée | Retour en ligne | Durée |
+|---|---|---|---|---|
+| 1er arrêt | 13:34:53 | 13:36:06 | 13:37:53 | 3 min |
+| 2e arrêt | 13:39:38 | 13:40:51 | 13:44:08 | 4 min 30 |
+
 Le pipeline vérifie cette configuration (job `surveillance`) : il rejoue des pannes inventées
 pour tester les alertes (`monitoring/tests_alertes.yml`), démarre Prometheus et Grafana, et
 essaie chaque requête du tableau de bord.
@@ -911,5 +919,5 @@ pays CLDR en français, villes OpenFlights) sont versionnés. Pour les reconstru
 | Questions en darija (`src/semantic/darija.py`) | 🟨 lexique darija -> français, lettres latines et arabes : 19/22 bonnes réponses (5/22 sans traduction, 5/22 traduites par le modèle), pièges 4/4, mot inconnu refusé ; réponses en français |
 | Analyse multi-agents (`src/agents/`, LangGraph) | ✅ 3 experts en parallèle (chiffres par la couche KPI, dans le bac à sable du profil), plan et synthèse COMEX par le modèle ; synthèse gardée seulement si tous ses nombres viennent des experts (2 sur 3 à l'essai), sinon synthèse par règles |
 | Qualité du code (Ruff, `ruff.toml`) | ✅ 0 remarque avec les règles par défaut de Ruff ; chaque `except Exception` restant est justifié en commentaire ; mise en forme par Black, lignes de 120 caractères |
-| CI/CD (`.github/workflows/ci-cd.yml`) | 🟨 qualité, tests, SonarQube, validation sans LLM (11 seuils) et JMeter passent sur GitHub ; version de démonstration en ligne sur Azure, 7 tests de fumée réussis (23/12/2026) ; surveillance Prometheus/Grafana écrite, pas encore essayée en conditions réelles |
+| CI/CD (`.github/workflows/ci-cd.yml`) | 🟨 qualité, tests, SonarQube, validation sans LLM (11 seuils) et JMeter passent sur GitHub ; version de démonstration en ligne sur Azure, 7 tests de fumée réussis (23/12/2026) ; surveillance Prometheus/Grafana en service sur le poste de travail |
 | Image Docker (`Dockerfile`, `docker-compose.yml`) | ✅ image légère construite et essayée sous Windows : 255 tests passent dans le conteneur, l'API démarre et joint Ollama ; questions réelles avec jeton exactes, cloisonnement régional et audit vérifiés ; image d'évaluation : 255 tests sans test sauté, suivi et interface MLflow vérifiés (base séparée `mlruns/docker/`) ; évaluation de bout en bout dans Docker : gold 42/50, pièges 10/10 et 14/15, mêmes résultats qu'hors Docker à la variabilité du modèle près, mais 2 à 3 fois plus lente (médiane 34 s) |

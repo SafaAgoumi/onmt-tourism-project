@@ -686,7 +686,8 @@
             "mode": "fixed",
             "fixedColor": "#3987e5"
           },
-          "noValue": "Aucune question"
+          "noValue": "Aucune question",
+          "displayName": "${__field.labels.voie}"
         },
         "overrides": []
       },

@@ -63,6 +63,14 @@ async function connecter(jeton) {
     $("jeton").focus();
     return;
   }
+  // Un jeton ne contient que des lettres, des chiffres, « - » et « _ ». Avec un autre caractère
+  // (le tiret long de la phrase affichée au-dessus, par exemple), le navigateur refuserait
+  // d'envoyer la requête, et le service semblerait injoignable à tort.
+  if (/[^\w-]/.test(jeton)) {
+    erreur("Ce texte n'est pas un jeton. Copiez seulement la longue suite de lettres et de chiffres, sans la phrase affichée au-dessus.");
+    $("jeton").focus();
+    return;
+  }
   erreur("");
   occupe(true);
   try {
