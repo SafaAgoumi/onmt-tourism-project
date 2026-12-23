@@ -661,6 +661,26 @@ version 3.12 plus récente.
 | `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` | identité Azure du pipeline |
 | `JETON_FUMEE` | jeton d'un utilisateur de test de l'application en ligne |
 
+### Le pipeline bloque-t-il vraiment ? Six expériences
+
+Chaque contrôle a été mis en échec exprès le 23/12/2026, dans la
+[pull request n° 1](https://github.com/SafaAgoumi/onmt-tourism-project/pull/1) (branche
+`experiences-echec`, à ne pas fusionner). Chaque erreur est corrigée avant la suivante :
+
+| Modification | Contrôle qui bloque | Exécution |
+|---|---|---|
+| import inutilisé | Ruff | [voir](https://github.com/SafaAgoumi/onmt-tourism-project/actions/runs/51351071229) |
+| mise en forme seule | Black | [voir](https://github.com/SafaAgoumi/onmt-tourism-project/actions/runs/51352818456) |
+| assertion incorrecte | Pytest | [voir](https://github.com/SafaAgoumi/onmt-tourism-project/actions/runs/51353540439) |
+| 46 réponses exactes exigées sur 45 questions | validation | [voir](https://github.com/SafaAgoumi/onmt-tourism-project/actions/runs/51354244941) |
+| 150 ms exigées par question | JMeter | [voir](https://github.com/SafaAgoumi/onmt-tourism-project/actions/runs/51355500999) |
+| tout corrigé | aucun, pipeline vert | [voir](https://github.com/SafaAgoumi/onmt-tourism-project/actions/runs/51356933912) |
+
+À chaque échec, les étapes suivantes n'ont pas tourné. Une pull request ne déploie jamais : le
+déploiement n'a lieu que sur `main`. Deux échecs réels complètent la série : le
+[Quality Gate de SonarQube](https://github.com/SafaAgoumi/onmt-tourism-project/actions/runs/50869081075), pour un vrai bug, et les
+[tests de fumée](https://github.com/SafaAgoumi/onmt-tourism-project/actions/runs/51173531566), quand le quota d'Azure avait arrêté l'application.
+
 ### La version en ligne (Azure) : une démonstration sans LLM
 
 **Le vrai copilote reste sur le poste de travail.** Le plan gratuit d'Azure App Service (F1)
@@ -919,5 +939,5 @@ pays CLDR en français, villes OpenFlights) sont versionnés. Pour les reconstru
 | Questions en darija (`src/semantic/darija.py`) | 🟨 lexique darija -> français, lettres latines et arabes : 19/22 bonnes réponses (5/22 sans traduction, 5/22 traduites par le modèle), pièges 4/4, mot inconnu refusé ; réponses en français |
 | Analyse multi-agents (`src/agents/`, LangGraph) | ✅ 3 experts en parallèle (chiffres par la couche KPI, dans le bac à sable du profil), plan et synthèse COMEX par le modèle ; synthèse gardée seulement si tous ses nombres viennent des experts (2 sur 3 à l'essai), sinon synthèse par règles |
 | Qualité du code (Ruff, `ruff.toml`) | ✅ 0 remarque avec les règles par défaut de Ruff ; chaque `except Exception` restant est justifié en commentaire ; mise en forme par Black, lignes de 120 caractères |
-| CI/CD (`.github/workflows/ci-cd.yml`) | 🟨 qualité, tests, SonarQube, validation sans LLM (11 seuils) et JMeter passent sur GitHub ; version de démonstration en ligne sur Azure, 7 tests de fumée réussis (23/12/2026) ; surveillance Prometheus/Grafana en service sur le poste de travail |
+| CI/CD (`.github/workflows/ci-cd.yml`) | ✅ qualité, tests, SonarQube, validation sans LLM (11 seuils) et JMeter passent sur GitHub ; version de démonstration en ligne sur Azure, 7 tests de fumée réussis (23/12/2026) ; surveillance Prometheus/Grafana en service sur le poste de travail ; blocages vérifiés par six expériences |
 | Image Docker (`Dockerfile`, `docker-compose.yml`) | ✅ image légère construite et essayée sous Windows : 255 tests passent dans le conteneur, l'API démarre et joint Ollama ; questions réelles avec jeton exactes, cloisonnement régional et audit vérifiés ; image d'évaluation : 255 tests sans test sauté, suivi et interface MLflow vérifiés (base séparée `mlruns/docker/`) ; évaluation de bout en bout dans Docker : gold 42/50, pièges 10/10 et 14/15, mêmes résultats qu'hors Docker à la variabilité du modèle près, mais 2 à 3 fois plus lente (médiane 34 s) |
