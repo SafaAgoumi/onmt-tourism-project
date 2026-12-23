@@ -13,6 +13,7 @@ La page est lisible sans jeton, comme /sante : elle ne contient donc que des tot
 Aucune question, aucun identifiant d'utilisateur, aucun chiffre de l'entrepôt n'y figure.
 """
 
+import os
 from typing import Any
 
 from fastapi import FastAPI
