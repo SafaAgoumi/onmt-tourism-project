@@ -35,6 +35,7 @@ onmpt_pedagogique/
 ├── tests/             # tests unitaires (unittest)
 ├── performance/       # test de charge JMeter du pipeline et ses seuils
 ├── deploiement/       # paquet envoyé à Azure et tests de fumée
+├── monitoring/        # surveillance en ligne : Prometheus, alertes, tableau de bord Grafana
 ├── .github/workflows/ # pipeline GitHub Actions (ci-cd.yml)
 └── docs/              # architecture, cahier des charges pédagogique
 ```
@@ -614,9 +615,10 @@ les passe pas tous n'est jamais mise en ligne.
 | `sonarqube` | SonarQube Cloud : bugs, vulnérabilités, duplication, couverture | Quality Gate non respecté |
 | `validation` | évaluations sans LLM comparées à `eval/seuils.yaml`, suivies dans MLflow | un seuil manqué |
 | `performance` | JMeter, 20 utilisateurs à la fois (`performance/test.jmx`) | P95 ou taux d'erreur trop élevé |
+| `surveillance` | alertes testées, Prometheus et Grafana démarrés pour de vrai (`monitoring/`) | une alerte muette ou une requête invalide |
 | `deploiement` | mise en ligne sur Azure, puis 7 tests de fumée sur l'adresse publique (`main` seulement) | un test de fumée en échec |
 
-`quality` et `tests` tournent en parallèle, les autres l'un après l'autre. Les rapports
+`quality`, `tests` et `surveillance` tournent en parallèle, les autres l'un après l'autre. Les rapports
 (couverture, validation, MLflow, JMeter) se téléchargent depuis la page de l'exécution.
 
 **Pas d'entraînement, une validation.** Une chaîne MLOps entraîne d'habitude un modèle et
@@ -714,6 +716,40 @@ réponse par point d'entrée, et surtout ce que HTTP ne dit pas :
 
 La page se lit sans jeton : elle ne contient que des totaux, jamais une question, un
 utilisateur ou un chiffre de l'entrepôt (test `test_rien_de_confidentiel`).
+
+### Surveiller l'application en ligne (Prometheus et Grafana)
+
+La surveillance tourne sur le poste de travail, dans Docker : Prometheus lit `/metrics` sur
+Azure toutes les 15 secondes, Grafana affiche l'évolution.
+
+```powershell
+cd monitoring
+docker compose up -d      # le premier lancement télécharge environ 500 Mo
+docker compose stop       # arrêter en gardant l'historique
+```
+
+- **Prometheus**, http://localhost:9090 : page *Status > Target health*, la cible
+  `copilote-onmt-azure` doit être `UP`.
+- **Grafana**, http://localhost:3000 : `admin` / `admin`, à changer à la première connexion.
+  La source de données et le tableau de bord « Copilote ONMT – Surveillance de la
+  production » sont déjà en place, chargés depuis le dépôt.
+
+| Alerte (`monitoring/alertes.yml`) | Condition | Durée |
+|---|---|---|
+| `CibleIndisponible` | `/metrics` ne répond plus | 1 min |
+| `LatenceElevee` | P95 de `/question` au-dessus de 500 ms | 2 min |
+| `ErreursServeur` | plus de 5 % de réponses 5xx | 2 min |
+
+Les alertes s'affichent dans Prometheus et Grafana ; aucun message n'est envoyé. Un refus du
+copilote n'est pas une erreur : il est compté à part. Les compteurs repartent de zéro à chaque
+redémarrage de l'application, et les courbes de latence sont vides sans trafic.
+
+Le pipeline vérifie cette configuration (job `surveillance`) : il rejoue des pannes inventées
+pour tester les alertes (`monitoring/tests_alertes.yml`), démarre Prometheus et Grafana, et
+essaie chaque requête du tableau de bord.
+
+**Coût sur le plan gratuit** : mesuré à 9 ms de processeur par lecture. Une surveillance
+continue consomme moins de 4 des 60 minutes par jour, mais empêche l'application de s'endormir.
 
 ## Suivi des évaluations avec MLflow
 
@@ -875,5 +911,5 @@ pays CLDR en français, villes OpenFlights) sont versionnés. Pour les reconstru
 | Questions en darija (`src/semantic/darija.py`) | 🟨 lexique darija -> français, lettres latines et arabes : 19/22 bonnes réponses (5/22 sans traduction, 5/22 traduites par le modèle), pièges 4/4, mot inconnu refusé ; réponses en français |
 | Analyse multi-agents (`src/agents/`, LangGraph) | ✅ 3 experts en parallèle (chiffres par la couche KPI, dans le bac à sable du profil), plan et synthèse COMEX par le modèle ; synthèse gardée seulement si tous ses nombres viennent des experts (2 sur 3 à l'essai), sinon synthèse par règles |
 | Qualité du code (Ruff, `ruff.toml`) | ✅ 0 remarque avec les règles par défaut de Ruff ; chaque `except Exception` restant est justifié en commentaire ; mise en forme par Black, lignes de 120 caractères |
-| CI/CD (`.github/workflows/ci-cd.yml`) | 🟨 qualité, tests, SonarQube, validation sans LLM (11 seuils) et JMeter passent sur GitHub ; déploiement Azure en mode démonstration écrit, pas encore exécuté ; surveillance Prometheus/Grafana à venir |
+| CI/CD (`.github/workflows/ci-cd.yml`) | 🟨 qualité, tests, SonarQube, validation sans LLM (11 seuils) et JMeter passent sur GitHub ; version de démonstration en ligne sur Azure, 7 tests de fumée réussis (23/12/2026) ; surveillance Prometheus/Grafana écrite, pas encore essayée en conditions réelles |
 | Image Docker (`Dockerfile`, `docker-compose.yml`) | ✅ image légère construite et essayée sous Windows : 255 tests passent dans le conteneur, l'API démarre et joint Ollama ; questions réelles avec jeton exactes, cloisonnement régional et audit vérifiés ; image d'évaluation : 255 tests sans test sauté, suivi et interface MLflow vérifiés (base séparée `mlruns/docker/`) ; évaluation de bout en bout dans Docker : gold 42/50, pièges 10/10 et 14/15, mêmes résultats qu'hors Docker à la variabilité du modèle près, mais 2 à 3 fois plus lente (médiane 34 s) |

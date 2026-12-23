@@ -1,0 +1,38 @@
+# Alertes, évaluées par Prometheus et affichées dans Grafana.
+# « for » : la condition doit durer, pour qu'une lecture manquée ne déclenche rien.
+# Sans trafic, les rapports valent NaN : aucune comparaison n'est vraie, donc aucune alerte.
+# Vérifiées par tests_alertes.yml (promtool), sans attendre une vraie panne.
+
+groups:
+  - name: copilote-onmt
+    rules:
+      - alert: CibleIndisponible
+        expr: up{job="copilote-onmt-azure"} == 0
+        for: 1m
+        labels:
+          gravite: critique
+        annotations:
+          summary: L'application en ligne ne répond plus
+          description: "État dans le portail Azure : application arrêtée, ou quota gratuit dépassé ?"
+
+      - alert: LatenceElevee
+        expr: >-
+          histogram_quantile(0.95, sum by (le) (
+          rate(http_request_duration_seconds_bucket{job="copilote-onmt-azure", handler="/question"}[5m]))) > 0.5
+        for: 2m
+        labels:
+          gravite: avertissement
+        annotations:
+          summary: Réponses lentes (P95 au-dessus de 500 ms)
+          description: "P95 des questions : {{ $value | humanizeDuration }}"
+
+      - alert: ErreursServeur
+        expr: >-
+          100 * sum(rate(http_requests_total{job="copilote-onmt-azure", status="5xx"}[5m]))
+          / sum(rate(http_requests_total{job="copilote-onmt-azure"}[5m])) > 5
+        for: 2m
+        labels:
+          gravite: critique
+        annotations:
+          summary: Plus de 5 % d'erreurs du serveur (5xx)
+          description: "Taux d'erreur : {{ $value | humanize }} %"

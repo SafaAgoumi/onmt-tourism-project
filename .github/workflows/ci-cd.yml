@@ -1,8 +1,9 @@
 # Chaîne d'intégration et de déploiement du copilote ONMT.
 #
 #   quality ─┐
-#            ├─> sonarqube ─> validation ─> performance ─> deploiement (Azure)
-#   tests ───┘
+#            ├─> sonarqube ─> validation ─> performance ─┬─> deploiement (Azure)
+#   tests ───┘                                           │
+#   surveillance (Prometheus, Grafana) ──────────────────┘
 #
 # Un job qui échoue arrête la suite. Aucun LLM n'est appelé ici : la validation ne mesure que
 # ce qui se calcule sans modèle, et la version en ligne est une démonstration à réponses
@@ -70,6 +71,46 @@ jobs:
           path: |
             coverage.xml
             pytest-report.xml
+
+  surveillance:
+    name: Surveillance (Prometheus, Grafana)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: monitoring
+    steps:
+      - uses: actions/checkout@v7
+      - name: Configuration et alertes (promtool)
+        run: |
+          image=$(docker compose config --images | grep prometheus)
+          promtool() { docker run --rm -v "$PWD:/m:ro" -w /m --entrypoint promtool "$image" "$@"; }
+          promtool check config prometheus.yml
+          promtool test rules tests_alertes.yml
+      - name: Démarrer Prometheus et Grafana
+        run: |
+          docker compose up -d --quiet-pull
+          curl -fsS --retry 30 --retry-delay 2 --retry-all-errors -o /dev/null http://localhost:9090/-/ready
+          curl -fsS --retry 45 --retry-delay 2 --retry-all-errors -o /dev/null http://localhost:3000/api/health
+      - name: Alertes, source de données et tableau de bord chargés
+        run: |
+          curl -fsS http://localhost:9090/api/v1/rules | jq -e '[.data.groups[].rules[].name] | length == 3'
+          grafana() { curl -fsS -u admin:admin "http://localhost:3000/api/$1"; } # conteneur jetable
+          grafana datasources/uid/prometheus/health | jq -e '.status == "OK"'
+          grafana dashboards/uid/copilote-onmt | jq -e '.dashboard.panels | length == 10'
+      - name: Chaque requête du tableau de bord est acceptée par Prometheus
+        run: |
+          jq -r '.panels[].targets[].expr' grafana/dashboards/copilote.json | while read -r requete; do
+            curl -fsS --get --data-urlencode "query=$requete" http://localhost:9090/api/v1/query \
+              | jq -ce --arg q "$requete" 'select(.status == "success") | [$q, .data.result[].value[1]]'
+          done
+      - name: État de l'application en ligne (pour information, ne bloque pas)
+        run: |
+          sleep 20
+          curl -fsS http://localhost:9090/api/v1/targets | jq '.data.activeTargets[] | {scrapeUrl, health, lastError}'
+      - name: Journaux en cas d'échec
+        if: failure()
+        run: docker compose logs --tail 60
 
   sonarqube:
     name: SonarQube (Quality Gate)
@@ -176,7 +217,7 @@ jobs:
 
   deploiement:
     name: Déploiement (Azure App Service)
-    needs: performance
+    needs: [performance, surveillance]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 40

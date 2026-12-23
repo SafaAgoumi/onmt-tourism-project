@@ -1,0 +1,82 @@
+# Tests des alertes : promtool rejoue des mesures inventées et vérifie ce qui se déclenche.
+#   promtool test rules tests_alertes.yml
+
+rule_files:
+  - alertes.yml
+
+evaluation_interval: 15s
+
+tests:
+  - name: panne, puis retour
+    interval: 15s
+    input_series:
+      - series: up{job="copilote-onmt-azure", instance="azure"}
+        values: 1x7 0x11 1x8 # panne de 2 min à 5 min
+    alert_rule_test:
+      - {eval_time: 1m, alertname: CibleIndisponible}
+      - {eval_time: 2m30s, alertname: CibleIndisponible} # moins d'une minute : on attend
+      - eval_time: 4m
+        alertname: CibleIndisponible
+        exp_alerts:
+          - exp_labels: {job: copilote-onmt-azure, instance: azure, gravite: critique}
+            exp_annotations:
+              summary: L'application en ligne ne répond plus
+              description: "État dans le portail Azure : application arrêtée, ou quota gratuit dépassé ?"
+      - {eval_time: 6m, alertname: CibleIndisponible}
+
+  - name: questions lentes (entre 0,5 et 1 s)
+    interval: 15s
+    input_series:
+      - series: http_request_duration_seconds_bucket{job="copilote-onmt-azure", handler="/question", le="0.5"}
+        values: 0x40
+      - series: http_request_duration_seconds_bucket{job="copilote-onmt-azure", handler="/question", le="1.0"}
+        values: 0+1x40
+      - series: http_request_duration_seconds_bucket{job="copilote-onmt-azure", handler="/question", le="+Inf"}
+        values: 0+1x40
+    alert_rule_test:
+      - {eval_time: 1m, alertname: LatenceElevee}
+      - eval_time: 5m
+        alertname: LatenceElevee
+        exp_alerts:
+          - exp_labels: {gravite: avertissement}
+            exp_annotations:
+              summary: Réponses lentes (P95 au-dessus de 500 ms)
+              description: "P95 des questions : 975ms"
+
+  - name: questions rapides, puis plus aucun trafic
+    interval: 15s
+    input_series:
+      - series: http_request_duration_seconds_bucket{job="copilote-onmt-azure", handler="/question", le="0.5"}
+        values: 0+1x20 20x40
+      - series: http_request_duration_seconds_bucket{job="copilote-onmt-azure", handler="/question", le="+Inf"}
+        values: 0+1x20 20x40
+    alert_rule_test:
+      - {eval_time: 5m, alertname: LatenceElevee}
+      - {eval_time: 14m, alertname: LatenceElevee}
+
+  - name: une requête sur dix en erreur
+    interval: 15s
+    input_series:
+      - series: http_requests_total{job="copilote-onmt-azure", handler="/question", status="2xx"}
+        values: 0+9x40
+      - series: http_requests_total{job="copilote-onmt-azure", handler="/question", status="5xx"}
+        values: 0+1x40
+    alert_rule_test:
+      - {eval_time: 1m, alertname: ErreursServeur}
+      - eval_time: 5m
+        alertname: ErreursServeur
+        exp_alerts:
+          - exp_labels: {gravite: critique}
+            exp_annotations:
+              summary: Plus de 5 % d'erreurs du serveur (5xx)
+              description: "Taux d'erreur : 10 %"
+
+  - name: les refus (2xx) et les jetons inconnus (4xx) ne sont pas des erreurs du serveur
+    interval: 15s
+    input_series:
+      - series: http_requests_total{job="copilote-onmt-azure", handler="/question", status="2xx"}
+        values: 0+1x40
+      - series: http_requests_total{job="copilote-onmt-azure", handler="/moi", status="4xx"}
+        values: 0+9x40
+    alert_rule_test:
+      - {eval_time: 5m, alertname: ErreursServeur}

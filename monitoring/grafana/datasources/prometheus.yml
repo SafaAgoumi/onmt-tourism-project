@@ -1,0 +1,11 @@
+# Source de données déclarée d'avance : rien à configurer à la main dans Grafana.
+apiVersion: 1
+datasources:
+  - name: Prometheus
+    uid: prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090 # nom du service dans docker-compose.yml
+    isDefault: true
+    jsonData:
+      timeInterval: 15s # même fréquence que prometheus.yml

@@ -37,6 +37,8 @@ COPY eval/ eval/
 COPY tests/ tests/
 COPY performance/ performance/
 COPY deploiement/ deploiement/
+COPY monitoring/ monitoring/
+COPY .github/workflows/ .github/workflows/
 COPY data/synthetic/ data/synthetic/
 # Documents lus par l'assistant documentaire (src/rag/corpus.py)
 COPY docs/ docs/

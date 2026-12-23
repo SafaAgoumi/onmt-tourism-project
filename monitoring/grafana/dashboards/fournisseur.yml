@@ -1,0 +1,8 @@
+# Tableau de bord chargé depuis le dépôt : il est versionné comme le code.
+apiVersion: 1
+providers:
+  - name: copilote
+    type: file
+    allowUiUpdates: false
+    options:
+      path: /etc/grafana/tableaux
