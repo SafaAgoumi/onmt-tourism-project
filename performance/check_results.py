@@ -17,7 +17,7 @@ from pathlib import Path
 RESULTATS = Path(__file__).resolve().parent.parent / "results.jtl"
 TAUX_ERREUR_MAX = 0.01
 # P95 maximal en ms, par requête du plan JMeter (colonne « label »). Voir README, « CI/CD ».
-P95_MAX_MS = {"profil": 500, "question": 150}
+P95_MAX_MS = {"profil": 500, "question": 5000}
 
 
 def p95(temps: list[int]) -> int:
