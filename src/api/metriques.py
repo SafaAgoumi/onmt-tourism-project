@@ -64,7 +64,7 @@ class Metriques:
         voie = "kpi" if reponse.get("indicateur") else "sql" if reponse.get("sql") else "aucune"
         if type_ == "analyse":
             voie = "experts"
-        statut   =   reponse.get( 'status' ) or 'INCONNU'
+        statut = reponse.get("status") or "INCONNU"
         self.questions.labels(type=type_, statut=statut, voie=voie).inc()
         if statut == "REFUS":
             self.refus.labels(couche=reponse.get("refusal_layer") or "inconnue").inc()
